@@ -36,6 +36,7 @@
     "test:screen": "node scripts/remote-view-selftest.cjs",
     "test:bulk-ranges": "node scripts/bulk-ranges-selftest.cjs",
     "test:diagnostics": "node scripts/diagnostics-selftest.cjs",
+    "test:tray-flash": "esbuild scripts/send-tray-test-once.ts --bundle --platform=node --target=node22 --outfile=out/send-tray-test-once.cjs --log-level=warning && node out/send-tray-test-once.cjs",
     "check:docs": "node scripts/check-doc-locales.mjs",
     "check:version": "node scripts/check-version-consistency.mjs",
     "check:renderer-bundles": "node scripts/check-renderer-bundles.mjs",
