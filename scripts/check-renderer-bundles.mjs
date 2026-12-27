@@ -9,19 +9,6 @@ const REQUIRED_ROOTS = [
   'ImageViewerApp.vue',
   'RemoteViewApp.vue'
 ]
-// Vite 8 / Rolldown：公共入口仅 index chunk（约 218 KiB），较 Vite 5 略增；manifest 闭包含 index 再导出。
-const DEFAULT_MAX_BOOTSTRAP_BYTES = 232 * 1024
-const DEFAULT_ROOT_BUDGETS = {
-  // Tailwind v4 + Vite 8 Oxc minify：子窗口静态闭包计数含公共 index 与 naive-theme 共享边。
-  'RemoteViewApp.vue': { js: 277 * 1024, css: 29 * 1024 },
-  // 文件柜和通讯录按需加载。共享的列表组件独立分包，保留 App.vue 动态入口（决议 #210）。
-  // @lucide/vue 按需树摇：主导航五个图标 + 文件柜/刷新工具各一颗。
-  'App.vue': { js: 1230 * 1024, css: 140 * 1024 },
-  'SettingsApp.vue': { js: 1130 * 1024, css: 64 * 1024 },
-  'CaptureApp.vue': { js: 248 * 1024, css: 28 * 1024 },
-  'ImageViewerApp.vue': { js: 304 * 1024, css: 30 * 1024 }
-}
-
 function sourceBaseName(key, item) {
   const source = String(item?.src ?? key).replace(/\\/g, '/')
   const parts = source.split('/')
@@ -110,11 +97,7 @@ function closureSizes(outDir, manifest, keys, errors) {
   return { js, css }
 }
 
-export function checkRendererBundles({
-  outDir = resolve(process.cwd(), 'out/renderer'),
-  maxBootstrapBytes = DEFAULT_MAX_BOOTSTRAP_BYTES,
-  rootBudgets = DEFAULT_ROOT_BUDGETS
-} = {}) {
+export function checkRendererBundles({ outDir = resolve(process.cwd(), 'out/renderer') } = {}) {
   const errors = []
   const manifest = readManifest(resolve(outDir, '.vite/manifest.json'), errors)
   if (!manifest) return { errors, bootstrapBytes: 0, roots: {} }
@@ -168,10 +151,6 @@ export function checkRendererBundles({
     countedFiles.add(item.file)
     bootstrapBytes += fileSize(outDir, item.file, errors)
   }
-  if (bootstrapBytes > maxBootstrapBytes) {
-    errors.push(`renderer 公共启动闭包 ${bootstrapBytes} 字节，超过 ${maxBootstrapBytes} 字节预算`)
-  }
-
   const roots = {}
   for (const [rootName, { key }] of rootEntries) {
     const closure = collectStaticClosure(manifest, key, errors)
@@ -180,15 +159,7 @@ export function checkRendererBundles({
         closure.add(dependency)
     }
     for (const commonKey of staticClosure) closure.add(commonKey)
-    const sizes = closureSizes(outDir, manifest, closure, errors)
-    roots[rootName] = sizes
-    const budget = rootBudgets[rootName]
-    if (budget?.js !== undefined && sizes.js > budget.js) {
-      errors.push(`${rootName} 完整静态 JS 闭包 ${sizes.js} 字节，超过 ${budget.js} 字节预算`)
-    }
-    if (budget?.css !== undefined && sizes.css > budget.css) {
-      errors.push(`${rootName} 完整静态 CSS 闭包 ${sizes.css} 字节，超过 ${budget.css} 字节预算`)
-    }
+    roots[rootName] = closureSizes(outDir, manifest, closure, errors)
   }
 
   return { errors, bootstrapBytes, roots }

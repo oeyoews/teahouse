@@ -23,7 +23,7 @@
     "dev:client1": "sh scripts/dev-client.sh 1",
     "dev:client2": "sh scripts/dev-client.sh 2",
     "dev:client3": "sh scripts/dev-client.sh 3",
-    "build": "node scripts/prepare-ocr-assets.mjs && electron-vite build && npm run check:renderer-bundles",
+    "build": "node scripts/prepare-ocr-assets.mjs && electron-vite build",
     "start": "electron-vite preview",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json --composite false",

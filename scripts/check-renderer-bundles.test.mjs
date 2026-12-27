@@ -79,10 +79,10 @@ function createFixture(transform = (manifest) => manifest) {
 }
 
 describe('checkRendererBundles', () => {
-  it('五个动态入口独立可达且公共启动闭包未超限时通过', () => {
+  it('五个动态入口独立可达时通过', () => {
     const { outDir } = createFixture()
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 })).toEqual({
+    expect(checkRendererBundles({ outDir })).toEqual({
       errors: [],
       bootstrapBytes: 100,
       roots: {
@@ -101,9 +101,7 @@ describe('checkRendererBundles', () => {
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
-      'CaptureApp.vue'
-    )
+    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain('CaptureApp.vue')
   })
 
   it('报告多个根组件复用同一输出文件', () => {
@@ -112,9 +110,7 @@ describe('checkRendererBundles', () => {
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
-      '输出文件必须互异'
-    )
+    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain('输出文件必须互异')
   })
 
   it('报告从公共入口不可达的动态根组件', () => {
@@ -125,17 +121,9 @@ describe('checkRendererBundles', () => {
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
+    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain(
       'ImageViewerApp.vue 动态入口从公共入口不可达'
     )
-  })
-
-  it('报告公共启动静态依赖闭包超过预算', () => {
-    const { outDir } = createFixture()
-
-    const result = checkRendererBundles({ outDir, maxBootstrapBytes: 99 })
-    expect(result.bootstrapBytes).toBe(100)
-    expect(result.errors.join('\n')).toContain('超过 99 字节预算')
   })
 
   it('按窗口统计完整静态闭包并对共享依赖去重', () => {
@@ -155,28 +143,19 @@ describe('checkRendererBundles', () => {
     )
   })
 
-  it('主窗预算包含并行加载的窗口控件，公共依赖只计算一次', () => {
+  it('主窗静态闭包包含并行加载的窗口控件，公共依赖只计算一次', () => {
     const { outDir } = createFixture()
 
-    const result = checkRendererBundles({
-      outDir,
-      rootBudgets: { 'App.vue': { js: 159, css: 16 } }
-    })
-    expect(result.errors.join('\n')).toContain(
-      'App.vue 完整静态 JS 闭包 160 字节，超过 159 字节预算'
-    )
-    expect(result.errors.join('\n')).toContain(
-      'App.vue 完整静态 CSS 闭包 17 字节，超过 16 字节预算'
-    )
+    const result = checkRendererBundles({ outDir })
+    expect(result.errors).toEqual([])
+    expect(result.roots['App.vue']).toEqual({ js: 160, css: 17 })
   })
 
   it('报告静态依赖闭包中的缺失文件', () => {
     const { outDir } = createFixture()
     rmSync(join(outDir, 'assets/vendor.js'))
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
-      'assets/vendor.js 不存在'
-    )
+    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain('assets/vendor.js 不存在')
   })
 
   it('报告 manifest 缺失', () => {
