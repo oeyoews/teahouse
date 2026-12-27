@@ -302,3 +302,7 @@ Official repository, download, issue and source links remain skyjt/teahouse; for
 ## Decision #319: Confirm pasted attachments (Issue #45)
 
 2026-10-04, v0.61.2: Pasted images and files enter a composer preview before any path grant or send. Users can append, remove, cancel, or explicitly send with optional text. Pending paths are deduplicated; successful items are removed and failed items retained. Conversation changes clear attachments and invalidate asynchronous preparation; remaining batch items stop. Rich text and table behavior remain unchanged. Encryption, drag/drop, picker, capture and issues #51/#53 are outside this patch. The user approved release after reviewing the real UI.
+
+## Decision #322: Vite 8 toolchain (2026-12-27)
+
+Upgrade to **electron-vite 6**, **Vite 8.4.6** (Rolldown / Oxc), **@vitejs/plugin-vue 6**, and **vitest 5**; add an explicit **esbuild** devDependency for selftest scripts. Renderer manual chunking in `electron.vite.config.ts` uses Rolldown `codeSplitting` with `includeDependenciesRecursively: false`. Development hosts require **Node ≥22.12**; Linux CI keeps the Debian 10 container and installs the official Node 22 tarball (glibc 2.28 baseline unchanged). `check-renderer-bundles` budgets were re-baselined after Oxc / lightningcss output. Wire protocol, IPC, SQLite and shipped runtime binaries are unchanged. Application version **2.0.0 → 2.0.1**.

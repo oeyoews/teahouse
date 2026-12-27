@@ -6,7 +6,7 @@
 
 ## 环境要求
 
-- **Node.js ≥ 18**（仅供工具链使用，Vite 5 要求）。应用运行时是 Electron 45 内置的 **Node 24.x**，与本机 Node 版本无关。
+- **Node.js ≥ 22.12**（仅供工具链使用，Vite 8 / Vitest 5 要求）。应用运行时是 Electron 45 内置的 **Node 24.x**，与本机 Node 版本无关。
 - 国内网络建议在 `.npmrc` 配置 Electron 镜像（仓库已内置）：
 
   ```ini

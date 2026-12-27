@@ -6,7 +6,7 @@ Thank you for your interest in Teahouse. This guide covers local setup, multi-cl
 
 ## Prerequisites
 
-- **Node.js 18 or later** for the development toolchain. The packaged application runs on Node 24.x embedded in Electron 45.
+- **Node.js 22.12 or later** for the development toolchain (Vite 8 / Vitest 5). The packaged application runs on Node 24.x embedded in Electron 45.
 - npm. The repository `.npmrc` pins the Electron ABI and uses `legacy-peer-deps` intentionally.
 - Platform build dependencies are required only when producing installers.
 

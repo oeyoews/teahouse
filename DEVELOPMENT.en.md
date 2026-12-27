@@ -18,8 +18,8 @@ Teahouse is a serverless, IP-based LAN messenger and file-transfer application. 
 | Renderer        | **Vue 3** and **Pinia**                                    | Compiled for Chrome 108                             |
 | Language        | **TypeScript 5.6**, strict mode                            | Shared across main, preload, and renderer code      |
 | Storage         | **better-sqlite3 9.6**, WAL                                | The only native dependency                          |
-| Build           | **electron-vite 2** and **Vite 5**                         | Separate main, preload, and renderer bundles        |
-| Tests           | **Vitest 2**                                               | Pure units plus loopback network integration        |
+| Build           | **electron-vite 6** and **Vite 8** (Rolldown / Oxc)        | Separate main, preload, and renderer bundles        |
+| Tests           | **Vitest 5**                                               | Pure units plus loopback network integration        |
 | Packaging       | **electron-builder 24**                                    | NSIS, portable, deb, AppImage, dmg, and zip         |
 | Local OCR       | **PaddleOCR PP-OCRv6 tiny** and **onnxruntime-web 1.20.1** | Model and WASM assets are bundled locally           |
 

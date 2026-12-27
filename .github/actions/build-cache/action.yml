@@ -3,7 +3,7 @@ description: Reuse verified downloads across app versions and keep native builds
 runs:
   using: composite
   steps:
-    # Linux 保留 Debian 10 容器的 Node 18。Windows 和 macOS 构建与成品测试共用 Node 22。
+    # Linux 在 Debian 10 容器内另行安装 Node 22 官方 tarball（glibc 2.28 与 UOS 基线一致）。Windows / macOS 用 setup-node 22。
     - if: runner.os != 'Linux'
       uses: actions/setup-node@v4
       with:

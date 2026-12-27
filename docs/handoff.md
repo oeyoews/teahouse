@@ -137,7 +137,7 @@ CI 补充（决议 #300）：Linux 共用 `scripts/ci-install-linux.sh`，仅源
 ```bash
 npm test          # vitest：codec/discovery/messenger/transfer/frame/sanitize/cidr/fts/zip 等
 npm run test:db   # 数据库自测：ELECTRON_RUN_AS_NODE 在真实 ABI(110) 上跑迁移/各 repo
-npm run typecheck # node16 + chrome108 双基线
+npm run typecheck # node22 + chrome131 双基线
 npm run build     # 三端产物
 npm run smoke     # 启动 1.5s 干净退出（PANTRY_SMOKE 钩子，CI 同款）
 ```
@@ -209,7 +209,7 @@ renderer/  main.ts 公共 bootstrap；renderer-entry.ts 按 hash 动态加载 Ap
 
 ## 6. 环境与坑（新机器上手）
 
-- 开发机 Node ≥18（仅工具链；运行时是 Electron 内置 Node 16.17，**主进程代码无 fetch/structuredClone**）。
+- 开发机 Node ≥22.12（仅工具链；运行时是 Electron 45 内置 Node 24.x）。
 - `npm install` 后 Electron 报损坏 → README「常见问题」的 ditto 解法（macOS 解压坑）。
 - `.npmrc` 三件套**都是故意的，不要"修"**：`legacy-peer-deps`（@types/node 锁 16）、`runtime=electron`+`target`（native 模块面向 Electron ABI 编译，开发机 Node 太新会编不过 9.x 源码）。
 - 网络相关测试必须 `bindAddress: '127.0.0.1'` + `broadcastTargets: []`——**绝不向真实局域网发包**。

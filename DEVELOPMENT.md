@@ -18,9 +18,9 @@
 | 渲染层   | **Vue 3** + **Pinia**                                                | 构建目标 Chrome 131（运行时 Chromium 156）                                                       |
 | 语言     | **TypeScript 6.0**（strict）                                         | 主进程、渲染层、共享层全 TS                                                                      |
 | 本地存储 | **better-sqlite3 13.2**（WAL）                                       | 项目里**唯一**的原生模块                                                                         |
-| 构建     | **electron-vite 2** + **Vite 5**                                     | 三套产物：main / preload / renderer                                                              |
+| 构建     | **electron-vite 6** + **Vite 8**（Rolldown / Oxc）                     | 三套产物：main / preload / renderer                                                              |
 | 样式     | **tokens.css** / **appearance.css**；新 UI 可选用 **Tailwind CSS 4** | 设计 token 仍在 `styles/tokens.css`；`styles/tailwind.css` 桥接到同名 CSS 变量，供新代码写工具类 |
-| 测试     | **vitest 2**                                                         | 网络/存储/纯函数单测 + 回环集成                                                                  |
+| 测试     | **vitest 5**                                                         | 网络/存储/纯函数单测 + 回环集成                                                                  |
 | 静态检查 | **oxlint** / **oxfmt**                                               | 配置见 `.oxlintrc.json` / `.oxfmtrc.json`                                                        |
 | 打包     | **electron-builder 24**                                              | NSIS / 便携版 / deb / AppImage / dmg / zip                                                       |
 | 本地 OCR | **PaddleOCR PP-OCRv6 tiny** + **onnxruntime-web 1.20.1**             | 模型与 WASM 本地打包，运行时不联网                                                               |

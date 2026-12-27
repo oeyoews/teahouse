@@ -13,7 +13,7 @@
 | 项 | 决策 | 理由（一句话） |
 |---|---|---|
 | 语言 | **TypeScript**（main / preload / renderer / shared 全量） | 协议报文、IPC 契约、库表全靠类型撑住多人/长期维护 |
-| 构建 | **electron-vite**（Vite 5） | 一份配置管三端产物；renderer 目标 `chrome108`、main/preload 目标 `node16`，红线在构建层强制 |
+| 构建 | **electron-vite 6**（Vite 8 / Rolldown） | 一份配置管三端产物；renderer 目标 `chrome131`、main/preload 目标 `node22`，红线在 [`electron.vite.config.ts`](../electron.vite.config.ts) 强制 |
 | 渲染框架 | **Vue 3 + Pinia** | 组件模型贴合三栏布局；生态对中文社区友好；Chrome 108 完全兼容 |
 | 样式 | **原生 CSS + CSS 变量为主，Naive UI 2.43.2 混合接入**（决议 #215/#216）；Vue SFC scoped，不引 Tailwind | 标准表单、搜索与主要按钮复用成熟交互，核心 IM 视觉继续自绘并由语义 token 统一约束 |
 | 图标与品牌 | **项目内自绘线性 SVG + 茶杯气泡 logo** | UI 图标线性 1.6px 风格与 UI 文档一致；品牌 logo 三件套复用同一轮廓；不依赖 emoji/system 字形，也不引入额外图标依赖 |
@@ -24,7 +24,7 @@
 | 打包 | **electron-builder 24.x** | 兼容 Electron 22；NSIS+portable（Windows x64/ia32）/ deb+AppImage / dmg+zip 一站式 |
 | 单测 | **vitest**（跑在开发机 Node，测纯逻辑） | 协议编解码、补发队列、路径清洗、身份映射都是纯函数，最值得测 |
 | E2E | Playwright `_electron`（**实测验证**与 Electron 22 的配对版本；不通则退 WebdriverIO） | 三平台冒烟仍以手测清单为主 |
-| 开发机要求 | Node ≥ 18（仅工具链；产物运行时是 Electron 内置 Node 16.17，与开发机无关） | Vite 5 要求 |
+| 开发机要求 | Node ≥ 22.12（仅工具链；产物运行时是 Electron 45 内置 Node 24.x，与开发机无关） | Vite 8 / Vitest 5 要求 |
 
 依赖纪律（呼应 README 红线）：所有依赖**精确锁版本**；新增依赖前先查 `engines` 与是否含 native 模块；native 模块只允许 better-sqlite3 一个。
 

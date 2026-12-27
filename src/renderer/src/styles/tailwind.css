@@ -1,8 +1,7 @@
 /* Tailwind v4：与既有 tokens.css / appearance.css 并存，仅给新 UI 使用工具类。
    不重复迁移历史 scoped 样式；模板写 class 须出现在 .ts 扫描结果中，或在 <style> 里 @reference 本文件后 @apply。
    勿把 .vue 纳入 @source：@apply 参数会在公共层再输出一遍，五个窗口静态 CSS 闭包会整体超标。 */
-@import 'tailwindcss' source(none);
-@source '../**/*.ts';
+@import 'tailwindcss';
 
 @theme {
   /* 桥接到既有 CSS 变量，便于新代码用语义工具类 */

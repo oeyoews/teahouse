@@ -14,7 +14,7 @@
 | Area          | Decision                                                   | Rationale                                                      |
 | ------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
 | Language      | TypeScript across main, preload, renderer, and shared code | One strict contract language for wire, IPC, and storage models |
-| Build         | electron-vite 2 and Vite 5                                 | Separate bundles with enforced Node 16 / Chrome 108 targets    |
+| Build         | electron-vite 6 and Vite 8 (Rolldown / Oxc)                | Separate bundles with enforced Node 22 / Chrome 131 targets    |
 | Renderer      | Vue 3 and Pinia                                            | Component/state model fits the three-column desktop UI         |
 | Styling       | Native CSS variables plus selective Naive UI 2.43.2        | Mature forms with project-owned messenger surfaces             |
 | Storage       | better-sqlite3 9.6.0, WAL, FTS5                            | Synchronous main-process access with one audited native module |
