@@ -301,7 +301,7 @@ onMounted(() => renderValue(props.modelValue))
   outline: none;
   padding: var(--composer-pad) 0;
   font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: var(--composer-line);
   color: var(--text-1);
   background: transparent;

@@ -30,6 +30,7 @@ import AssistantTodoButton from './AssistantTodoButton.vue'
 import AssistantTodos from './AssistantTodos.vue'
 import AssistantWaiting from './AssistantWaiting.vue'
 import AssistantWorkTimeline from './AssistantWorkTimeline.vue'
+import AssistantMarkdown from './AssistantMarkdown.vue'
 import PantryIcon from './PantryIcon.vue'
 
 const props = defineProps<{ settings: SettingsView; convId?: string }>()
@@ -628,15 +629,6 @@ onUnmounted(() => {
     <aside>
       <header data-window-drag>
         <h2 class="pane-title truncate" data-window-drag>{{ assistant.settings.name }}</h2>
-        <button
-          class="icon-control"
-          type="button"
-          :title="tr('修改助手名字')"
-          :aria-label="tr('修改助手名字')"
-          @click="emit('settings', 'rename')"
-        >
-          <PantryIcon name="edit" size="inline" />
-        </button>
       </header>
       <nav :aria-label="tr('个人助手')">
         <button
@@ -750,7 +742,7 @@ onUnmounted(() => {
                   }}
                 </small>
               </div>
-              <p class="answer" :aria-live="turn.answer.briefDay ? 'polite' : undefined">
+              <div class="answer" :aria-live="turn.answer.briefDay ? 'polite' : undefined">
                 <template v-for="(piece, i) in answerParts(turn.answer)" :key="i">
                   <button
                     v-if="piece.source"
@@ -763,9 +755,9 @@ onUnmounted(() => {
                   >
                     {{ piece.text }}
                   </button>
-                  <template v-else>{{ piece.text }}</template>
+                  <AssistantMarkdown v-else :text="piece.text" />
                 </template>
-              </p>
+              </div>
               <AssistantBrief
                 v-if="turn.answer.brief?.length"
                 :items="turn.answer.brief"
@@ -898,7 +890,9 @@ onUnmounted(() => {
               <div class="byline">
                 <AssistantMark :size="22" /><strong>{{ assistant.settings.name }}</strong>
               </div>
-              <p v-if="asking.text" class="answer" role="status">{{ asking.text }}</p>
+              <div v-if="asking.text" class="answer" role="status">
+                <AssistantMarkdown :text="asking.text" streaming />
+              </div>
               <AssistantWaiting v-else :key="asking.id" task="ask" />
             </article>
           </div>
@@ -1266,7 +1260,7 @@ textarea {
   border: none;
   background: transparent;
   color: inherit;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.65;
   outline: none;
   resize: none;
@@ -1340,13 +1334,16 @@ input::placeholder {
 }
 article {
   padding-bottom: 18px;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
 }
-.question,
-.answer {
+.question {
   line-height: 1.8;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  user-select: text;
+}
+.answer {
+  overflow-wrap: anywhere;
   user-select: text;
 }
 .question {

@@ -17,7 +17,7 @@ import { workLabel } from '../utils/assistant-work'
 const source = readFileSync(new URL('../components/AssistantPane.vue', import.meta.url), 'utf8')
   .split('<script setup lang="ts">')[1]
   .split('</script>')[0]
-const code = ts.transpileModule(source.replace(/^import .*$/gm, ''), {
+const code = ts.transpileModule(source.replace(/^import\s[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, ''), {
   compilerOptions: { target: ts.ScriptTarget.ES2022 }
 }).outputText
 

@@ -30,14 +30,14 @@ describe('本机外观偏好', () => {
   it('聊天字号默认 15，单独保存不改变界面缩放，恢复默认外观时一起重置', () => {
     const state = makeState()
     const reload = () => loadAppState(directories[0], '0.0.0-test').config
-    expect(reload().chatFontSize).toBe(15)
+    expect(reload().chatFontSize).toBe(14)
     saveAppSettings(state, { fontScale: 125 })
     for (const chatFontSize of [13, 16, 20]) {
       saveAppSettings(state, { chatFontSize })
       expect(reload()).toMatchObject({ chatFontSize, fontScale: 125 })
     }
     saveAppSettings(state, DEFAULT_APPEARANCE)
-    expect(reload()).toMatchObject({ chatFontSize: 15, fontScale: 100 })
+    expect(reload()).toMatchObject({ chatFontSize: 14, fontScale: 100 })
   })
 
   it('忽略越界和非整数的字号更新，老配置缺失或字号损坏时仅回退该项', () => {
@@ -50,7 +50,7 @@ describe('本机外观偏好', () => {
     }
     for (const chatFontSize of [undefined, '18', null, 12, 21, 15.5]) {
       writeFileSync(state.configPath, JSON.stringify({ ...state.config, chatFontSize }))
-      expect(reload()).toMatchObject({ chatFontSize: 15, fontScale: 110 })
+      expect(reload()).toMatchObject({ chatFontSize: 14, fontScale: 110 })
     }
   })
 

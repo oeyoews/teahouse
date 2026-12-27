@@ -256,7 +256,7 @@ textarea,
   min-height: 0;
   padding: 14px 20px;
   overflow: auto;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.55;
   tab-size: 4;
   color: inherit;

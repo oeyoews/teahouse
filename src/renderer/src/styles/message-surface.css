@@ -144,7 +144,7 @@
   max-width: 100%;
   padding: var(--msg-padding-y, 8px) 16px;
   border-radius: var(--radius-overlay);
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;

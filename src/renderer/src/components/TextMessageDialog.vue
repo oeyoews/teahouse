@@ -104,7 +104,7 @@ pre {
   padding: 12px;
   border-radius: var(--radius-control);
   background: var(--bg-chat);
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.5;
 }
 p {

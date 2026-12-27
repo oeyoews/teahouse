@@ -9,7 +9,7 @@ export const DEFAULT_APPEARANCE = {
   theme: 'light',
   accentColor: 'blue',
   messageDensity: 'standard',
-  chatFontSize: 15,
+  chatFontSize: 14,
   fontScale: 100
 } as const
 

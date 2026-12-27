@@ -173,7 +173,7 @@
 .input-mirror {
   padding: var(--composer-pad) 0;
   color: var(--text-1);
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: var(--composer-line);
 }
 

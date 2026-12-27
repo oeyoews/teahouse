@@ -118,6 +118,16 @@ describe('助手任务输入与模型材料', () => {
     })
   })
 
+  it('提问任务允许完整 Markdown，查聊天时仍要求 [number] 引用', () => {
+    const plain = taskPrompt(ask, [], '灵犀', '周宁')
+    expect(plain.system).toContain('Markdown')
+    expect(plain.system).toMatch(/标题|代码块|表格/)
+    expect(plain.system).not.toMatch(/用纯文本|避免大标题|代码块围栏/)
+    const cited = taskPrompt(ask, rows, '灵犀', '周宁')
+    expect(cited.system).toContain('[number]')
+    expect(cited.system).toContain('不要用 Markdown 链接')
+  })
+
   it('拟回复只参考当前会话的措辞，偏好不改变材料或原有事实约束', () => {
     const own = { ...first, mine: true, text: '我还没核实' }
     const outside = { ...own, convId: 'single:elsewhere', text: '不应参考这一句' }

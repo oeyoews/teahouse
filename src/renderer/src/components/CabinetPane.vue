@@ -69,9 +69,6 @@ function onKeydown(event: KeyboardEvent): void {
   } else if (mod && event.key.toLowerCase() === 'a') {
     event.preventDefault()
     cabinet.picked = new Set(cabinet.entries.map((e) => e.name))
-  } else if (event.key === 'F5' || (mod && event.key.toLowerCase() === 'r')) {
-    event.preventDefault()
-    void cabinet.load(cabinet.path)
   } else if (isPlainEscape(event) && (menu.value.open || cabinet.picked.size > 0)) {
     event.preventDefault()
     if (menu.value.open) menu.value.open = false

@@ -248,6 +248,7 @@ import { measureUploadPaths } from './util/upload-measure'
 import { RemoteViewWindows } from './windows/remote-view-window'
 import { showMainWindowOnLoad } from './windows/main-window-startup'
 import type { ScreenPayload } from '../shared/protocol'
+import { attachBlockReloadShortcut } from './util/block-reload-shortcut'
 import { applyWindowZoom } from './util/window-zoom'
 import {
   findLocalUpdatePackage,
@@ -316,6 +317,7 @@ if (!gotLock) {
   void diagnostics.ready.then(() => diagnostics.record('app.start', { version: app.getVersion() }))
   process.on('uncaughtExceptionMonitor', (error) => diagnostics.fatal(error))
   app.on('web-contents-created', (_event, contents) => {
+    attachBlockReloadShortcut(contents)
     // Electron 22 隔离世界收不到页面的 error/rejection；从 Chromium 异常通知只提取类型和行号。
     contents.on('console-message', (details) => {
       if (details.level !== 'warning' && details.level !== 'error') return

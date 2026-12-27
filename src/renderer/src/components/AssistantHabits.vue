@@ -373,7 +373,7 @@ small {
 }
 .quote {
   white-space: pre-wrap;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   color: var(--text-1);
 }
 dialog {

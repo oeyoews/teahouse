@@ -1009,7 +1009,7 @@ watch(
   gap: 8px;
   padding: 12px;
   pointer-events: none;
-  font-size: var(--chat-font-size, 15px);
+  font-size: var(--chat-font-size, 14px);
   line-height: 1.47;
   container-type: inline-size;
 }
