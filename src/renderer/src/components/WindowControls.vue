@@ -17,7 +17,7 @@ onMounted(async () => {
   const info = props.info ?? await window.pantry.getAppInfo()
   platform.value = info.platform
   solidEdge.value = info.platform === 'linux'
-  if (info.platform === 'darwin' || props.buttons !== 'all') return
+  if (info.platform === 'darwin') return
   stopMaximize = window.pantry.onWinMaximizeChanged((next) => {
     maximized.value = next
   })
@@ -49,10 +49,10 @@ function close(): void {
   <div
     v-if="buttons === 'close' || (solidEdge && !maximized)"
     class="window-edge"
-    :class="{ solid: solidEdge }"
+    :class="{ solid: solidEdge, maximized }"
     aria-hidden="true"
   ></div>
-  <div v-if="platform && platform !== 'darwin'" class="win-controls">
+  <div v-if="platform && platform !== 'darwin'" class="win-controls" :class="{ maximized }">
     <button
       v-if="buttons === 'all'"
       type="button"
@@ -102,7 +102,9 @@ function close(): void {
   z-index: 1201;
   pointer-events: none;
   border: 1px solid rgba(45, 63, 88, 0.26);
+  border-radius: 8px;
 }
+.window-edge.maximized { border-radius: 0; }
 html[data-theme='dark'] .window-edge { border-color: rgba(255, 255, 255, 0.18); }
 /* Linux 和 Windows 7 可能没有窗口阴影，用不透明灰线分隔同色窗口。 */
 .window-edge.solid { border-color: #9da4ad; }
@@ -131,6 +133,8 @@ html[data-theme='dark'] .window-edge.solid { border-color: #68717d; }
   background: var(--surface-hover);
   color: var(--text-1);
 }
+.ctrl.close { border-top-right-radius: 8px; }
+.win-controls.maximized .ctrl.close { border-top-right-radius: 0; }
 .ctrl.close:hover {
   background: #e81123;
   color: #fff;

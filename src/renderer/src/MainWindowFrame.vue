@@ -56,11 +56,12 @@ void useGroupsStore().init()
 }
 
 .inline-titlebar :deep(.win-controls) {
-  top: 16px;
+  top: 0;
   width: var(--window-buttons);
-  align-items: center;
+  align-items: stretch;
+  justify-content: flex-end;
 }
-.inline-titlebar :deep(.ctrl) { flex: 1; position: relative; }
+.inline-titlebar :deep(.ctrl) { flex: 0 0 42px; position: relative; }
 /* 最大化时鼠标推到屏幕右上角仍能直接关闭。 */
 .inline-titlebar :deep(.ctrl::before) {
   content: '';
