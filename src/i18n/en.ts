@@ -971,7 +971,6 @@ const english: Record<string, string> = {
   "无服务器 · 无遥测 · 数据不出局域网": "No server · No telemetry · Data stays on your LAN",
   "版本": "Version",
   "许可": "License",
-  "源码": "Source",
   "内网更新": "Network update",
   "收起详细信息": "Hide details",
   "更多信息": "More information",

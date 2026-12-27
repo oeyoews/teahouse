@@ -27,6 +27,7 @@ describe('页面缩放主进程接线', () => {
     expect(mainSource).toContain('const { fontScale, theme } = settingsWindowAppearance()')
     expect(mainSource).toContain('...settingsWindowAppearance()')
     expect(mainSource).toContain('openSettingsWindow(mainWindow, fontScale, theme, network)')
+    expect(mainSource).toContain('prewarmSettingsWindow(mainWindow, fontScale, theme)')
   })
 
   it('设置窗口在加载前应用倍率并在重复打开时刷新', () => {

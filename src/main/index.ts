@@ -135,7 +135,13 @@ import {
 } from './store/app-state'
 import { refreshTrayLanguage, setupTray, stopTrayUnreadFlash, updateTrayUnread } from './windows/tray'
 import { WindowDragController } from './windows/window-drag'
-import { syncSettingsWindowLanguage, openSettingsWindow, syncSettingsWindowZoom, getSettingsWebContents } from './windows/settings-window'
+import {
+  syncSettingsWindowLanguage,
+  openSettingsWindow,
+  prewarmSettingsWindow,
+  syncSettingsWindowZoom,
+  getSettingsWebContents
+} from './windows/settings-window'
 import {
   CAPTURE_MAX_BYTES,
   closeCaptureWindow,
@@ -4175,6 +4181,8 @@ if (!gotLock) {
       onShown: () => {
         mainWindowReady = true
         setImmediate(startDesktopServices)
+        const { fontScale, theme } = settingsWindowAppearance()
+        setImmediate(() => prewarmSettingsWindow(mainWindow, fontScale, theme))
       }
     })
     if (startupFailed) return

@@ -318,7 +318,7 @@ The 640×480 frameless Settings window lists Profile, General, Appearance, Notif
 | Chats & files | Save location, Allow direct file delivery (private chats only, on by default), Open File Cabinet guidance, send-key control, export/import, transfer records. Native Neiwangtong direct deliveries go into the displayed save folder itself. Manual acceptance uses a sender subfolder. |
 | Network | Manual peers, CIDR ranges, per-range refresh/remove, confirmed UDP/TCP port editing, paused compatibility placeholders |
 | Shortcuts | Record-style capture and show/hide bindings, conflict error, restore defaults, hide app during capture |
-| About | Brand/trust statement, version, GPL license, source link, LAN update status/action, expandable runtime and attribution details |
+| About | Brand/trust statement, version, GPL license, LAN update status/action, expandable runtime and attribution details |
 
 **Settings → Appearance** follows General in the sidebar. Language remains under General. Changes to theme, accent, message spacing and font zoom take effect immediately. The live preview uses two sample messages without accessing real conversations. **Reset appearance** restores only Light, Mist blue, Standard spacing and 100% zoom. Spacing and fine rules separate settings groups. The selected navigation item uses the current accent.
 

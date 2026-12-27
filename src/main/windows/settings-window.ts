@@ -12,10 +12,17 @@ const SETTINGS_WIDTH = 640
 const SETTINGS_HEIGHT = 480
 
 let win: BrowserWindow | null = null
+/** 首帧主题已绘制且原生 ready-to-show 已到达，但仍未对用户显示（预热态）。 */
+let paintReady = false
 let readyToShow = false
 let rendererReady = false
 let pendingNetworkTarget = false
+/** 仅创建并加载页面、不弹出；用户点「设置」时升级为显示。 */
+let prewarmOnly = false
 let currentFontScale: SettingsView['fontScale'] = 100
+let currentTheme: SettingsView['theme'] = 'light'
+let settingsParent: BrowserWindow | null = null
+let clearStartupTimeout: (() => void) | null = null
 
 /**
  * 设置窗居中到主窗几何中心（决议 #123），而非屏幕中心——主窗被拖到副屏/角落时，
@@ -74,32 +81,72 @@ export function syncSettingsWindowZoom(fontScale: SettingsView['fontScale']): vo
   applyWindowZoom(win?.webContents, fontScale)
 }
 
+function revealSettings(parentForScrim: BrowserWindow | null): void {
+  if (!paintReady || readyToShow || !win || win.isDestroyed() || prewarmOnly) return
+  clearStartupTimeout?.()
+  readyToShow = true
+  notifySettingsWindowState(parentForScrim, true)
+  win.show()
+  win.focus()
+  win.webContents.setBackgroundThrottling(true)
+}
+
+function markPaintReady(): void {
+  if (!rendererReady || !win || win.isDestroyed()) return
+  paintReady = true
+  clearStartupTimeout?.()
+  if (!prewarmOnly) revealSettings(settingsParent)
+}
+
+function requestShow(parent: BrowserWindow | null, target?: 'network'): void {
+  const activeParent = parent && !parent.isDestroyed() ? parent : null
+  if (activeParent) settingsParent = activeParent
+  prewarmOnly = false
+  if (target === 'network') {
+    if (rendererReady && win && !win.isDestroyed() && !win.webContents.isDestroyed()) {
+      win.webContents.send(IpcEvents.openNetworkSettings)
+    } else {
+      pendingNetworkTarget = true
+    }
+  }
+  if (readyToShow && win && !win.isDestroyed()) {
+    win.show()
+    win.focus()
+    return
+  }
+  if (paintReady) revealSettings(activeParent)
+}
+
+/** 主窗就绪后后台加载设置页，用户首次点开时接近秒开。 */
+export function prewarmSettingsWindow(
+  parent: BrowserWindow | null,
+  fontScale: SettingsView['fontScale'],
+  theme: SettingsView['theme']
+): void {
+  if (win && !win.isDestroyed()) return
+  openSettingsWindow(parent, fontScale, theme, undefined, true)
+}
+
 export function openSettingsWindow(
   parent: BrowserWindow | null,
   fontScale: SettingsView['fontScale'],
   theme: SettingsView['theme'],
-  target?: 'network'
+  target?: 'network',
+  prewarm = false
 ): void {
   const activeParent = parent && !parent.isDestroyed() ? parent : null
   if (win && !win.isDestroyed()) {
     syncSettingsWindowZoom(fontScale)
-    notifySettingsWindowState(activeParent, true)
-    if (target === 'network') {
-      if (rendererReady && !win.webContents.isDestroyed()) {
-        win.webContents.send(IpcEvents.openNetworkSettings)
-      } else {
-        pendingNetworkTarget = true
-      }
-    }
-    if (readyToShow) {
-      win.show()
-      win.focus()
-    }
+    requestShow(activeParent, target)
     return
   }
   readyToShow = false
+  paintReady = false
   rendererReady = false
+  prewarmOnly = prewarm
   pendingNetworkTarget = target === 'network'
+  settingsParent = activeParent
+  currentTheme = theme
   win = new BrowserWindow({
     width: SETTINGS_WIDTH,
     height: SETTINGS_HEIGHT,
@@ -132,7 +179,6 @@ export function openSettingsWindow(
   win.setMenuBarVisibility(false)
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event) => event.preventDefault())
-  notifySettingsWindowState(activeParent, true)
   // ready-to-show 只代表 Chromium 已绘制，设置与主题的异步初始化可能尚未完成。
   // 必须先收到 renderer 的主题绘制信号，避免显示默认浅色首帧（#81）。
   const settingsWindow = win
@@ -140,30 +186,31 @@ export function openSettingsWindow(
   const destroyWindow = (): void => {
     if (win === settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.destroy()
   }
-  // 初始化失败时释放模态遮罩，允许用户重新打开设置。
+  // 初始化失败时允许用户重新打开设置。
   let startupTimeout = setTimeout(destroyWindow, 15_000)
-  const reveal = (): void => {
-    if (
-      !rendererReady || readyToShow ||
-      win !== settingsWindow || settingsWindow.isDestroyed()
-    ) return
+  clearStartupTimeout = () => {
     clearTimeout(startupTimeout)
-    readyToShow = true
-    settingsWindow.show()
-    settingsWindow.webContents.setBackgroundThrottling(true)
+    clearStartupTimeout = null
+  }
+  const onPaintSignalsReady = (): void => {
+    if (!nativeReady || paintReady || win !== settingsWindow || settingsWindow.isDestroyed()) return
+    markPaintReady()
   }
   win.once('ready-to-show', () => {
     nativeReady = true
-    reveal()
+    onPaintSignalsReady()
   })
   win.webContents.on('ipc-message', (_event, channel) => {
     if (channel !== IpcChannels.uiSettingsReady || win !== settingsWindow || rendererReady) return
     rendererReady = true
-    if (nativeReady) reveal()
+    if (nativeReady) onPaintSignalsReady()
     else {
       // Linux 上调整缩放再重开，内容已就绪但原生 ready-to-show 偶尔不会送达。
       clearTimeout(startupTimeout)
-      startupTimeout = setTimeout(reveal, 80)
+      startupTimeout = setTimeout(() => {
+        nativeReady = true
+        onPaintSignalsReady()
+      }, 80)
     }
     if (pendingNetworkTarget && win === settingsWindow && !settingsWindow.webContents.isDestroyed()) {
       pendingNetworkTarget = false
@@ -172,13 +219,24 @@ export function openSettingsWindow(
   })
   win.webContents.on('render-process-gone', destroyWindow)
   win.on('closed', () => {
+    clearStartupTimeout?.()
     clearTimeout(startupTimeout)
     if (win === settingsWindow) {
-      notifySettingsWindowState(activeParent, false)
+      notifySettingsWindowState(settingsParent, false)
+      const parent = settingsParent
+      const theme = currentTheme
+      const scale = currentFontScale
       win = null
       readyToShow = false
+      paintReady = false
       rendererReady = false
+      prewarmOnly = false
       pendingNetworkTarget = false
+      settingsParent = null
+      clearStartupTimeout = null
+      if (parent && !parent.isDestroyed()) {
+        setImmediate(() => prewarmSettingsWindow(parent, scale, theme))
+      }
     }
   })
 

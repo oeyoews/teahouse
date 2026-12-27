@@ -391,11 +391,6 @@ function flashSaved(text = tr('设置已保存'), target: FeedbackTarget = 'wind
   toastTimer = setTimeout(() => (toast.value = undefined), 1800)
 }
 
-// 关于页源码链接（决议 #90）：交系统浏览器打开，非 app 内加载远程内容，不违反纯内网红线
-async function openUrl(url: string): Promise<void> {
-  await window.pantry.openUrl(url)
-}
-
 async function changeLanguage(value: SettingsView['language']): Promise<void> {
   try {
     const next = await window.pantry.saveAppSettings({ language: value })
@@ -1493,7 +1488,7 @@ async function confirmRemove(cidr: string): Promise<void> {
               </div>
             </div>
 
-            <!-- 默认只露版本 / 许可 / 源码 / 内网更新（决议 #90/#171/#225）：面向普通用户的核心信息 -->
+            <!-- 默认只露版本 / 许可 / 内网更新（决议 #90/#171/#225）：面向普通用户的核心信息 -->
             <dl class="about-rows">
               <div class="about-row">
                 <dt>{{ tr('版本') }}</dt>
@@ -1502,15 +1497,6 @@ async function confirmRemove(cidr: string): Promise<void> {
               <div class="about-row">
                 <dt>{{ tr('许可') }}</dt>
                 <dd>GPL-3.0-only</dd>
-              </div>
-              <div class="about-row">
-                <dt>{{ tr('源码') }}</dt>
-                <dd>
-                  <button type="button" class="about-link" @click="openUrl('https://github.com/skyjt/teahouse')">
-                    github.com/skyjt/teahouse
-                    <PantryIcon name="external" :size="13" />
-                  </button>
-                </dd>
               </div>
               <div class="about-row about-update-row" :class="'is-' + updateCheckKind">
                 <dt>{{ tr('内网更新') }}</dt>
@@ -2499,23 +2485,6 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
 
 .nodeid {
   font-size: 12px;
-}
-
-.about-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.about-link:hover {
-  text-decoration: underline;
 }
 
 .about-update-row dd {

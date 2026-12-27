@@ -84,6 +84,22 @@ describe('设置窗口模态层级', () => {
   afterEach(() => vi.useRealTimers())
   afterAll(() => setPlatform(originalPlatform))
 
+  it('预热只加载页面，真正显示时才通知主窗遮罩', async () => {
+    const parent = makeParent()
+    const { prewarmSettingsWindow, openSettingsWindow } = await loadSettingsWindow('win32')
+    prewarmSettingsWindow(parent as never, 100, 'light')
+    const instance = electronMock.instances[0]
+    expect(parent.webContents.send).not.toHaveBeenCalled()
+    instance.handlers.get('ready-to-show')?.()
+    instance.webContents.handlers.get('ipc-message')?.({}, 'ui:settings-ready')
+    expect(instance.show).not.toHaveBeenCalled()
+    openSettingsWindow(parent as never, 100, 'light')
+    expect(instance.show).toHaveBeenCalledTimes(1)
+    expect(parent.webContents.send).toHaveBeenCalledWith('ui:settings-window-state', true)
+    instance.handlers.get('closed')?.()
+    await vi.waitFor(() => expect(electronMock.instances).toHaveLength(2))
+  })
+
   it('Windows 使用 modal 子窗、显式阴影并通知主窗显示遮罩', async () => {
     const parent = makeParent()
     const { openSettingsWindow } = await loadSettingsWindow('win32')
@@ -99,6 +115,8 @@ describe('设置窗口模态层级', () => {
     instance.webContents.setZoomFactor.mockClear()
     instance.webContents.handlers.get('did-finish-load')?.()
     expect(instance.webContents.setZoomFactor).toHaveBeenCalledWith(1.25)
+    instance.handlers.get('ready-to-show')?.()
+    instance.webContents.handlers.get('ipc-message')?.({}, 'ui:settings-ready')
     expect(parent.webContents.send).toHaveBeenCalledWith('ui:settings-window-state', true)
 
     instance.handlers.get('closed')?.()
@@ -115,10 +133,12 @@ describe('设置窗口模态层级', () => {
     instance.handlers.get('ready-to-show')?.()
     instance.webContents.handlers.get('ipc-message')?.({}, 'ui:settings-ready')
     instance.show.mockClear()
+    instance.focus.mockClear()
+    parent.webContents.send.mockClear()
     openSettingsWindow(parent as never, 110, 'dark')
 
     expect(electronMock.instances).toHaveLength(1)
-    expect(parent.webContents.send).toHaveBeenLastCalledWith('ui:settings-window-state', true)
+    expect(parent.webContents.send).not.toHaveBeenCalled()
     expect(instance.show).toHaveBeenCalledTimes(1)
     expect(instance.focus).toHaveBeenCalledTimes(1)
     expect(instance.webContents.setZoomFactor).toHaveBeenLastCalledWith(1.1)
@@ -248,6 +268,7 @@ describe('设置窗口模态层级', () => {
     instance.webContents.handlers.get('ipc-message')?.({}, 'ui:settings-ready')
     instance.webContents.send.mockClear()
     instance.loadFile.mockClear()
+    instance.focus.mockClear()
 
     openSettingsWindow(null, 100, 'light', 'network')
 
