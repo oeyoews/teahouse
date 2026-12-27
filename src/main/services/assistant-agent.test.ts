@@ -19,7 +19,7 @@ function harness() {
   const options: Parameters<typeof runHistoryAgent>[0] = {
     context: { inbox, assertCurrent } as unknown as AssistantContext,
     search,
-    name: '马仔',
+    name: '灵犀',
     selfName: '本人',
     req: { id: 'a', task: 'ask', text: '今天有没有给我发过消息' },
     excluded: new Set(['group:hidden']),

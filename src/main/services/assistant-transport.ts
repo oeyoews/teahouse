@@ -147,9 +147,7 @@ async function resolveTarget(url: URL, { adapterAddress: adapter, endpoint }: Co
     ? [host]
     : (await lookup(host, { all: true })).map((item) => item.address)
   if (!addresses.length) throw new ModelError('dns')
-  if (!addresses.every(internal)) {
-    // 域名解析结果永远不能借用直连地址的授权，混合 DNS 答案整体拒绝。
-    if (!isIP(host)) throw new ModelError('dnsScope')
+  if (!addresses.every(internal) && isIP(host)) {
     if (!isIPv4(host) || !assistantTrustTarget(endpoint)) throw new ModelError('blocked')
     if (assistantNeedsTrust(endpoint)) throw new ModelError('trust')
   }

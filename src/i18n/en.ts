@@ -39,7 +39,7 @@ const english: Record<string, string> = {
   审批已通过: 'Approval granted',
   审批已退回: 'Returned for revision',
   不再提醒这件事: 'Dismiss this reminder',
-  '助手设置里的「跟进提醒」默认关闭。开启后，马仔只在当前聊天空闲时提醒你核对未回复的问题、承诺和审批结果。点原话可定位，点 × 可收起这条提醒。':
+  '助手设置里的「跟进提醒」默认关闭。开启后，灵犀只在当前聊天空闲时提醒你核对未回复的问题、承诺和审批结果。点原话可定位，点 × 可收起这条提醒。':
     'Follow-up reminders are off by default in Assistant settings. When enabled, they appear in the current chat while idle for unanswered questions, commitments and approval results. Select a message to jump to it, or × to dismiss that reminder.',
   查找后续: 'Find follow-ups',
   再次查找后续: 'Check for follow-ups again',

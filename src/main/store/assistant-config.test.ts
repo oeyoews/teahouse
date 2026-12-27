@@ -40,7 +40,7 @@ describe('个人助手配置', () => {
     expect(config.view()).toMatchObject({
       revision: 0,
       enabled: false,
-      name: '马仔',
+      name: '灵犀',
       hints: true,
       followUps: false,
       replyStyle: 'auto',

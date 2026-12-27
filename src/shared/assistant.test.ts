@@ -86,13 +86,13 @@ describe('助手共用的服务地址预览', () => {
   })
   it('初始关闭，去掉不可见字符，名字按字符计数', () => {
     expect(emptyAssistantSettings()).toMatchObject({
-      name: '马仔',
+      name: '灵犀',
       enabled: false,
       replyStyle: 'auto',
       chat: null,
       embedding: null
     })
-    expect(assistantName('  马\u200b仔\n')).toBe('马仔')
+    expect(assistantName('  灵\u200b犀\n')).toBe('灵犀')
     expect(assistantName('🐴'.repeat(12))).toBe('🐴'.repeat(12))
     expect(assistantName('🐴'.repeat(13))).toBe('')
   })

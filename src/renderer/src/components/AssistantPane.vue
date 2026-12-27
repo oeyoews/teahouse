@@ -63,7 +63,6 @@ const detached = ref(false)
 const checking = ref(false)
 const editor = ref<HTMLTextAreaElement>()
 const log = ref<HTMLElement>()
-const help = ref<HTMLDialogElement>()
 const range = ref<HTMLDialogElement>()
 const choosingScope = ref(false)
 const filter = ref('')
@@ -610,7 +609,6 @@ onDeactivated(() => {
   navigation++
   checking.value = false
   composing = false
-  help.value?.close()
   range.value?.close()
   cancel()
 })
@@ -693,7 +691,7 @@ onUnmounted(() => {
     </aside>
 
     <main>
-      <header data-window-drag>
+      <header>
         <h1 class="pane-title truncate" data-window-drag :title="title">{{ title }}</h1>
         <button
           v-if="collection"
@@ -704,16 +702,6 @@ onUnmounted(() => {
           @click="returnToChat"
         >
           <PantryIcon name="chevron-left" size="inline" /><span>{{ tr('返回对话') }}</span>
-        </button>
-        <button
-          v-else
-          type="button"
-          class="help"
-          :aria-label="tr('使用帮助')"
-          :title="tr('使用帮助')"
-          @click="help?.showModal()"
-        >
-          <PantryIcon name="info" size="inline" /><span>{{ tr('使用帮助') }}</span>
         </button>
       </header>
       <AssistantTodos
@@ -1006,14 +994,15 @@ onUnmounted(() => {
       </div>
     </main>
 
-    <dialog
-      v-if="choosingScope"
-      ref="range"
-      class="dialog-panel"
-      aria-modal="true"
-      aria-labelledby="scope-title"
-      @close="choosingScope = false"
-    >
+    <Teleport to="body">
+      <dialog
+        v-if="choosingScope"
+        ref="range"
+        class="dialog-panel"
+        aria-modal="true"
+        aria-labelledby="scope-title"
+        @close="choosingScope = false"
+      >
       <header>
         <h2 id="scope-title" class="pane-title">{{ tr('查找范围') }}</h2>
         <button class="icon-control" type="button" :aria-label="tr('关闭')" @click="range?.close()">
@@ -1046,65 +1035,8 @@ onUnmounted(() => {
         </button>
         <p v-if="!choices.length">{{ tr('没有匹配的会话') }}</p>
       </div>
-    </dialog>
-    <dialog ref="help" class="dialog-panel" aria-modal="true" aria-labelledby="help-title">
-      <header>
-        <h2 id="help-title" class="pane-title">{{ tr('使用帮助') }}</h2>
-        <button type="button" class="icon-control" :aria-label="tr('关闭')" @click="help?.close()">
-          <PantryIcon name="x" />
-        </button>
-      </header>
-      <p>
-        {{
-          tr(
-            '可以直接请助手写一条通知，也可以提到人名、时间或关键词查找聊天。点回答下的来源可查看原消息。'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '问「今天有什么需要我跟进的？」可在本机查看工作简报。点「记为待办」可保存事项，展开「已有进展」可核对后续消息。'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '点「查找后续」会将相关消息片段交给已配置的模型核对。今天的简报最多回查 7 天，昨天的简报只查昨天开始的事项。「可能的后续」不会改变待办状态。'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '助手设置里的「跟进提醒」默认关闭。开启后，马仔只在当前聊天空闲时提醒你核对未回复的问题、承诺和审批结果。点原话可定位，点 × 可收起这条提醒。'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '盘点回复、承诺和转交时，只在本机核对当前范围内最近 96 条文字。试试「我答应过哪些事？」或「哪些事已转交或取消？」'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '问「星河项目现在怎么样了？」可在本机查找项目原话和后续引用。展开过程可逐条核对，聊天进展不会修改待办状态。'
-          )
-        }}
-      </p>
-      <p>
-        {{
-          tr(
-            '可按时间、渠道、联系人和类型统计私聊、群聊及未读消息。兼容会话只向模型返回统计结果，原文和名单留在本机。'
-          )
-        }}
-      </p>
-      <p>{{ tr('追问沿用当前范围。最近提问只保留在当前窗口，退出应用后清空。') }}</p>
-    </dialog>
+      </dialog>
+    </Teleport>
   </section>
 </template>
 
@@ -1158,10 +1090,28 @@ header {
 }
 main > header {
   justify-content: space-between;
+  gap: 12px;
   padding-inline: 19px calc(var(--window-buttons, 0px) + 14px);
   border-bottom: 1px solid var(--line);
 }
-.windows header[data-window-drag] {
+main > header .pane-title {
+  flex: 1;
+  min-width: 0;
+}
+/* 顶栏 32px 留给窗口按钮，标题紧贴其下，避免整块底对齐留白过大。 */
+:global(.inline-titlebar) .assistant :is(main, aside) > header {
+  box-sizing: border-box;
+  height: var(--window-bar);
+  align-items: center;
+  padding-block: 32px 8px;
+}
+:global(.inline-titlebar) .assistant main > header {
+  padding-inline-end: calc(var(--window-buttons) + 16px);
+}
+.windows aside > header[data-window-drag] {
+  -webkit-app-region: drag;
+}
+.windows main > header [data-window-drag] {
   -webkit-app-region: drag;
 }
 header button {
@@ -1176,6 +1126,13 @@ button {
   font: inherit;
   cursor: pointer;
   text-align: left;
+}
+button.icon-control {
+  display: inline-grid;
+  place-items: center;
+  gap: 0;
+  padding: 0;
+  text-align: center;
 }
 button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--surface-hover);
@@ -1497,8 +1454,9 @@ article {
 dialog {
   margin: auto;
   padding: 16px 20px;
-  width: min(430px, 100vw - 32px);
+  width: min(430px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  border: none;
   color: var(--text-1);
   background: var(--material-strong);
 }
@@ -1506,6 +1464,10 @@ dialog[open] {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  overflow-y: auto;
 }
 dialog::backdrop {
   background: var(--scrim);
@@ -1514,6 +1476,13 @@ dialog header {
   justify-content: space-between;
   padding: 0;
   height: auto;
+  width: 100%;
+  flex: none;
+}
+dialog header .pane-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
 }
 dialog p {
   color: var(--text-2);
@@ -1570,7 +1539,7 @@ input:focus-visible {
     display: none;
   }
   main > header {
-    padding-inline: 12px calc(var(--window-buttons, 0px) + 6px);
+    padding-inline: 12px calc(var(--window-buttons, 0px) + 12px);
   }
 }
 @media (max-width: 650px) {

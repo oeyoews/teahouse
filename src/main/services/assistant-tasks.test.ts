@@ -121,7 +121,7 @@ describe('助手任务输入与模型材料', () => {
   it('拟回复只参考当前会话的措辞，偏好不改变材料或原有事实约束', () => {
     const own = { ...first, mine: true, text: '我还没核实' }
     const outside = { ...own, convId: 'single:elsewhere', text: '不应参考这一句' }
-    const normal = taskPrompt(reply, [outside, own, second], '马仔', '周宁')
+    const normal = taskPrompt(reply, [outside, own, second], '灵犀', '周宁')
     expect(normal.system).toContain('本人发言')
     expect(normal.messages[0].content).not.toContain(outside.text)
     expect(JSON.parse(normal.messages[0].content)).toMatchObject({
@@ -133,29 +133,29 @@ describe('助手任务输入与模型材料', () => {
       ['polite', '礼貌周到'],
       ['casual', '轻松自然']
     ] as const) {
-      const styled = taskPrompt(reply, [own, second], '马仔', '周宁', style)
+      const styled = taskPrompt(reply, [own, second], '灵犀', '周宁', style)
       expect(styled.system).toContain(text)
       expect(styled.system).toContain('不能代答承诺')
       expect(styled.messages).toEqual(normal.messages)
     }
     for (const task of [rewrite, ask, recap]) {
-      const prompt = taskPrompt(task, rows, '马仔', '周宁', 'casual')
+      const prompt = taskPrompt(task, rows, '灵犀', '周宁', 'casual')
       expect(prompt.system).not.toMatch(/措辞偏好|轻松自然/)
     }
   })
 
   it('确认的习惯只用于自动拟回复，不能让其他任务多带原话或覆盖手动选项', () => {
-    const base = taskPrompt(reply, rows, '马仔', '周宁')
-    const learned = taskPrompt(reply, rows, '马仔', '周宁', 'auto', 'plain')
+    const base = taskPrompt(reply, rows, '灵犀', '周宁')
+    const learned = taskPrompt(reply, rows, '灵犀', '周宁', 'auto', 'plain')
     expect(learned.system).toContain('本会话已确认的表达习惯')
     expect(learned.system).toContain('不能代答承诺')
     expect(learned.messages).toEqual(base.messages)
     for (const other of [ask, recap, rewrite]) {
-      expect(taskPrompt(other, rows, '马仔', '周宁', 'auto', 'plain').system).not.toContain(
+      expect(taskPrompt(other, rows, '灵犀', '周宁', 'auto', 'plain').system).not.toContain(
         '已确认的表达习惯'
       )
     }
-    expect(taskPrompt(reply, rows, '马仔', '周宁', 'polite', 'casual').system).not.toContain(
+    expect(taskPrompt(reply, rows, '灵犀', '周宁', 'polite', 'casual').system).not.toContain(
       '已确认的表达习惯'
     )
   })

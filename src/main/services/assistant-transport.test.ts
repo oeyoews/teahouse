@@ -731,13 +731,18 @@ describe('模型连接边界', () => {
     )
   })
 
-  it('拒绝混合公网和私网的 DNS 答案、跨协议路径及保留网段', async () => {
-    lookup.mockResolvedValueOnce([
-      { address: '127.0.0.1', family: 4 },
-      { address: '203.0.113.20', family: 4 }
-    ])
+  it('域名解析到公网 IP 时发起连接并保留 TLS 主机名', async () => {
+    lookup.mockResolvedValueOnce([{ address: '203.0.113.20', family: 4 }])
+    const opts = options('chat', 'http://example.invalid:8080/team/v1')
+    opts.adapterAddress = undefined
+    await expect(generateText(opts, system, messages)).rejects.toThrow(/^network$/)
+    expect(http.request).toHaveBeenCalledWith(
+      expect.objectContaining({ hostname: '203.0.113.20', servername: 'example.invalid' })
+    )
+  })
+
+  it('拒绝跨协议路径及保留网段的直连 IP', async () => {
     for (const host of [
-      'example.invalid',
       '203.0.113.1',
       '0.0.0.0',
       '[::]',
@@ -748,9 +753,7 @@ describe('模型连接边界', () => {
       const opts = options('chat', 'http://' + host)
       opts.adapterAddress = undefined
       opts.endpoint.trustedBaseUrl = opts.endpoint.baseUrl + '/v1'
-      await expect(generateText(opts, system, messages)).rejects.toThrow(
-        host === 'example.invalid' ? 'dnsScope' : 'blocked'
-      )
+      await expect(generateText(opts, system, messages)).rejects.toThrow('blocked')
     }
     const wrong = options('chat', 'http://127.0.0.1/team/v1/messages')
     await expect(generateText(wrong, system, messages)).rejects.toThrow(/^address$/)

@@ -487,7 +487,7 @@ Implementation budget: the preview stays in the static App dependency graph to p
 
 The design goals below are followed by a chronological account of implementation. The beta includes the changes through round 14.
 
-**Target experience for a phased rollout.** Keep the existing theme, type sizes and floating composer. The left navigation shows icons only. Reveal names on hover or keyboard focus. Give the assistant a dedicated line icon combining a pony and a speech bubble. The first time users invoke any assistant feature, ask them to name the assistant. Prefill the name with “马仔” and resume the original action after confirmation. Users can rename it later in Assistant Settings.
+**Target experience for a phased rollout.** Keep the existing theme, type sizes and floating composer. The left navigation shows icons only. Reveal names on hover or keyboard focus. Give the assistant the Lucide Bot line icon, matching the navigation rail. The first time users invoke any assistant feature, ask them to name the assistant. Prefill the name with “灵犀” and resume the original action after confirmation. Users can rename it later in Assistant Settings.
 
 Show floating action bubbles above the composer at the bottom right of the chat. Place **Recap unread** above **Help me reply**. When both become available together, stagger their entrances with a gentle spring motion. Keep them still once they settle. Users can dismiss either bubble without replaying the animation on the other.
 

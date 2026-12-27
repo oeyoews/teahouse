@@ -34,7 +34,7 @@ function harness() {
     settings: {
       revision: 1,
       enabled: true,
-      name: '马仔',
+      name: '灵犀',
       excluded: [] as string[],
       chat: { protocol: 'chat', baseUrl: 'http://127.0.0.1' }
     }
