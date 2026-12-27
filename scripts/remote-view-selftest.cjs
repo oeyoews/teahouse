@@ -15,7 +15,7 @@ if (!process.versions.electron) {
       'src/main/net/discovery.ts', 'src/main/net/messenger.ts', 'src/main/net/codec.ts',
       'src/main/net/transfer.ts', 'src/main/services/remote-view.ts', 'src/shared/protocol.ts']
       .map(file => `export * from ${JSON.stringify(path.join(repo, file))}`).join('\n'), resolveDir: repo },
-    bundle: true, platform: 'node', target: 'node16', external: ['better-sqlite3'],
+    bundle: true, platform: 'node', target: 'node22', external: ['better-sqlite3'],
     outfile: path.join(directory, 'fixture.cjs'), logLevel: 'silent'
   })
   try {
@@ -121,8 +121,8 @@ async function run() {
   net.createConnection = function (options, ...rest) { assert.equal(options.host, '127.0.0.1'); return connect.call(this, options, ...rest) }
   const errors = []
   app.on('browser-window-created', (_event, win) => {
-    win.webContents.on('console-message', (_event, _level, message) => {
-      if (/Uncaught|Unhandled|TypeError|ReferenceError|\[Vue warn\]|Refused to/.test(message)) errors.push(message)
+    win.webContents.on('console-message', (details) => {
+      if (/Uncaught|Unhandled|TypeError|ReferenceError|\[Vue warn\]|Refused to/.test(details.message)) errors.push(details.message)
     })
   })
   require(path.join(repo, 'out/main/index.js'))

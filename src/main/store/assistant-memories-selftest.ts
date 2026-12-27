@@ -44,12 +44,12 @@ export async function verifyAssistantMemories(): Promise<void> {
       protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
     }
     let temporary = false
-    const open = (id = 'self') => new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, temporaryStorage: () => temporary,
+    const open = async (id = 'self') => new AssistantService({
+      config: await AssistantConfig.open(dir), database: () => db, temporaryStorage: () => temporary,
       nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => id, adapterAddress: () => undefined,
       updated: () => {}, unread: () => {}
     })
-    let service = open()
+    let service = await open()
     const list = () => service.memories({ action: 'list' })
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureGroup('project'), other = convs.ensureGroup('other')
@@ -64,7 +64,7 @@ export async function verifyAssistantMemories(): Promise<void> {
     const remember = { action: 'remember', source }, forget = { action: 'forget', source }
     assert.throws(list, /disabled/)
     assert.throws(() => service.memories(remember), /disabled/)
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
     for (const invalid of [null, { action: 'add', source }, { action: 'remember' }, { ...forget, source: { ...source, seq: NaN } }]) {
       assert.throws(() => service.memories(invalid), /parameters/)
     }
@@ -99,12 +99,12 @@ export async function verifyAssistantMemories(): Promise<void> {
     assert.throws(() => service.memories(forget), /temporary/)
     temporary = false
     assert.equal(readFileSync(file, 'utf8'), json)
-    assert.deepEqual(open('other').memories({ action: 'list' }), [])
-    service.save({ revision: service.view().revision, enabled: false })
-    service = open()
+    assert.deepEqual((await open('other')).memories({ action: 'list' }), [])
+    await service.save({ revision: service.view().revision, enabled: false })
+    service = await open()
     assert.throws(list, /disabled/)
     assert.throws(() => service.memories(forget), /disabled/)
-    service.save({ revision: service.view().revision, enabled: true })
+    await service.save({ revision: service.view().revision, enabled: true })
     assert.deepEqual(list(), saved)
     assert.equal(inputs.length + chats.length, 0)
 
@@ -162,13 +162,13 @@ export async function verifyAssistantMemories(): Promise<void> {
     assert.deepEqual(service.todos({ action: 'list' }), todos)
     assert((await ask('谁发过访客账号？')).prompt.includes(original))
     service.memories(remember)
-    service.save({ revision: service.view().revision, excluded: [convId] })
+    await service.save({ revision: service.view().revision, excluded: [convId] })
     assert.throws(() => service.memories(remember), /excluded/)
     await withoutOriginal(question)
     await withoutOriginal('谁发过访客账号？')
     model.verify(/权限还在审批|审批顺延|会议室预订|外部大楼周末检修|清单\.pdf|入群通知|发送失败|字{10}/)
-    service.save({ revision: service.view().revision, excluded: [] })
-    service = open()
+    await service.save({ revision: service.view().revision, excluded: [] })
+    service = await open()
     assert.deepEqual(list(), [])
 
     // 模拟导入覆盖同一定位的内容。恢复旧正文、重启也不能让已清理的引用复活。
@@ -177,10 +177,10 @@ export async function verifyAssistantMemories(): Promise<void> {
     edit.run('导入的另一段原话', source.msgId)
     assert.deepEqual(list(), [])
     edit.run(original, source.msgId)
-    service = open()
+    service = await open()
     assert.deepEqual(list(), [])
     writeFileSync(file, '{')
-    service = open()
+    service = await open()
     assert.throws(list, /storage/)
     console.log('[db-selftest] PASS —— 个人记忆来源、隔离、失效、混合检索与向量复用')
   } finally {

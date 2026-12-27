@@ -2419,7 +2419,8 @@ describe('FilesService 共享文件柜上传（决议 #272/#274）', () => {
 
     expect(msgRepo.rows.size).toBe(0)
     expect(transferRepo.rows.size).toBe(0)
-    expect((messenger.sent.at(-1)?.env.payload as FileCtlPayload).op).toBe('decline')
+    const decline = messenger.sent.at(-1)?.env.payload as FileCtlPayload | undefined
+    expect(decline?.op).toBe('decline')
     await svc.stop()
   })
 

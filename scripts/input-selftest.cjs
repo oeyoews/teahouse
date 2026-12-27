@@ -161,8 +161,8 @@ async function runElectron(directory) {
     show: false, width: 600, height: 600,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
-  window.webContents.on('console-message', (_event, level, message) => {
-    if (level >= 2) console.error(message)
+  window.webContents.on('console-message', (details) => {
+    if (details.level === 'warning' || details.level === 'error') console.error(details.message)
   })
   const evaluate = code => window.webContents.executeJavaScript(code, true)
     .catch(error => { throw new Error(`${code}: ${error.message}`) })

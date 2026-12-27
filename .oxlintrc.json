@@ -1,0 +1,65 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "vue", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": {
+    "es2024": true,
+    "node": true,
+    "browser": true
+  },
+  "ignorePatterns": [
+    "out/**",
+    "release/**",
+    "node_modules/**",
+    "references/**",
+    "src/renderer/public/**",
+    "src/renderer/src/utils/paddleocr/**",
+    "**/*.min.js"
+  ],
+  "rules": {
+    "no-console": "off",
+    "eslint/no-await-in-loop": "off",
+    "eslint/no-control-regex": "off",
+    "eslint/no-misleading-character-class": "off",
+    "eslint/no-shadow": "off",
+    "eslint/no-unused-expressions": "off",
+    "eslint/no-useless-escape": "warn",
+    "eslint/preserve-caught-error": "warn",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/filename-case": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-null": "off",
+    "unicorn/no-useless-fallback-in-spread": "off",
+    "unicorn/no-useless-spread": "warn",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-string-starts-ends-with": "warn",
+    "unicorn/require-post-message-target-origin": "warn",
+    "vitest/expect-expect": "warn",
+    "vitest/no-conditional-expect": "off",
+    "vitest/no-conditional-tests": "warn",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/require-to-throw-message": "warn",
+    "vitest/valid-expect": "off",
+    "vitest/valid-title": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["src/renderer/**/*.vue"],
+      "rules": {
+        "vue/return-in-computed-property": "off"
+      }
+    },
+    {
+      "files": ["scripts/**"],
+      "rules": {
+        "eslint/no-unused-vars": "off",
+        "unicorn/no-useless-spread": "off"
+      }
+    }
+  ]
+}

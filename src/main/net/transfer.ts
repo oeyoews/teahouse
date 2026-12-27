@@ -486,7 +486,9 @@ function streamClosePromise(stream: ReturnType<ReadStreamFactory> | ReturnType<W
   // Node 16 没有通用的 closed 属性：创建流后立即监听，保存 Promise 以免错过 close。
   // destroyed 只表示开始销毁，此时真实文件的 fd 仍可能打开，不能跳过等待。
   if ((stream as typeof stream & { closed?: boolean }).closed) return Promise.resolve()
-  return new Promise(resolve => stream.once('close', resolve))
+  return new Promise(resolve => {
+    (stream as NodeJS.EventEmitter).once('close', resolve)
+  })
 }
 
 /** 接收侧：连接发送方逐文件拉取；保留 .part 时可从 offset 断点续传。 */

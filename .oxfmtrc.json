@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": false,
+  "singleQuote": true,
+  "jsxSingleQuote": true,
+  "trailingComma": "none",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "insertFinalNewline": true,
+  "objectWrap": "preserve",
+  "proseWrap": "preserve",
+  "htmlWhitespaceSensitivity": "css",
+  "vueIndentScriptAndStyle": false,
+  "embeddedLanguageFormatting": "auto",
+  "sortPackageJson": false,
+  "sortImports": false,
+  "ignorePatterns": [
+    "out/**",
+    "release/**",
+    "node_modules/**",
+    "references/**",
+    "src/renderer/public/**",
+    "src/renderer/src/utils/paddleocr/**",
+    "package-lock.json",
+    "**/*.min.js"
+  ]
+}

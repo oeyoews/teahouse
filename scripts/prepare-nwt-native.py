@@ -8,9 +8,12 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
+from http.client import IncompleteRead
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.error import URLError
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,13 +47,26 @@ WINDOWS_PYTHON = {
 }
 
 
+def fetch_bytes(url, timeout=120, attempts=5):
+    last = None
+    for attempt in range(attempts):
+        try:
+            with urlopen(url, timeout=timeout) as stream:
+                return stream.read()
+        except (IncompleteRead, TimeoutError, URLError, OSError) as exc:
+            last = exc
+            if attempt + 1 == attempts:
+                raise
+            time.sleep(min(2**attempt, 30))
+    raise last  # pragma: no cover
+
+
 def dependency(name, url, digest):
     CACHE.mkdir(parents=True, exist_ok=True)
     dest = CACHE / name
     if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == digest:
         return dest
-    with urlopen(url, timeout=90) as stream:
-        data = stream.read()
+    data = fetch_bytes(url)
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Dependency checksum mismatch: " + name)
     dest.write_bytes(data)

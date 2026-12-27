@@ -8,12 +8,9 @@ const imageViewerSource = readFileSync(new URL('../components/ImageViewer.vue', 
 const imageTextSource = readFileSync(new URL('../components/ImageTextLayer.vue', import.meta.url), 'utf8')
 const mainSource = readFileSync(new URL('../../../main/index.ts', import.meta.url), 'utf8')
 
-describe('Win7 与 Linux 软渲染画像', () => {
-  it('不携带对 Win7 无效的 TSF 输入法开关（决议 #254）', () => {
-    // Chromium 108 在 Win7 上恒走 IMM32（工厂条件为「启用 TSFImeSupport 且系统 > Win7」），
-    // 关闭 TSFImeSupport 对 Win7 是空操作——不许再以该开关名义修输入法问题。
+describe('Linux 软渲染画像', () => {
+  it('不携带 TSF 输入法实验开关（决议 #254）', () => {
     expect(mainSource).not.toContain('TSFImeSupport')
-    expect(mainSource).toContain('isWindows7()')
   })
 
   it('主进程复用禁用硬件加速条件并通过 AppInfo 下发', () => {

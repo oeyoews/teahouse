@@ -13,6 +13,7 @@ import {
   app,
   BrowserWindow,
   clipboard,
+  ClipboardItem,
   desktopCapturer,
   dialog,
   globalShortcut,
@@ -207,7 +208,6 @@ import { isPathInsideAny, PathGrantStore } from './util/path-policy'
 import { resolveDevRendererUrl } from './util/renderer-url'
 import { canServeUpdates } from './util/release-format'
 import { measureUploadPaths } from './util/upload-measure'
-import { isWindows7 } from './util/windows-version'
 import { RemoteViewWindows } from './windows/remote-view-window'
 import { showMainWindowOnLoad } from './windows/main-window-startup'
 import type { ScreenPayload } from '../shared/protocol'
@@ -220,10 +220,8 @@ import {
   UpdateRequestGate
 } from './services/updater'
 
-// Win7（NT 6.1）终端为统一 VM 部署，虚拟显卡驱动不可靠；UOS/Debian 目标机多国产 GPU 或旧驱动，
-// GPU 进程频报 ContextResult::kTransientFailure —— 两者默认软渲染（tech-design §9，决议 #55/#231）
-const WINDOWS7 = isWindows7()
-const SOFTWARE_RENDERING = WINDOWS7 || process.platform === 'linux'
+// UOS/Debian 目标机多国产 GPU 或旧驱动，GPU 进程频报 ContextResult::kTransientFailure —— Linux 默认软渲染（决议 #55/#231）
+const SOFTWARE_RENDERING = process.platform === 'linux'
 if (SOFTWARE_RENDERING) {
   app.disableHardwareAcceleration()
 }
@@ -281,10 +279,11 @@ if (!gotLock) {
   process.on('uncaughtExceptionMonitor', error => diagnostics.fatal(error))
   app.on('web-contents-created', (_event, contents) => {
     // Electron 22 隔离世界收不到页面的 error/rejection；从 Chromium 异常通知只提取类型和行号。
-    contents.on('console-message', (_event, level, message, line) => {
-      if (level < 2) return
+    contents.on('console-message', (details) => {
+      if (details.level !== 'warning' && details.level !== 'error') return
+      const { message, lineNumber } = details
       const match = /^Uncaught (?:\(in promise\) )?(Error|TypeError|RangeError|ReferenceError|SyntaxError|URIError|EvalError)\b/.exec(message.slice(0, 100))
-      if (match) diagnostics.record('renderer.error', { kind: 'error', windowId: contents.id, line }, { name: match[1] })
+      if (match) diagnostics.record('renderer.error', { kind: 'error', windowId: contents.id, line: lineNumber }, { name: match[1] })
     })
     contents.on('render-process-gone', (_event, details) => diagnostics.record('process.exit', {
       process: 'renderer', reason: details.reason, exitCode: details.exitCode, windowId: contents.id
@@ -642,21 +641,35 @@ if (!gotLock) {
     return icon && existsSync(icon) ? icon : undefined
   }
 
-  function writeClipboardImage(bytes: ArrayBuffer): boolean {
+  function clipboardOsMime(format: string): string {
+    return `electron application/osclipboard;format="${format}"`
+  }
+
+  async function writeClipboardImage(bytes: ArrayBuffer): Promise<boolean> {
     if (bytes.byteLength === 0 || bytes.byteLength > 30 * 1024 * 1024) return false
     const image = nativeImage.createFromBuffer(Buffer.from(bytes))
     if (image.isEmpty()) return false
-    clipboard.writeImage(image)
-    return !clipboard.readImage().isEmpty()
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })])
+    const items = await clipboard.read()
+    for (const item of items) {
+      if (item.types.includes('image/png')) {
+        const blob = await item.getType('image/png')
+        if (blob instanceof Blob && blob.size > 0) return true
+      }
+    }
+    return false
   }
 
-  function readClipboardImage(): ArrayBuffer | null {
-    if (clipboard.readText().length > 0) return null
-    const image = clipboard.readImage()
-    if (image.isEmpty()) return null
-    const png = image.toPNG()
-    if (png.byteLength === 0 || png.byteLength > 30 * 1024 * 1024) return null
-    return png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength)
+  async function readClipboardImage(): Promise<ArrayBuffer | null> {
+    if ((await clipboard.readText()).length > 0) return null
+    for (const item of await clipboard.read()) {
+      if (!item.types.includes('image/png')) continue
+      const blob = await item.getType('image/png')
+      if (!(blob instanceof Blob) || blob.size === 0 || blob.size > 30 * 1024 * 1024) return null
+      const bytes = Buffer.from(await blob.arrayBuffer())
+      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+    }
+    return null
   }
 
   // 文件默认保存目录：跨平台统一放「文档/teahouse」（决议 #159）。不用「下载/茶话间」——
@@ -844,7 +857,7 @@ if (!gotLock) {
       const metadata = imagePreview.isInlineNamedBytes(path, buf)
       if (!metadata) return null
       return {
-        bytes: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+        bytes: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer,
         ext: extname(path).toLowerCase() || '.png',
         width: metadata.width,
         height: metadata.height,
@@ -1092,7 +1105,7 @@ if (!gotLock) {
         if (existing !== content) writeFileSync(file, content)
         return true
       }
-      app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: true })
+      app.setLoginItemSettings({ openAtLogin: enabled })
       return true
     } catch (err) {
       console.warn('[system] 开机自启设置失败：', err)
@@ -2071,7 +2084,7 @@ if (!gotLock) {
       try { permission = systemPreferences.getMediaAccessStatus('screen') } catch { /* 旧系统仅标未知 */ }
     }
     return { ...environment, generatedAt: new Date().toISOString(), utcOffsetMinutes: -new Date().getTimezoneOffset(), app: { version: app.getVersion(), electron: process.versions.electron,
-      node: process.versions.node, chrome: process.versions.chrome, windows7: WINDOWS7,
+      node: process.versions.node, chrome: process.versions.chrome,
       softwareRendering: SOFTWARE_RENDERING },
       desktop: { names: environment.desktop ?? [], session: WAYLAND_SESSION ? 'wayland' : environment.session ?? 'native',
         screenPermission: permission, captureStatus, screenViewing: remoteView.availability().view,
@@ -2095,7 +2108,6 @@ if (!gotLock) {
       chrome: process.versions.chrome,
       node: process.versions.node,
       platform: process.platform,
-      windows7: WINDOWS7,
       softwareRendering: SOFTWARE_RENDERING,
       nodeId: appState?.nodeId ?? '',
       localIp,
@@ -2154,16 +2166,27 @@ if (!gotLock) {
   })
 
   const gnomeClipboardFormat = 'x-special/gnome-copied-files'
-  function hasNativeFileSelection(sender: Electron.WebContents): boolean {
+  async function hasNativeFileSelection(sender: Electron.WebContents): Promise<boolean> {
     if (!mainWindow?.isFocused() || sender !== mainWindow.webContents || isQuitting) return false
-    if (process.platform === 'darwin') return clipboard.has('public.file-url') || clipboard.has('NSFilenamesPboardType')
-    return process.platform === 'linux' && clipboard.has(gnomeClipboardFormat)
+    if (process.platform === 'darwin') {
+      return (await clipboard.has(clipboardOsMime('public.file-url'))) ||
+        (await clipboard.has(clipboardOsMime('NSFilenamesPboardType')))
+    }
+    return process.platform === 'linux' && await clipboard.has(clipboardOsMime(gnomeClipboardFormat))
   }
-  // Detect an OS file selection during the paste event, before the editor inserts a fallback pathname.
-  ipcMain.on(IpcChannels.nwtHasClipboardFiles, event => { event.returnValue = hasNativeFileSelection(event.sender) })
-  ipcMain.handle(IpcChannels.nwtClipboardFiles, event => {
-    if (!hasNativeFileSelection(event.sender)) return []
-    return process.platform === 'darwin' ? readMacCopiedFiles() : readGnomeCopiedFiles(clipboard.readBuffer(gnomeClipboardFormat))
+  async function readGnomeClipboardFiles(): Promise<ReturnType<typeof readGnomeCopiedFiles>> {
+    const mime = clipboardOsMime(gnomeClipboardFormat)
+    for (const item of await clipboard.read()) {
+      if (!item.types.includes(mime)) continue
+      const blob = await item.getType(mime)
+      if (blob instanceof Blob) return readGnomeCopiedFiles(Buffer.from(await blob.arrayBuffer()))
+    }
+    return []
+  }
+  ipcMain.handle(IpcChannels.nwtHasClipboardFiles, event => hasNativeFileSelection(event.sender))
+  ipcMain.handle(IpcChannels.nwtClipboardFiles, async event => {
+    if (!await hasNativeFileSelection(event.sender)) return []
+    return process.platform === 'darwin' ? readMacCopiedFiles() : readGnomeClipboardFiles()
   })
   ipcMain.handle(IpcChannels.nwtOfferFile, async (event, ip: unknown, kind: unknown, grantedPath: unknown): Promise<NwtResult> => {
     await nwtBoot
@@ -3774,7 +3797,7 @@ if (!gotLock) {
     if (bytes.byteLength > CAPTURE_MAX_BYTES) return false
     if (bytes.byteLength > 0) {
       if (convId !== undefined && (typeof convId !== 'string' || !captureTargets.has(convId))) return false
-      if (!writeClipboardImage(bytes)) return false
+      if (!await writeClipboardImage(bytes)) return false
       if (convId?.startsWith('compat:')) {
         if (isQuitting || !await sendCompatCapture(nwt, currentNwtMode(), convId, bytes)) return false
       } else if (convId !== undefined) {
@@ -3792,7 +3815,7 @@ if (!gotLock) {
     return true
   })
 
-  ipcMain.handle(IpcChannels.clipboardWriteImage, (_event, bytes: unknown) => {
+  ipcMain.handle(IpcChannels.clipboardWriteImage, async (_event, bytes: unknown) => {
     if (!(bytes instanceof ArrayBuffer)) return false
     return writeClipboardImage(bytes)
   })

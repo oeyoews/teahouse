@@ -1007,7 +1007,6 @@ onUnmounted(() => {
         @ask-assistant="openAssistant"
         @find="findInChat"
         @chat="chatWith"
-        :win7-ime-compat="info?.windows7 === true"
       >
         <template #history-status>
           <HistoryPosition :position="historyPosition?.msgId === chatStore.scrollTarget?.historyId ? historyPosition : null" />

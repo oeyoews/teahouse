@@ -143,7 +143,8 @@ export class RemoteViewWindows {
       const current = this.service?.getState()
       const allowed = this.win === win && contents === win.webContents && details.isMainFrame &&
         details.requestingUrl === win.webContents.getURL() && permission === 'media' &&
-        Array.isArray(details.mediaTypes) && details.mediaTypes.length === 0 && this.grant !== null &&
+        Array.isArray((details as Electron.MediaAccessPermissionRequest).mediaTypes) &&
+        (details as Electron.MediaAccessPermissionRequest).mediaTypes!.length === 0 && this.grant !== null &&
         !this.mediaPermitUsed && current?.sessionId === state.sessionId && current.phase === 'preparing' &&
         current.role === 'sharer' && this.availability().share
       if (allowed) this.mediaPermitUsed = true

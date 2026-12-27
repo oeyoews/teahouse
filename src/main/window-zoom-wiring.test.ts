@@ -10,7 +10,6 @@ const appearanceSource = readFileSync(
   new URL('../renderer/src/utils/appearance.ts', import.meta.url),
   'utf8'
 )
-const appSource = readFileSync(new URL('../renderer/src/App.vue', import.meta.url), 'utf8')
 const chatPaneSource = readFileSync(
   new URL('../renderer/src/components/ChatPane.vue', import.meta.url),
   'utf8'
@@ -45,11 +44,10 @@ describe('页面缩放主进程接线', () => {
     )
   })
 
-  it('renderer 清除 CSS zoom 并保留 Win7 平台门控', () => {
+  it('renderer 清除 CSS zoom，缩放仅走 WebContents', () => {
     expect(appearanceSource).toContain("document.body.style.removeProperty('zoom')")
     expect(appearanceSource).not.toContain("setProperty('zoom'")
-    expect(appSource).toContain(':win7-ime-compat="info?.windows7 === true"')
-    expect(ipcSource).toContain('windows7: boolean')
+    expect(ipcSource).toContain('softwareRendering: boolean')
   })
 
   it('完整移除已失效的 WebContents 焦点补丁', () => {

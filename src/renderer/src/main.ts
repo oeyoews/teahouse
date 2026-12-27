@@ -6,6 +6,7 @@ import { loadRendererRoot, resolveRendererEntry } from './renderer-entry'
 import { installLinuxNumpad } from './utils/linux-numpad'
 import { copyEmojiSelection } from './utils/emoji-selection'
 import './styles/tokens.css'
+import './styles/tailwind.css'
 
 async function bootstrap(): Promise<void> {
   document.addEventListener('copy', copyEmojiSelection)

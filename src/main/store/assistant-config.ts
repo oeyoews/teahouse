@@ -90,12 +90,21 @@ export class AssistantConfig {
 
   constructor(readonly root: string, private readonly cipher?: SystemCipher) {
     this.file = join(root, 'assistant.json')
+  }
+
+  static async open(root: string, cipher?: SystemCipher): Promise<AssistantConfig> {
+    const config = new AssistantConfig(root, cipher)
+    await config.load()
+    return config
+  }
+
+  private async load(): Promise<void> {
     try {
       const data = JSON.parse(readFileSync(this.file, 'utf8'))
       // 仅在读取旧版配置时补齐新选项，保存时仍须完整校验。
       const settings = preferences({ replyStyle: 'auto', learnStyle: false, followUps: false, ...data.settings })
-      const chatKey = this.restore(settings.chat, data.chatKey)
-      const embeddingKey = this.restore(settings.embedding, data.embeddingKey)
+      const chatKey = await this.restore(settings.chat, data.chatKey)
+      const embeddingKey = await this.restore(settings.embedding, data.embeddingKey)
       this.settings = settings
       this.chatKey = chatKey
       this.embeddingKey = embeddingKey
@@ -122,13 +131,13 @@ export class AssistantConfig {
     return credential.key
   }
 
-  save(patch: AssistantPatch): AssistantSettings {
+  async save(patch: AssistantPatch): Promise<AssistantSettings> {
     checkFields(patch, ['revision', 'enabled', 'name', 'hints', 'followUps', 'replyStyle', 'learnStyle', 'excluded', 'chat', 'embedding', 'chatKey', 'embeddingKey'])
     if (!Number.isSafeInteger(patch.revision) || patch.revision < 0) throw new Error('parameters')
     if (patch.revision !== this.settings.revision) throw new Error('stale')
     const next = preferences({ ...this.settings, ...patch, revision: patch.revision + 1 })
-    const chatKey = this.update(this.settings.chat, next.chat, this.chatKey, patch.chatKey)
-    const embeddingKey = this.update(this.settings.embedding, next.embedding, this.embeddingKey, patch.embeddingKey)
+    const chatKey = await this.update(this.settings.chat, next.chat, this.chatKey, patch.chatKey)
+    const embeddingKey = await this.update(this.settings.embedding, next.embedding, this.embeddingKey, patch.embeddingKey)
     try {
       atomicWriteJson(this.file, { settings: next, chatKey: chatKey.sealed, embeddingKey: embeddingKey.sealed })
     } catch {
@@ -140,9 +149,9 @@ export class AssistantConfig {
     return this.view()
   }
 
-  private update(
+  private async update(
     previous: AssistantEndpoint | null, endpoint: AssistantEndpoint | null, credential: Credential, input?: string
-  ): Credential {
+  ): Promise<Credential> {
     if (input === undefined) return sameService(previous, endpoint) ? credential : noKey
     const key = validateKey(input)
     if (!key) return noKey
@@ -150,18 +159,18 @@ export class AssistantConfig {
     try {
       // 把协议和规范地址一起加密，避免恢复时把一份密文交给另一服务。
       const bound = JSON.stringify([endpoint.protocol, endpoint.baseUrl, key])
-      return { key, sealed: sealCredential(this.root, bound, this.cipher) }
+      return { key, sealed: await sealCredential(this.root, bound, this.cipher) }
     } catch {
       throw new Error('storage')
     }
   }
 
-  private restore(endpoint: AssistantEndpoint | null, sealed: unknown): Credential {
+  private async restore(endpoint: AssistantEndpoint | null, sealed: unknown): Promise<Credential> {
     if (sealed === null) return noKey
     if (!endpoint || typeof sealed !== 'string') throw new Error('storage')
     if (sealed) {
       try {
-        const [protocol, baseUrl, key] = JSON.parse(openCredential(this.root, sealed, this.cipher))
+        const [protocol, baseUrl, key] = JSON.parse(await openCredential(this.root, sealed, this.cipher))
         if (protocol === endpoint.protocol && baseUrl === endpoint.baseUrl) return { key: validateKey(key), sealed }
       } catch {
         // 系统钥匙串暂不可用时保留密文，改名或切换提示开关不能把服务改成免密。

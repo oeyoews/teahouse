@@ -30,7 +30,7 @@ describe('窗口边线与设置窗口视觉层级', () => {
 
   it('Linux 和 Win7 共用单层灰边，主窗最大化隐藏，设置窗保留', () => {
     expect(frameSource).toContain('<WindowControls :info="info" />')
-    expect(controlsSource).toContain("solidEdge.value = info.platform === 'linux' || info.windows7")
+    expect(controlsSource).toContain("solidEdge.value = info.platform === 'linux'")
     expect(controlsSource).toContain("buttons === 'close' || (solidEdge && !maximized)")
     expect(controlsSource).toContain('solid: solidEdge')
     expect(controlsSource).toContain('.window-edge.solid { border-color: #9da4ad; }')

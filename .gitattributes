@@ -1,0 +1,18 @@
+# 统一换行：仓库内一律 LF，检出时不随平台转换。
+# 与 .oxfmtrc.json 的 endOfLine: "lf" 保持一致，避免格式化把整批文件标成改动。
+* text=auto eol=lf
+
+# 二进制资源，不做换行归一化
+*.png binary
+*.ico binary
+*.icns binary
+*.ttf binary
+*.onnx binary
+*.nwt binary
+*.gz binary
+
+# 需要 CRLF 的场景（Windows 脚本、批处理、PS1）暂未使用；
+# 将来若加入，按下面形式单独覆盖：
+# *.bat  text eol=crlf
+# *.cmd  text eol=crlf
+# *.ps1  text eol=crlf

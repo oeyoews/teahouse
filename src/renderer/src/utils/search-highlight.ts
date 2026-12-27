@@ -18,7 +18,9 @@ function splitRanges(text: string, ranges: Range[]): Part[] {
   let cursor = 0
   for (const [start, end] of ranges) {
     // 不为局部命中拆开组合字符、肤色修饰符或 ZWJ 表情。
-    if (segments.containing(start).index !== start || (end < text.length && segments.containing(end).index !== end)) continue
+    const startSeg = segments.containing(start)
+    const endSeg = end < text.length ? segments.containing(end) : undefined
+    if (!startSeg || startSeg.index !== start || (endSeg && endSeg.index !== end)) continue
     if (start > cursor) parts.push({ text: text.slice(cursor, start), matched: false })
     const previous = parts.at(-1)
     if (previous?.matched) previous.text += text.slice(start, end)

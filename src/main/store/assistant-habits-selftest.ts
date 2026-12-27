@@ -33,14 +33,15 @@ export async function verifyAssistantHabits(): Promise<void> {
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
     }
-    const open = (id = 'self') => new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => undefined,
+    const open = async (id = 'self') => new AssistantService({
+      config: await AssistantConfig.open(dir), database: () => db, adapterAddress: () => undefined,
       nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => id, updated: () => {}, unread: () => {}
     })
-    let service = open()
+    let service = await open()
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureSingle('chen'), other = convs.ensureGroup('project')
-    const save = (patch: Omit<AssistantPatch, 'revision'>) => service.save({ revision: service.view().revision, ...patch })
+    const save = async (patch: Omit<AssistantPatch, 'revision'>) =>
+      service.save({ revision: service.view().revision, ...patch })
     const list = () => service.habits({ action: 'list' })
     const apply = (token: string) => service.habits({ action: 'apply', convId, token, style: 'polite' })
     const own = { convId, kind: 'text', status: 'sent', senderId: 'self', isMine: true, ts: Date.now() } as const
@@ -54,10 +55,10 @@ export async function verifyAssistantHabits(): Promise<void> {
     }
 
     // 只从开启后新发出的本人文字学习。旧设置下的发送、引用和失败回执都不计入。
-    const initial = save({ enabled: true, chat })
+    const initial = await save({ enabled: true, chat })
     assert.equal(initial.learnStyle, false)
     send('before', '多谢您了')
-    save({ learnStyle: true })
+    await save({ learnStyle: true })
     send('old', '麻烦您了', {}, initial.revision)
     send('foreign', '您请说', { senderId: 'chen' })
     send('incoming', '您好呀', { isMine: false })
@@ -111,20 +112,20 @@ export async function verifyAssistantHabits(): Promise<void> {
     const file = join(dir, 'assistant-habits-' + createHash('sha256').update('self').digest('hex') + '.json')
     const stored = readFileSync(file, 'utf8')
     assert(!samples.some(text => stored.includes(text)))
-    assert.deepEqual(open('another').habits({ action: 'list' }), [])
-    service = open()
+    assert.deepEqual((await open('another')).habits({ action: 'list' }), [])
+    service = await open()
     const personalized = await prompt()
     assert.match(personalized, confirmed)
     assert.match(personalized, /礼貌周到/)
     assert.doesNotMatch(await prompt('reply', other), confirmed)
     for (const task of ['ask', 'rewrite', 'recap'] as const) assert.doesNotMatch(await prompt(task), confirmed)
-    save({ replyStyle: 'concise' })
+    await save({ replyStyle: 'concise' })
     const manual = await prompt()
     assert.match(manual, /简短直接/)
     assert.doesNotMatch(manual, confirmed)
 
     // 暂停保留已确认状态，仍可忘记。重新开启后不从现有聊天记录补学。
-    save({ replyStyle: 'auto', learnStyle: false })
+    await save({ replyStyle: 'auto', learnStyle: false })
     send('paused', '烦请您确认')
     assert.doesNotMatch(await prompt(), confirmed)
     const [paused] = list()
@@ -132,7 +133,7 @@ export async function verifyAssistantHabits(): Promise<void> {
     assert.equal(paused.sources.length, 3)
     assert.deepEqual(service.habits({ action: 'forget', convId, token: paused.token }), [])
     assert.equal(messages.get('first')!.content, samples[0])
-    save({ learnStyle: true })
+    await save({ learnStyle: true })
     assert.deepEqual(list(), [])
     assert.doesNotMatch(await prompt(), confirmed)
 
@@ -157,11 +158,11 @@ export async function verifyAssistantHabits(): Promise<void> {
     service.forgetReferences(convId, 'again0')
     assert(!list().some(h => h.applied || h.sources.some(s => s.msgId === 'again0')))
     send('prior', '请您核对')
-    save({ excluded: [convId] })
+    await save({ excluded: [convId] })
     send('excluded', '劳烦您了')
     send('elsewhere', '谢谢您了', { convId: other })
-    save({ excluded: [] })
-    service = open()
+    await save({ excluded: [] })
+    service = await open()
     assert.deepEqual(list().map(h => h.convId), [other])
     send('new', '辛苦您啦')
     assert.equal(list().length, 2)
@@ -171,7 +172,7 @@ export async function verifyAssistantHabits(): Promise<void> {
     assert.equal(recent.sources[0].msgId, 'cap14')
     assert(!recent.sources.some(s => s.msgId === 'cap2'))
     assert.deepEqual(service.habits({ action: 'clear' }), [])
-    service = open()
+    service = await open()
     assert.deepEqual(list(), [])
     assert.equal(bodies.length, 0)
     console.log('[db-selftest] PASS —— 表达习惯采样、回执、确认、隔离、暂停与清除')

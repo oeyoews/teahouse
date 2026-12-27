@@ -437,7 +437,7 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
   const plain = data?.getData('text/plain')
   const linux = /Linux/i.test(navigator.platform)
   const images = files.filter(supportedImageFile)
-  const nativeSelection = (linux || mac) && event.isTrusted && !!(plain || images.length) && api.hasNwtClipboardFiles()
+  const nativeSelection = (linux || mac) && event.isTrusted && !!(plain || images.length)
   if (nativeSelection) event.preventDefault()
   else if (plain) return
   if (images.length && !nativeSelection) {
@@ -504,7 +504,7 @@ function insertNewline(): void {
 function onKey(event: KeyboardEvent): void {
   if (isImeCompositionKey(event, composing.value)) return
   if (mac && event.isTrusted && event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey &&
-      event.key.toLowerCase() === 'v' && available.value && api.hasNwtClipboardFiles()) {
+      event.key.toLowerCase() === 'v' && available.value) {
     // Finder file selections can yield an empty Chromium paste event on macOS.
     event.preventDefault()
     if (!event.repeat) {

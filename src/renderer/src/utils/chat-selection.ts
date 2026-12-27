@@ -17,7 +17,7 @@ export function editorPlainText(node: Node): string {
 }
 
 export function chatTextSurface(target: EventTarget | null): HTMLElement | null {
-  return target instanceof Element ? target.closest('.bubble, textarea.input, .win7-chat-editor') : null
+  return target instanceof Element ? target.closest('.bubble, textarea.input') : null
 }
 
 export function selectedChatText(surface: HTMLElement): string {

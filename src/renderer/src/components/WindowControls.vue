@@ -16,7 +16,7 @@ let stopMaximize: (() => void) | null = null
 onMounted(async () => {
   const info = props.info ?? await window.pantry.getAppInfo()
   platform.value = info.platform
-  solidEdge.value = info.platform === 'linux' || info.windows7
+  solidEdge.value = info.platform === 'linux'
   if (info.platform === 'darwin' || props.buttons !== 'all') return
   stopMaximize = window.pantry.onWinMaximizeChanged((next) => {
     maximized.value = next

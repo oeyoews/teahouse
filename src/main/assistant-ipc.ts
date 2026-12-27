@@ -1,10 +1,11 @@
-import { ipcMain, safeStorage, type IpcMainInvokeEvent, type WebContents } from 'electron'
+import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { IpcChannels, IpcEvents } from '../shared/ipc'
 import { emptyAssistantSettings, type AssistantPatch } from '../shared/assistant'
 import { AssistantConfig } from './store/assistant-config'
 import { AssistantService, assistantFailure } from './services/assistant'
 import type { AppDatabase } from './store/db'
 import { nwtInboxContacts } from './store/nwt-history'
+import { resolveSystemCipher } from './electron-system-cipher'
 
 interface Windows {
   main(): WebContents | undefined
@@ -22,17 +23,9 @@ interface AssistantOptions extends Windows {
   adapterAddress(): string | undefined
 }
 
-function systemCipher() {
-  // Electron 22 无法辨认 Linux 的 basic_text 后端，改由 AssistantConfig 使用当前用户的本地密钥。
-  try {
-    return process.platform !== 'linux' && safeStorage.isEncryptionAvailable() ? safeStorage : undefined
-  } catch {
-    return undefined
-  }
-}
-
 export function registerAssistant(options: AssistantOptions): () => AssistantService | undefined {
   let service: AssistantService | undefined
+  let servicePromise: Promise<AssistantService> | undefined
   const observed = new WeakSet<WebContents>()
   function allowed(event: IpcMainInvokeEvent, mainOnly = false): boolean {
     const sender = event.sender
@@ -48,78 +41,85 @@ export function registerAssistant(options: AssistantOptions): () => AssistantSer
     return true
   }
 
-  function current(): AssistantService {
-    service ??= new AssistantService({
-      config: new AssistantConfig(options.dataRoot(), systemCipher()),
-      nameOf: options.nameOf, database: options.database, adapterAddress: options.adapterAddress,
-      temporaryStorage: options.temporaryStorage,
-      selfId: options.selfId, selfName: options.selfName,
-      habitsChanged: () => options.main()?.send(IpcEvents.assistantHabitsChanged),
-      updated: view => {
-        for (const target of [options.main(), options.settings()]) {
-          if (target && !target.isDestroyed()) target.send(IpcEvents.assistantSettings, view)
-        }
-      },
-      unread: batch => options.main()?.send(IpcEvents.assistantUnread, batch)
-    })
-    return service
+  async function getService(): Promise<AssistantService> {
+    if (service) return service
+    servicePromise ??= (async () => {
+      const cipher = await resolveSystemCipher()
+      const config = await AssistantConfig.open(options.dataRoot(), cipher)
+      service = new AssistantService({
+        config,
+        nameOf: options.nameOf, database: options.database, adapterAddress: options.adapterAddress,
+        temporaryStorage: options.temporaryStorage,
+        selfId: options.selfId, selfName: options.selfName,
+        habitsChanged: () => options.main()?.send(IpcEvents.assistantHabitsChanged),
+        updated: view => {
+          for (const target of [options.main(), options.settings()]) {
+            if (target && !target.isDestroyed()) target.send(IpcEvents.assistantSettings, view)
+          }
+        },
+        unread: batch => options.main()?.send(IpcEvents.assistantUnread, batch)
+      })
+      return service
+    })()
+    return servicePromise
   }
 
   const denied = { ok: false, error: 'unavailable' }
-  ipcMain.handle(IpcChannels.assistantSettings, event => allowed(event) ? current().view() : emptyAssistantSettings())
+  ipcMain.handle(IpcChannels.assistantSettings, async event =>
+    allowed(event) ? (await getService()).view() : emptyAssistantSettings())
   ipcMain.handle(IpcChannels.assistantCompatChats, event => {
     const db = allowed(event) && options.database()
     return db ? nwtInboxContacts(db) : []
   })
-  ipcMain.handle(IpcChannels.assistantSave, (event, patch: AssistantPatch) => {
+  ipcMain.handle(IpcChannels.assistantSave, async (event, patch: AssistantPatch) => {
     if (!allowed(event)) return denied
     try {
-      return { ok: true, value: current().save(patch) }
+      return { ok: true, value: await (await getService()).save(patch) }
     } catch (error) {
       return assistantFailure(error)
     }
   })
-  ipcMain.handle(IpcChannels.assistantTest, (event, id, endpoint, key) =>
-    allowed(event) ? current().test(event.sender.id, id, endpoint, key) : denied)
-  ipcMain.handle(IpcChannels.assistantModels, (event, id, endpoint, key) =>
-    allowed(event) ? current().listModels(event.sender.id, id, endpoint, key) : denied)
-  ipcMain.handle(IpcChannels.assistantRun, (event, request) => {
+  ipcMain.handle(IpcChannels.assistantTest, async (event, id, endpoint, key) =>
+    allowed(event) ? (await getService()).test(event.sender.id, id, endpoint, key) : denied)
+  ipcMain.handle(IpcChannels.assistantModels, async (event, id, endpoint, key) =>
+    allowed(event) ? (await getService()).listModels(event.sender.id, id, endpoint, key) : denied)
+  ipcMain.handle(IpcChannels.assistantRun, async (event, request) => {
     if (!allowed(event, true)) return denied
     // 设置窗口可能刚切换服务，主窗口尚未收到更新。旧窗口携带的历史不能交给新服务。
-    const assistant = current()
+    const assistant = await getService()
     if (request?.revision !== assistant.view().revision) return { ok: false, error: 'stale' }
     return assistant.run(event.sender.id, request, text => {
       if (allowed(event, true)) event.sender.send(IpcEvents.assistantDelta, { id: request.id, text })
     })
   })
-  ipcMain.handle(IpcChannels.assistantTodos, (event, request) => {
+  ipcMain.handle(IpcChannels.assistantTodos, async (event, request) => {
     if (!allowed(event, true)) return denied
     try {
-      return { ok: true, value: current().todos(request) }
+      return { ok: true, value: (await getService()).todos(request) }
     } catch (error) {
       return assistantFailure(error)
     }
   })
-  ipcMain.handle(IpcChannels.assistantFollowUp, (event, request) => {
+  ipcMain.handle(IpcChannels.assistantFollowUp, async (event, request) => {
     if (!allowed(event, true)) return denied
     try {
-      return { ok: true, value: current().followUp(request) }
+      return { ok: true, value: (await getService()).followUp(request) }
     } catch (error) {
       return assistantFailure(error)
     }
   })
-  ipcMain.handle(IpcChannels.assistantMemories, (event, request) => {
+  ipcMain.handle(IpcChannels.assistantMemories, async (event, request) => {
     if (!allowed(event, true)) return denied
     try {
-      return { ok: true, value: current().memories(request) }
+      return { ok: true, value: (await getService()).memories(request) }
     } catch (error) {
       return assistantFailure(error)
     }
   })
-  ipcMain.handle(IpcChannels.assistantHabits, (event, request) => {
+  ipcMain.handle(IpcChannels.assistantHabits, async (event, request) => {
     if (!allowed(event, true)) return denied
     try {
-      return { ok: true, value: current().habits(request) }
+      return { ok: true, value: (await getService()).habits(request) }
     } catch (error) {
       return assistantFailure(error)
     }

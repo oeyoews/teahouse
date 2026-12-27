@@ -45,7 +45,7 @@ function webp(width: number, height: number, animated = false): Uint8Array {
 }
 
 function exactBuffer(bytes: Uint8Array): ArrayBuffer {
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 }
 
 function cachedPath(root: string, transferId: string): string {

@@ -68,8 +68,9 @@ export async function verifyAssistantInbox(): Promise<void> {
     assert.equal(nwt.unreadCount(), 0)
 
     // 先落库、读完再开启助手。收信统计无需把正文送去做向量检索。
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => undefined,
+      config, database: () => db, adapterAddress: () => undefined,
       nameOf: id => id === 'lin' ? '小林' : '郭同学', selfName: () => '本人', selfId: () => 'self',
       updated: () => {}, unread: () => {}
     })
@@ -83,7 +84,7 @@ export async function verifyAssistantInbox(): Promise<void> {
     }
     const convs = new ConvRepo(db), messages = new MsgRepo(db)
     const group = convs.ensureGroup('team'), single = convs.ensureSingle('lin'), excluded = convs.ensureSingle('private')
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [excluded] })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [excluded] })
 
     const run = async (text: string, plan: Record<string, unknown>[], convId?: string) => {
       calls = plan
@@ -182,7 +183,7 @@ export async function verifyAssistantInbox(): Promise<void> {
     bodies.length = 0
     assert.deepEqual(await ask(count, excluded), { ok: false, error: 'excluded' })
     assert.equal(bodies.length, 0)
-    service.save({ revision: 1, excluded: [excluded, other, nwtCaptureId('native', key)] })
+    await service.save({ revision: 1, excluded: [excluded, other, nwtCaptureId('native', key)] })
     assert.match(await answer(count, [{ args: all, total: 3 }]), /茶话间 3 条 · 内网通 0 条/)
     assert.doesNotMatch(await answer('内网通这天都有哪几位？', [{ args: native, total: 0 }]), /小林/)
     console.log('[db-selftest] PASS —— 助手多轮收信工具、会话范围、排除与隐私')

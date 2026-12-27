@@ -81,12 +81,13 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
       protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
     }
     const embedding: AssistantEndpoint = { ...chat, protocol: 'embedding' }
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => undefined,
+      config, database: () => db, adapterAddress: () => undefined,
       nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => 'self',
       updated: () => {}, unread: () => {}
     })
-    service.save({ revision: 0, enabled: true, chat, embedding })
+    await service.save({ revision: 0, enabled: true, chat, embedding })
     const noon = new Date().setHours(12, 0, 0, 0)
     Date.now = () => noon
     const messages = new MsgRepo(db), convId = new ConvRepo(db).ensureSingle('lin')
@@ -125,13 +126,13 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
     assert.equal(await search(true), 'keyword')
     assert.equal(await search(), 'keyword')
     assert.equal(requests, 6)
-    service.save({ revision: service.view().revision, embedding: { ...embedding, model: 'other' } })
+    await service.save({ revision: service.view().revision, embedding: { ...embedding, model: 'other' } })
     assert(!service.view().embeddingOffline)
     assert.equal(await search(), 'keyword')
     assert.equal(requests, 7)
-    service.save({ revision: service.view().revision, enabled: false })
+    await service.save({ revision: service.view().revision, enabled: false })
     assert(!service.view().embeddingOffline)
-    service.save({ revision: service.view().revision, enabled: true })
+    await service.save({ revision: service.view().revision, enabled: true })
     status = 200
     assert.equal(await search(), 'hybrid')
     assert.equal(requests, 8)

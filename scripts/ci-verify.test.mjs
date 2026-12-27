@@ -3,7 +3,7 @@ import { dependencyKey } from './ci-cache-key.mjs'
 import { verify } from './ci-verify.mjs'
 
 describe('跨版本缓存', () => {
-  const pkg = { build: { electronVersion: '22.3.27' }, scripts: { 'rebuild:electron': 'rebuild' } }
+  const pkg = { build: { electronVersion: '45.8.2' }, scripts: { 'rebuild:electron': 'rebuild' } }
   const lock = {
     version: '1.0.0',
     packages: { '': { version: '1.0.0' }, 'node_modules/a': { version: '2.0.0' } }
@@ -20,8 +20,8 @@ describe('跨版本缓存', () => {
     const updated = { ...lock, packages: { ...lock.packages, 'node_modules/a': { version: '2.1.0' } } }
     expect(dependencyKey(updated, pkg, '', runtime)).not.toBe(base)
     expect(dependencyKey(lock, pkg, '', { ...runtime, arch: 'arm64' })).not.toBe(base)
-    expect(dependencyKey(lock, { ...pkg, build: { electronVersion: '22.3.28' } }, '', runtime)).not.toBe(base)
-    expect(dependencyKey(lock, pkg, 'target=22.3.28', runtime)).not.toBe(base)
+    expect(dependencyKey(lock, { ...pkg, build: { electronVersion: '45.8.3' } }, '', runtime)).not.toBe(base)
+    expect(dependencyKey(lock, pkg, 'target=45.8.3', runtime)).not.toBe(base)
   })
 })
 

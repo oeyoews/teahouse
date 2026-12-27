@@ -17,8 +17,8 @@ export async function verifyAssistantTodos(): Promise<void> {
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureGroup('project'), peer = convs.ensureSingle('lin')
     let network = 0, available = true, temporary = false
-    const open = (id = 'self') => new AssistantService({
-      config: new AssistantConfig(dir), database: () => available ? db : null,
+    const open = async (id = 'self') => new AssistantService({
+      config: await AssistantConfig.open(dir), database: () => available ? db : null,
       adapterAddress: () => {
         network++
         throw new Error('unexpected network')
@@ -26,7 +26,7 @@ export async function verifyAssistantTodos(): Promise<void> {
       nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => id, temporaryStorage: () => temporary,
       updated: () => {}, unread: () => {}
     })
-    let service = open()
+    let service = await open()
     const list = () => service.todos({ action: 'list' })
     const ref = (msgId: string) => {
       const { conv_id, seq, ts } = messages.get(msgId)!
@@ -45,7 +45,7 @@ export async function verifyAssistantTodos(): Promise<void> {
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1', model: 'test', effort: 'default', adaptive: false
     }
-    service.save({ revision: 0, enabled: true, chat, hints: false })
+    await service.save({ revision: 0, enabled: true, chat, hints: false })
     const own = { ...msg, isMine: true, senderId: 'self', replyTo: question.id, content: '十一点我发。' }
     messages.insert({ ...own, id: 'failed', status: 'failed' })
     messages.insert({ ...msg, id: 'file', kind: 'file', content: '', fileRef: '{"name":"验收清单.pdf"}' })
@@ -98,18 +98,18 @@ export async function verifyAssistantTodos(): Promise<void> {
     temporary = false
     assert.match(saved, /original/)
     assert.doesNotMatch(saved, /验收清单|十一点|不用发了|伪造|陈思远|周宁|mentionLinks/)
-    service = open('other')
+    service = await open('other')
     assert.deepEqual(list(), [])
     assert.equal(service.todos(add)[0].status, 'pending')
-    service = open()
+    service = await open()
     available = false
     assert.throws(list, /unavailable/)
     available = true
     assert.deepEqual(list(), [taken])
-    service.save({ revision: service.view().revision, enabled: false })
+    await service.save({ revision: service.view().revision, enabled: false })
     assert.throws(list, /disabled/)
     assert.throws(() => service.todos({ action: 'pending', source }), /disabled/)
-    service.save({ revision: service.view().revision, enabled: true })
+    await service.save({ revision: service.view().revision, enabled: true })
     assert.deepEqual(list(), [taken])
     assert.equal(service.todos({ action: 'pending', source })[0].status, 'pending')
     assert.equal(service.todos({ action: 'cancelled', source })[0].status, 'cancelled')
@@ -147,20 +147,20 @@ export async function verifyAssistantTodos(): Promise<void> {
     messages.insert(direct)
     const directAdd = { action: 'add', source: ref(direct.id) }
     assert.equal(service.todos(directAdd).length, 2)
-    service.save({ revision: service.view().revision, excluded: [convId] })
-    service.save({ revision: service.view().revision, excluded: [] })
-    service = open()
+    await service.save({ revision: service.view().revision, excluded: [convId] })
+    await service.save({ revision: service.view().revision, excluded: [] })
+    service = await open()
     assert.deepEqual(list().map(t => t.source.msgId), [direct.id])
-    service.save({ revision: service.view().revision, excluded: [convId] })
+    await service.save({ revision: service.view().revision, excluded: [convId] })
     assert.throws(() => service.todos({ action: 'add', source: ref('second') }), /excluded/)
-    service.save({ revision: service.view().revision, excluded: [] })
+    await service.save({ revision: service.view().revision, excluded: [] })
 
     // 模拟导入覆盖同一定位信息。正文变化必须使旧引用失效，恢复原文也不能复活。
     const edit = db.prepare('UPDATE messages SET content=? WHERE id=?')
     edit.run('导入的另一条消息', direct.id)
     assert.deepEqual(list(), [])
     edit.run(direct.content, direct.id)
-    service = open()
+    service = await open()
     assert.deepEqual(list(), [])
     service.todos(directAdd)
     messages.deleteByConv(peer)
@@ -173,7 +173,7 @@ export async function verifyAssistantTodos(): Promise<void> {
     // 损坏待办文件不能阻塞普通消息或本机进展查询。
     service.todos(directAdd)
     writeFileSync(file, '{')
-    service = open()
+    service = await open()
     assert.throws(list, /storage/)
     messages.insert({ ...question, id: 'new' })
     service.incoming(msgRowToView(messages.get('new')!))

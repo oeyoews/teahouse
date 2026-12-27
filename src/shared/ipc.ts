@@ -227,9 +227,7 @@ export interface AppInfo {
   chrome: string
   node: string
   platform: string
-  /** Win7 主聊天输入框启用 IMM32 caret 几何刷新（决议 #258）。 */
-  windows7: boolean
-  /** Win7 / Linux 默认禁用硬件加速时为 true，renderer 据此收敛高开销效果。 */
+  /** Linux 默认禁用硬件加速时为 true，renderer 据此收敛高开销效果。 */
   softwareRendering: boolean
   /** 本机节点 ID（群成员面板等需区分"我"） */
   nodeId: string
@@ -901,7 +899,7 @@ export interface CaptureFailureNotice {
 /** preload 经 contextBridge 暴露到 window.pantry 的 API 形状 */
 export interface PantryApi extends AssistantApi {
   offerNwtFile(ip: string, kind?: 'image', grantedPath?: string): Promise<NwtResult>
-  hasNwtClipboardFiles(): boolean
+  hasNwtClipboardFiles(): Promise<boolean>
   readNwtClipboardFiles(): Promise<NwtClipboardFile[]>
   getNwtStickerSource(target: string, stickerId: string): Promise<ImageSourceBytes | null>
   sendNwtImageBytes(target: string, bytes: ArrayBuffer): Promise<NwtResult>

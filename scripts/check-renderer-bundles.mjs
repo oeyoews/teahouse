@@ -5,14 +5,15 @@ import { fileURLToPath } from 'node:url'
 const REQUIRED_ROOTS = ['App.vue', 'SettingsApp.vue', 'CaptureApp.vue', 'ImageViewerApp.vue', 'RemoteViewApp.vue']
 const DEFAULT_MAX_BOOTSTRAP_BYTES = 200 * 1024
 const DEFAULT_ROOT_BUDGETS = {
-  'RemoteViewApp.vue': { js: 128 * 1024, css: 16 * 1024 },
+  // Tailwind v4 经 main.ts 与各入口共享 theme/utilities 基线，子窗口 CSS 闭包较纯 tokens 时代略增。
+  'RemoteViewApp.vue': { js: 128 * 1024, css: 24 * 1024 },
   // 文件柜和通讯录按需加载。共享的列表组件独立分包，保留 App.vue 动态入口（决议 #210）。
   // 决议 #319：输入区附件预览新增约 3 KiB CSS，保持静态入口契约。
   // Issue #62：长文件名即时浮层与自适应文件卡新增约 0.6 KiB CSS。
   'App.vue': { js: 800 * 1024, css: 120 * 1024 },
-  'SettingsApp.vue': { js: 704 * 1024, css: 40 * 1024 },
-  'CaptureApp.vue': { js: 112 * 1024, css: 12 * 1024 },
-  'ImageViewerApp.vue': { js: 160 * 1024, css: 20 * 1024 }
+  'SettingsApp.vue': { js: 704 * 1024, css: 52 * 1024 },
+  'CaptureApp.vue': { js: 112 * 1024, css: 24 * 1024 },
+  'ImageViewerApp.vue': { js: 160 * 1024, css: 26 * 1024 }
 }
 
 function sourceBaseName(key, item) {

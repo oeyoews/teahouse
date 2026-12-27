@@ -22,8 +22,9 @@ export async function verifyAssistantBrief(): Promise<void> {
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureGroup('project'), peer = convs.ensureSingle('lin')
     let network = 0
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db,
+      config, database: () => db,
       adapterAddress: () => {
         network++
         throw new Error('unexpected network')
@@ -34,7 +35,7 @@ export async function verifyAssistantBrief(): Promise<void> {
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1', model: 'test', effort: 'default', adaptive: false
     }
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
     const todo = (msgId: string, action: 'add' | 'done' | 'cancelled' = 'add') => {
       const { conv_id, seq, ts } = messages.get(msgId)!
       service.todos({ action, source: { convId: conv_id, msgId, seq, ts } })
@@ -112,7 +113,7 @@ export async function verifyAssistantBrief(): Promise<void> {
     await ask(follow, { ...group, ...single })
     await ask(follow, group, convId)
     await ask(follow, single, peer)
-    service.save({ revision: service.view().revision, excluded: [peer] })
+    await service.save({ revision: service.view().revision, excluded: [peer] })
     await ask(follow, group)
     assert.deepEqual(await run(follow, peer), { ok: false, error: 'excluded' })
 

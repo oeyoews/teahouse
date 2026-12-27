@@ -183,13 +183,13 @@ export class AssistantService {
     }
   }
 
-  save(patch: AssistantPatch): AssistantSettings {
+  async save(patch: AssistantPatch): Promise<AssistantSettings> {
     // 上次落盘失败时，先清除仍在排除范围内的引用，避免取消排除时复活。
     const nextExcluded = Array.isArray(patch?.excluded) ? new Set(patch.excluded) : undefined
     if (nextExcluded && [...this.excluded].some(id => !nextExcluded.has(id))) {
       this.forgetReferences(undefined, undefined, true)
     }
-    const value = this.deps.config.save(patch)
+    const value = await this.deps.config.save(patch)
     this.cancelAll()
     if (!value.enabled || !value.learnStyle) this.awaitingDelivery.clear()
     else for (const id of value.excluded) this.dropPending(id)

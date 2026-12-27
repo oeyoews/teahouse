@@ -14,11 +14,13 @@
 
 | 系统 | 1.2.0 正式版安装包 | 其他格式 |
 | --- | --- | --- |
-| **Windows 7 SP1 及以上** | [64 位][win64] · [32 位][win32] | 便携版 [64 位][portable64] · [32 位][portable32] |
+| **Windows 10 及以上（64 位）** | [安装版][win64] | [便携版][portable64] |
 | **统信 UOS 20 / Debian 10 及以上** | DEB [x64][deb64] · [ARM64][debarm] | AppImage [x64][app64] · [ARM64][apparm] |
 | **macOS 12 及以上** | DMG [Apple 芯片][macarm] · [Intel][macintel] | ZIP [Apple 芯片][ziparm] · [Intel][zipintel] |
 
 **正在用 1.2.0 Beta？** 请先备份重要记录，完全退出茶话间，再手动安装正式版。局域网更新不会提示这次升级。
+
+**Windows 7 和 32 位系统：** 1.2.0 是最后一个支持它们的版本，安装包仍在 [1.2.0 发布页][win7-release]（[32 位安装版][win32] · [32 位便携版][portable32]）。从下一个版本起只提供 Windows 10 及以上 64 位安装包，源码已升级到 Electron 45。
 
 在隔离网使用时，可以提前下载安装包，核对 [1.2.0 发布页上的 SHA-256 校验值](https://github.com/skyjt/teahouse/releases/tag/v1.2.0)，再拷到内网安装。
 
@@ -184,6 +186,7 @@
 茶话间自 0.37.0 起采用 GPL-3.0-only，0.36.8 及更早版本已授予的 MIT 权利继续有效。界面、表情和离线 OCR 使用的第三方资源各自保留原许可。[项目许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)
 
 [win64]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-x64-setup.exe
+[win7-release]: https://github.com/skyjt/teahouse/releases/tag/v1.2.0
 [win32]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-ia32-setup.exe
 [portable64]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-x64-portable.exe
 [portable32]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-ia32-portable.exe

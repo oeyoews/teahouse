@@ -14,7 +14,7 @@ if (!process.versions.electron) {
       'src/main/store/app-state.ts', 'src/main/store/db.ts', 'src/main/store/msg-repo.ts',
       'src/main/store/conv-repo.ts', 'src/main/store/peers-repo.ts', 'src/i18n/messages.ts'
     ].map(file => `export * from ${JSON.stringify(path.join(repo, file))}`).join('\n'), resolveDir: repo },
-    bundle: true, platform: 'node', target: 'node16', external: ['better-sqlite3'], outfile: fixture, logLevel: 'silent'
+    bundle: true, platform: 'node', target: 'node22', external: ['better-sqlite3'], outfile: fixture, logLevel: 'silent'
   })
   try {
     for (const stage of ['fresh', 'main', 'legacy']) {
@@ -105,8 +105,8 @@ async function run() {
   }
   const errors = []
   app.on('browser-window-created', (_event, win) => {
-    win.webContents.on('console-message', (_event, _level, message) => {
-      if (/Uncaught|Unhandled|TypeError|ReferenceError|\[Vue warn\]/.test(message)) errors.push(message)
+    win.webContents.on('console-message', (details) => {
+      if (/Uncaught|Unhandled|TypeError|ReferenceError|\[Vue warn\]/.test(details.message)) errors.push(details.message)
     })
   })
   require(path.join(repo, 'out/main/index.js'))

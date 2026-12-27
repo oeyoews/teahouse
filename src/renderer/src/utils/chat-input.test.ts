@@ -21,11 +21,11 @@ it.each([false, true])('两种发送偏好均保留 Shift+Enter，Ctrl/⌘ 按�
   for (const mode of ['enter', 'ctrlEnter'] as const) {
     expect(chatEnterAction({ ...enter, shiftKey: true }, mode)).toBe('native')
     expect(chatEnterAction({ ...modified, shiftKey: true }, mode)).toBe('newline')
-    expect(chatEnterAction({ ...enter, shiftKey: true }, mode, true)).toBe('newline')
+    expect(chatEnterAction({ ...enter, shiftKey: true }, mode)).toBe('native')
   }
 })
 
-async function mountEditor(initial = '', height = 36, win7 = false) {
+async function mountEditor(initial = '', height = 36) {
   const frames = new Map<number, () => void>()
   let id = 0
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => { frames.set(++id, run); return id })
@@ -43,11 +43,11 @@ async function mountEditor(initial = '', height = 36, win7 = false) {
   const style = { height: '100%', overflowY: 'auto' }
   const measure = vi.fn(() => height)
   const field = {
-    style, tagName: win7 ? 'DIV' : 'TEXTAREA', lastChild: { nodeValue: initial },
+    style, tagName: 'TEXTAREA', lastChild: { nodeValue: initial },
     get scrollHeight() { return measure() }
   }
   const shell = Object.assign(new EventTarget(), {
-    querySelector: (selector: string) => selector.includes(win7 ? '.win7-chat-editor' : '.input') ? field : null
+    querySelector: (selector: string) => selector.includes('.input') ? field : null
   })
   const scope = effectScope()
   scopes.push(scope)
@@ -66,8 +66,8 @@ async function mountEditor(initial = '', height = 36, win7 = false) {
   return { ...h, draft, fontSize, scope, shell, resize, disconnect, measure, paint, style }
 }
 
-it.each([false, true])('字号改变时重测已有草稿，单行仍高 36px，Win7 %s', async win7 => {
-  const h = await mountEditor('接近行尾的草稿', 36, win7)
+it('字号改变时重测已有草稿，单行仍高 36px', async () => {
+  const h = await mountEditor('接近行尾的草稿', 36)
   expect(await h.paint()).toBe(36)
   // 15 和 16 的行高相同，字号变化依然可能多折一行。
   h.measure.mockReturnValue(60)
@@ -123,11 +123,11 @@ it('宽度变化重测折行，高度变化不循环测量，编辑器卸载移�
   expect(h.measure).toHaveBeenCalledTimes(2)
 })
 
-it.each([false, true])('忽略旧版手动高度，长草稿缩短或清空后恢复单行，Win7 %s', async win7 => {
+it('忽略旧版手动高度，长草稿缩短或清空后恢复单行', async () => {
   const getItem = vi.fn((key: string) => key === 'chat-input-height-v2' ? '240' : '112')
   const setItem = vi.fn()
   vi.stubGlobal('localStorage', { getItem, setItem })
-  const h = await mountEditor('', 36, win7)
+  const h = await mountEditor('', 36)
   expect(await h.paint()).toBe(36)
   h.draft.value = '长草稿'.repeat(100)
   h.measure.mockReturnValue(440)
@@ -141,8 +141,8 @@ it.each([false, true])('忽略旧版手动高度，长草稿缩短或清空后�
   expect(setItem).not.toHaveBeenCalled()
 })
 
-it.each([false, true])('合成期间草稿尚为空也能增高，取消组词和清空回到单行，Win7 %s', async win7 => {
-  const h = await mountEditor('', 108, win7)
+it('合成期间草稿尚为空也能增高，取消组词和清空回到单行', async () => {
+  const h = await mountEditor('', 108)
   h.shell.dispatchEvent(new Event('compositionstart'))
   h.shell.dispatchEvent(new Event('input'))
   expect(await h.paint()).toBe(108)
@@ -154,13 +154,13 @@ it.each([false, true])('合成期间草稿尚为空也能增高，取消组词�
   expect(await h.paint()).toBe(36)
 })
 
-it.each([false, true])('末尾换行的空行只计一次，Win7 %s', async win7 => {
-  const h = await mountEditor('一行\n', win7 ? 36 : 60, win7)
+it('末尾换行的空行只计一次', async () => {
+  const h = await mountEditor('一行\n', 60)
   expect(await h.paint()).toBe(60)
 })
 
-it.each([false, true])('缩放取整误差不撑高单行，也不漏掉换行，Win7 %s', async win7 => {
-  const h = await mountEditor('文字', 37, win7)
+it('缩放取整误差不撑高单行，也不漏掉换行', async () => {
+  const h = await mountEditor('文字', 37)
   expect(await h.paint()).toBe(36)
   for (const measured of [59, 61]) {
     h.measure.mockReturnValue(measured)

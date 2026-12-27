@@ -907,7 +907,7 @@ function onKeydown(event: KeyboardEvent): void {
     }
   }
   if (event.key !== 'Enter') return
-  const action = chatEnterAction(event, settings.value?.sendKey, props.win7ImeCompat)
+  const action = chatEnterAction(event, settings.value?.sendKey)
   if (action === 'native') return
   event.preventDefault()
   if (action === 'send') {

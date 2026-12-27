@@ -90,14 +90,15 @@ async function verifyProgress(): Promise<void> {
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureGroup('project'), peer = convs.ensureSingle('lin'), privateId = convs.ensureGroup('excluded')
     const context = new AssistantContext(db, () => '同名', 'self')
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => { throw new Error('unexpected network') },
+      config, database: () => db, adapterAddress: () => { throw new Error('unexpected network') },
       nameOf: () => '同名', selfName: () => '周宁', selfId: () => 'self', updated: () => {}, unread: () => {}
     })
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1', model: 'test', effort: 'default', adaptive: false
     }
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [privateId] })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [privateId] })
     const ask = (text: string, scope?: string) => service.run(1, { id: 'progress', task: 'ask', text, convId: scope }, () => {})
     const msg = { convId, kind: 'text', isMine: false, status: 'sent', senderId: 'chen', ts: Date.now() } as const
     const bound = textMetadata(undefined, [{ start: 0, end: 3, memberId: 'self' }])
@@ -203,7 +204,7 @@ export async function verifyAssistant(): Promise<void> {
   await verifyAssistantWork()
   await verifyAssistantBrief()
   await verifyAssistantSemantic()
-  verifyAssistantFollowUp()
+  await verifyAssistantFollowUp()
   await verifyAssistantEmbeddingSpeed()
   verifyAssistantRetrieval()
   await verifyAssistantMemories()
@@ -249,8 +250,9 @@ export async function verifyAssistant(): Promise<void> {
     const address = server.address()
     assert(address && typeof address !== 'string')
     const events: (number | null)[] = []
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => undefined,
+      config, database: () => db, adapterAddress: () => undefined,
       nameOf: () => '小林', selfId: () => 'self', selfName: () => '小周', updated: () => {}, unread: b => events.push(b.count)
     })
     const convs = new ConvRepo(db), messages = new MsgRepo(db)
@@ -270,7 +272,7 @@ export async function verifyAssistant(): Promise<void> {
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
     }
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [excluded], replyStyle: 'polite' })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' }, excluded: [excluded], replyStyle: 'polite' })
     assert.deepEqual(await run({ ...ask, convId: excluded }), { ok: false, error: 'excluded' })
     messages.insert({ ...msg, id: 'fresh', content: '周五验收吗？' })
     const fresh = msgRowToView(messages.get('fresh')!)
@@ -356,7 +358,7 @@ export async function verifyAssistant(): Promise<void> {
     assert.deepEqual(await run({ task: 'reply', convId, messageId: 'fresh' }), { ok: false, error: 'stale' })
     beforeAnswer = undefined
     const pending = run(ask)
-    service.save({ revision: 1, enabled: false })
+    await service.save({ revision: 1, enabled: false })
     assert.deepEqual(await pending, { ok: false, error: 'cancelled' })
     assert.deepEqual(events, [1, null])
     console.log('[db-selftest] PASS —— 助手未读、来源、排除、向量降级恢复、撤回和停用')

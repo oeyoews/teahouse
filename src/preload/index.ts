@@ -89,7 +89,7 @@ const api: PantryApi = {
   onAssistantUnread: listener => subscribe(IpcEvents.assistantUnread, listener),
   onAssistantDelta: listener => subscribe(IpcEvents.assistantDelta, listener),
   offerNwtFile: (ip, kind, grantedPath) => ipcRenderer.invoke(IpcChannels.nwtOfferFile, ip, kind, grantedPath),
-  hasNwtClipboardFiles: () => ipcRenderer.sendSync(IpcChannels.nwtHasClipboardFiles) === true,
+  hasNwtClipboardFiles: () => ipcRenderer.invoke(IpcChannels.nwtHasClipboardFiles).then(v => v === true),
   readNwtClipboardFiles: () => ipcRenderer.invoke(IpcChannels.nwtClipboardFiles),
   getNwtStickerSource: (target, id) => ipcRenderer.invoke(IpcChannels.nwtStickerSource, target, id),
   sendNwtImageBytes: (target, bytes) => ipcRenderer.invoke(IpcChannels.nwtSendImageBytes, target, bytes),

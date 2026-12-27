@@ -10,7 +10,7 @@ if (!process.versions.electron) {
   const directory = fs.mkdtempSync(path.join(repo, '.diagnostic-selftest-'))
   require('esbuild').buildSync({ stdin: { contents: ['src/main/store/app-state.ts', 'src/main/util/zip-store.ts']
     .map(file => `export * from ${JSON.stringify(path.join(repo, file))}`).join('\n'), resolveDir: repo },
-    bundle: true, platform: 'node', target: 'node16', outfile: path.join(directory, 'fixture.cjs'), logLevel: 'silent' })
+    bundle: true, platform: 'node', target: 'node22', outfile: path.join(directory, 'fixture.cjs'), logLevel: 'silent' })
   try {
     for (const mode of ['first', 'restart']) {
       const result = spawnSync(require('electron'), [__filename, directory, mode], { cwd: repo, stdio: 'inherit', timeout: 60000,

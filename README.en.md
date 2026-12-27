@@ -14,11 +14,13 @@
 
 | System | 1.2.0 stable installer | Other formats |
 | --- | --- | --- |
-| **Windows 7 SP1 or later** | [64-bit][win64] · [32-bit][win32] | Portable [64-bit][portable64] · [32-bit][portable32] |
+| **Windows 10 or later (64-bit)** | [Installer][win64] | [Portable][portable64] |
 | **UOS 20 / Debian 10 or later** | DEB [x64][deb64] · [ARM64][debarm] | AppImage [x64][app64] · [ARM64][apparm] |
 | **macOS 12 or later** | DMG [Apple silicon][macarm] · [Intel][macintel] | ZIP [Apple silicon][ziparm] · [Intel][zipintel] |
 
 **Upgrading from a 1.2.0 beta?** Back up important chats, quit Teahouse and install the stable release manually. The LAN updater skips this upgrade.
+
+**Windows 7 and 32-bit systems:** 1.2.0 is the last release that supports them, and the installers remain on the [1.2.0 release page][win7-release] ([32-bit installer][win32] · [32-bit portable][portable32]). Starting with the next release, only 64-bit installers for Windows 10 or later are published, and the source builds on Electron 45.
 
 For an isolated network, download the package in advance, check its [SHA-256 checksum on the 1.2.0 release page](https://github.com/skyjt/teahouse/releases/tag/v1.2.0) and copy it to the offline computer.
 
@@ -184,6 +186,7 @@ To build from source, read the [contributing guide](CONTRIBUTING.en.md). For net
 Teahouse has used GPL-3.0-only since 0.37.0. MIT rights already granted for 0.36.8 and earlier remain valid. Third-party UI components, artwork and OCR resources retain their respective licenses. [Project license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.en.md)
 
 [win64]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-x64-setup.exe
+[win7-release]: https://github.com/skyjt/teahouse/releases/tag/v1.2.0
 [win32]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-ia32-setup.exe
 [portable64]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-x64-portable.exe
 [portable32]: https://github.com/skyjt/teahouse/releases/download/v1.2.0/Teahouse-1.2.0-win-ia32-portable.exe

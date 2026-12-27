@@ -9,7 +9,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 if (!process.versions.electron) {
   const directory = fs.mkdtempSync(path.join(repo, '.bulk-ranges-selftest-'))
   require('esbuild').buildSync({ entryPoints: [path.join(repo, 'src/main/store/app-state.ts')],
-    bundle: true, platform: 'node', target: 'node16', outfile: path.join(directory, 'fixture.cjs'), logLevel: 'silent' })
+    bundle: true, platform: 'node', target: 'node22', outfile: path.join(directory, 'fixture.cjs'), logLevel: 'silent' })
   try {
     const result = spawnSync(require('electron'), [__filename, directory], { cwd: repo, stdio: 'inherit', timeout: 60000,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '', ELECTRON_RENDERER_URL: '', PANTRY_PEERS: '' } })

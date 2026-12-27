@@ -3,8 +3,8 @@ import { closeSync, constants, fstatSync, fsyncSync, mkdirSync, openSync, readFi
 import { join } from 'node:path'
 
 export interface SystemCipher {
-  encryptString(value: string): Buffer
-  decryptString(value: Buffer): string
+  encryptString(value: string): Promise<Buffer>
+  decryptString(value: Buffer): Promise<string>
 }
 
 // 无前缀的是旧版 safeStorage 密文。按密文选择解密方式，系统钥匙串恢复后仍能读取本地凭据。
@@ -43,23 +43,27 @@ function localKey(root: string, create: boolean): Buffer {
   }
 }
 
-export function sealCredential(root: string, value: string, system?: SystemCipher): string {
-  if (system) return system.encryptString(value).toString('base64')
+export async function sealCredential(root: string, value: string, system?: SystemCipher): Promise<string> {
+  if (system) return (await system.encryptString(value)).toString('base64')
   const nonce = randomBytes(nonceSize)
   const cipher = createCipheriv('aes-256-gcm', localKey(root, true), nonce)
   const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()])
   return localPrefix + Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64')
 }
 
-export function openCredential(root: string, sealed: string, system?: SystemCipher): string {
-  if (!sealed.startsWith(localPrefix)) {
-    if (!system) throw new Error('storage')
-    return system.decryptString(Buffer.from(sealed, 'base64'))
-  }
+function openLocalCredential(root: string, sealed: string): string {
   const encoded = sealed.slice(localPrefix.length)
   const raw = Buffer.from(encoded, 'base64')
   if (raw.length <= nonceSize + tagSize || raw.toString('base64') !== encoded) throw new Error('storage')
   const decipher = createDecipheriv('aes-256-gcm', localKey(root, false), raw.subarray(0, nonceSize))
   decipher.setAuthTag(raw.subarray(nonceSize, nonceSize + tagSize))
   return Buffer.concat([decipher.update(raw.subarray(nonceSize + tagSize)), decipher.final()]).toString('utf8')
+}
+
+export async function openCredential(root: string, sealed: string, system?: SystemCipher): Promise<string> {
+  if (!sealed.startsWith(localPrefix)) {
+    if (!system) throw new Error('storage')
+    return system.decryptString(Buffer.from(sealed, 'base64'))
+  }
+  return openLocalCredential(root, sealed)
 }

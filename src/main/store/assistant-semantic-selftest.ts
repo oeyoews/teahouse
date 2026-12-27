@@ -46,12 +46,13 @@ export async function verifyAssistantSemantic(): Promise<void> {
       protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
     }
     const embedding: AssistantEndpoint = { ...chat, protocol: 'embedding' }
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, adapterAddress: () => undefined,
+      config, database: () => db, adapterAddress: () => undefined,
       nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => 'internal-self',
       updated: () => {}, unread: () => {}
     })
-    service.save({ revision: 0, enabled: true, chat, embedding })
+    await service.save({ revision: 0, enabled: true, chat, embedding })
     const date = new Date()
     const noon = date.setHours(12, 0, 0, 0)
     Date.now = () => noon
@@ -105,11 +106,11 @@ export async function verifyAssistantSemantic(): Promise<void> {
 
     messages.recall(noise.msgId)
     service.invalidate(peer)
-    service.save({ revision: service.view().revision, embedding: null })
+    await service.save({ revision: service.view().revision, embedding: null })
     assert.deepEqual((await ask('checked', peer)).brief, checked.brief)
     assert.equal(inputs.length, 0)
     assert.equal(chats.length, 1)
-    service.save({ revision: service.view().revision, embedding })
+    await service.save({ revision: service.view().revision, embedding })
     embeddingDown = true
     assert.deepEqual((await ask('checked', peer)).brief, checked.brief)
     assert(inputs.length && chats.length === 1)
@@ -135,7 +136,7 @@ export async function verifyAssistantSemantic(): Promise<void> {
     assert.equal(inputs.length + chats.length, 0)
 
     // 前天的事项有对应进展才补列为待核对。排除会话或手动关闭后不能恢复。
-    service.save({ revision: service.view().revision, excluded: [peer] })
+    await service.save({ revision: service.view().revision, excluded: [peer] })
     assert.deepEqual(await run(true, peer), { ok: false, error: 'excluded' })
     const history = await ask('checked')
     assert.deepEqual(history.brief, [{ kind: 'review', source: older, possible: later }])

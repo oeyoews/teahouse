@@ -45,7 +45,7 @@ export function setupDiagnosticsUi(log: DiagnosticsService, snapshot: (includePe
     finally { busy = false }
   }
   const copyEnvironment = async (): Promise<boolean> => {
-    try { clipboard.writeText(diagnosticSummary(await snapshot(false))); return true }
+    try { await clipboard.writeText(diagnosticSummary(await snapshot(false))); return true }
     catch { return false }
   }
   const revealExport = (): boolean => {

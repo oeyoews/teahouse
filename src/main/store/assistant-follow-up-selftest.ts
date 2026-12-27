@@ -10,7 +10,7 @@ import { ConvRepo } from './conv-repo'
 import { openMemoryDatabase } from './db'
 import { MsgRepo, textMetadata } from './msg-repo'
 
-export function verifyAssistantFollowUp(): void {
+export async function verifyAssistantFollowUp(): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'pantry-follow-up-'))
   const db = openMemoryDatabase()
   const originalNow = Date.now
@@ -22,8 +22,8 @@ export function verifyAssistantFollowUp(): void {
     const peer = convs.ensureSingle('lin'), group = convs.ensureGroup('project')
     const file = new AssistantFollowUpFile(dir, 'self')
     let temporary = false, network = 0
-    const open = (self = 'self') => new AssistantService({
-      config: new AssistantConfig(dir), database: () => db, temporaryStorage: () => temporary,
+    const open = async (self = 'self') => new AssistantService({
+      config: await AssistantConfig.open(dir), database: () => db, temporaryStorage: () => temporary,
       adapterAddress: () => {
         network++
         throw new Error('unexpected network')
@@ -31,7 +31,7 @@ export function verifyAssistantFollowUp(): void {
       nameOf: () => '陈思远', selfId: () => self, selfName: () => '周宁',
       updated: () => {}, unread: () => {}
     })
-    let service = open()
+    let service = await open()
     const check = (convId: string) => service.followUp({ action: 'check', convId })
     const dismiss = (source: AssistantSourceRef) => service.followUp({ action: 'dismiss', source })
     const chat: AssistantEndpoint = {
@@ -42,12 +42,12 @@ export function verifyAssistantFollowUp(): void {
     const question = { ...msg, id: 'question', content: '能帮忙核对验收清单吗？' }
     messages.insert(question)
     const source = { convId: peer, msgId: question.id, ts: question.ts, seq: messages.get(question.id)!.seq }
-    service.save({ revision: 0, chat, embedding: { ...chat, protocol: 'embedding' }, enabled: true })
+    await service.save({ revision: 0, chat, embedding: { ...chat, protocol: 'embedding' }, enabled: true })
     assert.throws(() => check(peer), /disabled/)
-    service.save({ revision: service.view().revision, hints: false, followUps: true })
+    await service.save({ revision: service.view().revision, hints: false, followUps: true })
     assert.throws(() => check(peer), /disabled/)
     assert.throws(() => dismiss(source), /disabled/)
-    service.save({ revision: service.view().revision, hints: true })
+    await service.save({ revision: service.view().revision, hints: true })
     for (const request of [null, { action: 'check' }, { action: 'check', convId: 'all' }, { action: 'dismiss' }]) {
       assert.throws(() => service.followUp(request), /parameters/)
     }
@@ -81,7 +81,7 @@ export function verifyAssistantFollowUp(): void {
     const saved = file.read()
     assert.deepEqual(saved.map(r => r.msgId), [question.id])
     assert.doesNotMatch(JSON.stringify(saved), /验收清单|陈思远|周宁|sender|text/)
-    service = open()
+    service = await open()
     assert.equal(check(peer), null)
     assert.deepEqual(check(group), addressed)
     temporary = true
@@ -89,9 +89,9 @@ export function verifyAssistantFollowUp(): void {
     service.forgetReferences(peer)
     assert.deepEqual(file.read(), saved)
     temporary = false
-    service = open('other')
+    service = await open('other')
     assert.deepEqual(check(peer), reply)
-    service = open()
+    service = await open()
     messages.insert({ ...msg, id: 'next', ts: noon - hour + 1, content: '能确认培训地点吗？' })
     const next = check(peer)
     assert.equal(next?.source.msgId, 'next')
@@ -99,7 +99,7 @@ export function verifyAssistantFollowUp(): void {
     service.invalidate(peer)
     assert.equal(check(peer), null)
     assert.throws(() => dismiss(next.source), /stale/)
-    service.save({ revision: service.view().revision, excluded: [peer] })
+    await service.save({ revision: service.view().revision, excluded: [peer] })
     assert.throws(() => check(peer), /excluded/)
     assert.throws(() => dismiss(source), /excluded/)
     assert.deepEqual(file.read(), [])
@@ -140,7 +140,7 @@ export function verifyAssistantFollowUp(): void {
     assert.equal(check(old)?.source.msgId, 'first')
     messages.insert({ ...notice, id: 'last' })
     assert.equal(check(old), null)
-    service.save({ revision: service.view().revision, enabled: false })
+    await service.save({ revision: service.view().revision, enabled: false })
     assert.throws(() => check(group), /disabled/)
     assert.equal(network, 0)
     console.log('[db-selftest] PASS —— 本机跟进提醒、收起、身份隔离、范围、撤回与手动状态')

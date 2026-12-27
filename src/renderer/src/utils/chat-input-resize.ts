@@ -27,7 +27,7 @@ export function useChatInputResize(draft: Ref<string>, fontSize: Ref<number>) {
   const multiline = computed(() => inputShellHeight.value > INPUT_MIN_H)
 
   function getEditor(): HTMLElement | null | undefined {
-    return inputShell.value?.querySelector<HTMLElement>('.input, .win7-chat-editor')
+    return inputShell.value?.querySelector<HTMLElement>('.input')
   }
 
   function focusEditor(): void {

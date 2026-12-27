@@ -16,8 +16,9 @@ export async function verifyAssistantWork(): Promise<void> {
     const messages = new MsgRepo(db), convs = new ConvRepo(db)
     const convId = convs.ensureGroup('project'), other = convs.ensureGroup('other')
     let network = 0
+    const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config: new AssistantConfig(dir), database: () => db,
+      config, database: () => db,
       adapterAddress: () => {
         network++
         throw new Error('unexpected network')
@@ -28,7 +29,7 @@ export async function verifyAssistantWork(): Promise<void> {
     const chat: AssistantEndpoint = {
       protocol: 'chat', baseUrl: 'http://127.0.0.1', model: 'test', effort: 'default', adaptive: false
     }
-    service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
+    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
     const named = '星河项目现在怎么样了？', general = '上次说的那个项目，现在怎么样了？'
     const run = (text: string, scope?: string) => service.run(1, { id: 'work', task: 'ask', text, convId: scope }, () => {})
     const ask = async (text: string, scope?: string) => {
@@ -78,7 +79,7 @@ export async function verifyAssistantWork(): Promise<void> {
     assert.deepEqual(both.find(rows => rows[0].source.convId === other)?.map(e => e.source.msgId), ['other-plan'])
     assert.deepEqual((await ask(general)).find(rows => rows[0].source.msgId === 'plan'), events)
     assert.deepEqual(await ask(named, convId), [events])
-    service.save({ revision: service.view().revision, excluded: [other] })
+    await service.save({ revision: service.view().revision, excluded: [other] })
     assert.deepEqual(await ask(named), [events])
     assert.deepEqual(await run(named, other), { ok: false, error: 'excluded' })
 
