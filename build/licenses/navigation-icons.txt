@@ -1,9 +1,5 @@
-Lucide navigation icon subset
-Source: https://raw.githubusercontent.com/lucide-icons/lucide/0.468.0
-
-ISC License
-
-Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+Lucide navigation icons (npm package @lucide/vue@1.96.0, ISC License)
+Source: https://github.com/lucide-icons/lucide/tree/1.96.0/packages/vue
 
 Permission to use, copy, modify, and/or distribute this software for any
 purpose with or without fee is hereby granted, provided that the above

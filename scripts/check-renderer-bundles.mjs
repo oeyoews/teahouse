@@ -13,12 +13,13 @@ const REQUIRED_ROOTS = [
 const DEFAULT_MAX_BOOTSTRAP_BYTES = 232 * 1024
 const DEFAULT_ROOT_BUDGETS = {
   // Tailwind v4 + Vite 8 Oxc minify：子窗口静态闭包计数含公共 index 与 naive-theme 共享边。
-  'RemoteViewApp.vue': { js: 272 * 1024, css: 29 * 1024 },
+  'RemoteViewApp.vue': { js: 277 * 1024, css: 29 * 1024 },
   // 文件柜和通讯录按需加载。共享的列表组件独立分包，保留 App.vue 动态入口（决议 #210）。
-  'App.vue': { js: 1224 * 1024, css: 140 * 1024 },
-  'SettingsApp.vue': { js: 1128 * 1024, css: 64 * 1024 },
+  // @lucide/vue 按需树摇：主导航五个图标 + 文件柜/刷新工具各一颗。
+  'App.vue': { js: 1230 * 1024, css: 140 * 1024 },
+  'SettingsApp.vue': { js: 1130 * 1024, css: 64 * 1024 },
   'CaptureApp.vue': { js: 248 * 1024, css: 28 * 1024 },
-  'ImageViewerApp.vue': { js: 296 * 1024, css: 30 * 1024 }
+  'ImageViewerApp.vue': { js: 304 * 1024, css: 30 * 1024 }
 }
 
 function sourceBaseName(key, item) {

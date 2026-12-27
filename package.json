@@ -170,6 +170,7 @@
   },
   "devDependencies": {
     "@electron/rebuild": "4.2.1",
+    "@lucide/vue": "^1.96.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/better-sqlite3": "7.6.12",
     "@types/markdown-it": "14.2.0",

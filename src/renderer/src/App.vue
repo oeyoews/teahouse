@@ -394,6 +394,7 @@ function closeAssistantSettings(enabled = assistant.settings.enabled): void {
 watch(
   () => assistant.settings.enabled,
   (enabled) => {
+    if (!enabled) hideRailHint('assistant')
     if (enabled && assistantPage.value === 'settings' && tab.value !== 'assistant')
       closeAssistantSettings(true)
     if (!enabled && tab.value === 'assistant' && !assistantPage.value) tab.value = previousTab
@@ -503,8 +504,9 @@ const activeRailHint = ref<string | null>(null)
 watch([settings, language], () => applyWindowTitle(settings.value), { immediate: true })
 
 function applyWindowTitle(next: SettingsView | null): void {
-  const nick = next?.setupDone ? next.nick.trim() : ''
-  document.title = nick ? `${nick}-🍵Teahouse` : tr('茶话间')
+  // const nick = next?.setupDone ? next.nick.trim() : ''
+  // document.title = nick ? `${nick}-🍵Teahouse` : tr('茶话间')
+  document.title = tr('茶话间')
 }
 
 const nwtChat = computed(() =>
@@ -923,6 +925,7 @@ onUnmounted(() => {
           <RailNavIcon name="cabinet" />
         </button>
         <button
+          v-if="assistant.settings.enabled"
           type="button"
           class="rail-btn rail-hint rail-destination"
           :aria-current="tab === 'assistant' ? 'page' : undefined"

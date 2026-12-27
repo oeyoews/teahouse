@@ -58,13 +58,13 @@ describe('品牌位图图标链路', () => {
     expect(readmeText).not.toContain('build/icons/pantry-logo-icon.svg')
   })
 
-  it('平台图标与彩色托盘都从位图母版生成', () => {
-    expect(appScriptText).toContain('pantry-logo-icon-master.png')
+  it('安装包图标用位图母版，托盘用叠卡新 logo', () => {
+    expect(appScriptText).toContain('renderLayeredMark(1024')
     expect(appScriptText).toContain('teahouse-app-icon.png')
-    expect(appScriptText).toContain("['-z', '256', '256'")
+    expect(appScriptText).toContain('renderLayeredMark(256')
     expect(appScriptText).not.toContain("pantry-logo-icon.svg')")
-    expect(trayScriptText).toContain('pantry-logo-icon.png')
-    expect(trayScriptText).toContain('pantry-logo-mono.svg')
-    expect(trayScriptText).not.toContain('pantry-logo-menu.svg')
+    expect(trayScriptText).toContain('teahouse-layered-mark')
+    expect(trayScriptText).toContain('renderLayeredMark')
+    expect(trayScriptText).not.toContain('pantry-logo-icon.png')
   })
 })

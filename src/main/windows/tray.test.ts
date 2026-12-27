@@ -5,6 +5,7 @@ type MockFn = ReturnType<typeof vi.fn>
 interface FakeNativeImage {
   dataURL: string
   setTemplateImage: MockFn
+  isEmpty?: MockFn
 }
 
 interface FakeTray {
@@ -65,14 +66,19 @@ function installElectronDefaults(): void {
   electronMock.nativeImage.createFromDataURL.mockReset()
   electronMock.nativeImage.createFromDataURL.mockImplementation(
     (dataURL: string): FakeNativeImage => {
-      return { dataURL, setTemplateImage: vi.fn() }
+      return { dataURL, setTemplateImage: vi.fn(), isEmpty: vi.fn(() => false) }
     }
   )
   // mac 菜单栏基础图标改走 createFromBuffer（@2x 重解释，决议 #82）
   electronMock.nativeImage.createFromBuffer.mockReset()
   electronMock.nativeImage.createFromBuffer.mockImplementation(
-    (_buffer: Buffer, opts?: { scaleFactor?: number }): FakeNativeImage => {
-      return { dataURL: `buffer@${opts?.scaleFactor ?? 1}x`, setTemplateImage: vi.fn() }
+    (buffer: Buffer, opts?: { scaleFactor?: number }): FakeNativeImage => {
+      const sample = buffer.subarray(0, 12).toString('hex')
+      return {
+        dataURL: `buffer@${opts?.scaleFactor ?? 1}x:${buffer.length}:${sample}`,
+        setTemplateImage: vi.fn(),
+        isEmpty: vi.fn(() => false)
+      }
     }
   )
   electronMock.Menu.buildFromTemplate.mockReset()
@@ -295,7 +301,7 @@ describe('tray unread integration', () => {
     vi.advanceTimersByTime(1600)
 
     expect(tray.setImage).toHaveBeenCalledTimes(callCountAfterClear)
-    expect(restoredIcon.dataURL).toContain('data:image/png;base64,')
+    expect(restoredIcon.dataURL).toMatch(/^buffer@1x:/)
     expect(tray.setToolTip).toHaveBeenLastCalledWith('茶话间')
   })
 

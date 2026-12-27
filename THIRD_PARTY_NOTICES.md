@@ -28,9 +28,9 @@
 
 ## 左侧导航图标
 
-左侧导航使用 Lucide 0.468.0 的 `message-circle`、`users`、`package-2`、`refresh-cw`、`settings`。保留上游图形路径，统一显示尺寸与描边；仅内置这五个图标，不引入图标库运行时依赖或外网请求。
+左侧导航与文件柜/刷新工具图标通过 npm 依赖 `@lucide/vue@1.96.0` 按需引用 `message-circle`、`users`、`archive`、`refresh-cw`、`settings`，统一显示尺寸与描边。
 
-- Lucide：<https://github.com/lucide-icons/lucide/tree/0.468.0>，ISC License（部分图形源自 Feather / MIT）
+- Lucide：<https://github.com/lucide-icons/lucide/tree/1.96.0>，ISC License（部分图形源自 Feather / MIT）
 - 完整版权与许可：[navigation-icons.txt](build/licenses/navigation-icons.txt)，随应用打包到 `licenses/navigation-icons.txt`。
 
 ## 内网通兼容测试包

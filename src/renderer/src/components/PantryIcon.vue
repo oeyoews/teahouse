@@ -11,14 +11,22 @@ const props = withDefaults(
   { size: 'compact' }
 )
 const pixels = computed(() => (typeof props.size === 'number' ? props.size : iconSizes[props.size]))
+const strokeWidth = computed(() => (pixels.value <= 16 ? 2 : 1.8))
 </script>
 
 <template>
+  <SharedNavGlyph
+    v-if="name === 'cabinet' || name === 'refresh'"
+    :name="name"
+    :size="pixels"
+    :stroke-width="strokeWidth"
+  />
   <svg
+    v-else
     class="pantry-icon"
     :width="pixels"
     :height="pixels"
-    :stroke-width="pixels <= 16 ? 2 : 1.8"
+    :stroke-width="strokeWidth"
     focusable="false"
     viewBox="0 0 24 24"
     aria-hidden="true"
@@ -263,7 +271,6 @@ const pixels = computed(() => (typeof props.size === 'number' ? props.size : ico
       <path d="M5.5 17.8 6.4 14l8-8 3.2 3.2-8 8-4.1.6Z" />
       <path d="m12.9 7.5 3.2 3.2" />
     </g>
-    <SharedNavGlyph v-else-if="name === 'cabinet' || name === 'refresh'" :name="name" />
     <g v-else-if="name === 'chevron-up'">
       <path d="m5.8 15.1 6.2-6.2 6.2 6.2" />
     </g>
