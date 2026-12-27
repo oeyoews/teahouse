@@ -11,7 +11,10 @@ import { loadAppState } from '../store/app-state'
 import { RangeScanScheduler } from './range-scan'
 
 const cleanup: Array<() => void> = []
-afterEach(() => { for (const stop of cleanup.splice(0)) stop(); vi.useRealTimers() })
+afterEach(() => {
+  for (const stop of cleanup.splice(0)) stop()
+  vi.useRealTimers()
+})
 function setup(lastAutoScanAt?: number) {
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-09-18T00:00:00Z'))
@@ -21,11 +24,28 @@ function setup(lastAutoScanAt?: number) {
   state.config.scanRanges = [cidr]
   state.config.scanRangeSources[cidr] = { source: 'remote', addedAt: Date.now(), lastAutoScanAt }
   const udp = Object.assign(new EventEmitter(), { send: vi.fn(), broadcast: vi.fn() })
-  const discovery = new Discovery({ udp: udp as unknown as UdpChannel, registry: new PeerRegistry(state.nodeId), profile: state.profile })
-  const onUpdated = vi.fn(), onProbe = vi.fn(), onlineCount = vi.fn(() => 0)
-  const scheduler = new RangeScanScheduler({ discovery, getState: () => state, onlineCount, udpPort: 1, onUpdated, onProbe,
-    timings: { scanRangeAutoScanInitialMin: 10, scanRangeAutoScanInitialMax: 10 } })
-  cleanup.push(() => { scheduler.stop(); discovery.stop(); rmSync(dir, { recursive: true, force: true }) })
+  const discovery = new Discovery({
+    udp: udp as unknown as UdpChannel,
+    registry: new PeerRegistry(state.nodeId),
+    profile: state.profile
+  })
+  const onUpdated = vi.fn(),
+    onProbe = vi.fn(),
+    onlineCount = vi.fn(() => 0)
+  const scheduler = new RangeScanScheduler({
+    discovery,
+    getState: () => state,
+    onlineCount,
+    udpPort: 1,
+    onUpdated,
+    onProbe,
+    timings: { scanRangeAutoScanInitialMin: 10, scanRangeAutoScanInitialMax: 10 }
+  })
+  cleanup.push(() => {
+    scheduler.stop()
+    discovery.stop()
+    rmSync(dir, { recursive: true, force: true })
+  })
   return { state, cidr, udp, scheduler, discovery, onUpdated, onProbe, onlineCount }
 }
 
@@ -47,7 +67,9 @@ it('12 小时内重启保留下一次排期，完成才记时间并继续周期�
 
 it('重复配置同步不重排；删除进行中的后台扫描不记完成', () => {
   const s = setup()
-  s.scheduler.start(); s.scheduler.sync(); s.scheduler.sync()
+  s.scheduler.start()
+  s.scheduler.sync()
+  s.scheduler.sync()
   vi.advanceTimersByTime(11)
   expect(s.udp.send).toHaveBeenCalledTimes(1)
   s.state.config.scanRanges = []
@@ -78,7 +100,12 @@ it('手动抢占不取消后台；退出取消余下任务且不重新排期', (
   vi.advanceTimersByTime(11)
   s.discovery.scanHosts(['127.0.0.8', '127.0.0.9'], 1)
   vi.advanceTimersByTime(78)
-  expect(s.udp.send.mock.calls.map(call => call[1])).toEqual(['127.0.0.1', '127.0.0.8', '127.0.0.9', '127.0.0.2'])
+  expect(s.udp.send.mock.calls.map((call) => call[1])).toEqual([
+    '127.0.0.1',
+    '127.0.0.8',
+    '127.0.0.9',
+    '127.0.0.2'
+  ])
   expect(s.onUpdated).toHaveBeenCalledTimes(1)
   s.scheduler.stop()
   expect(vi.getTimerCount()).toBe(0)

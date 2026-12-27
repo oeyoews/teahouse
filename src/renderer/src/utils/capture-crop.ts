@@ -39,13 +39,7 @@ export function mapCaptureRectToImage(
   const scaleY = image.height / viewport.height
   const left = Math.max(0, Math.min(image.width - 1, Math.round(rect.x * scaleX)))
   const top = Math.max(0, Math.min(image.height - 1, Math.round(rect.y * scaleY)))
-  const right = Math.max(
-    left + 1,
-    Math.min(image.width, Math.round((rect.x + rect.w) * scaleX))
-  )
-  const bottom = Math.max(
-    top + 1,
-    Math.min(image.height, Math.round((rect.y + rect.h) * scaleY))
-  )
+  const right = Math.max(left + 1, Math.min(image.width, Math.round((rect.x + rect.w) * scaleX)))
+  const bottom = Math.max(top + 1, Math.min(image.height, Math.round((rect.y + rect.h) * scaleY)))
   return { x: left, y: top, width: right - left, height: bottom - top, scaleX, scaleY }
 }

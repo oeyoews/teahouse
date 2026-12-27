@@ -6,7 +6,10 @@ describe('联系人列表分批显示', () => {
   it('兼容分组折叠后恢复首批，展开期间更新名单保留已加载行', async () => {
     const expanded = ref(true)
     const people = shallowRef(Array.from({ length: 51 }, (_, i) => i))
-    const batch = useContactBatch(() => people.value, () => expanded.value)
+    const batch = useContactBatch(
+      () => people.value,
+      () => expanded.value
+    )
     batch.showMore()
     people.value = [...people.value, 51]
     await nextTick()

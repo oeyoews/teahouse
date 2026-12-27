@@ -6,7 +6,16 @@ import PresenceDot from './PresenceDot.vue'
 import { tr } from '../utils/i18n'
 import { chatFontSize } from '../utils/appearance'
 import type { ScreenState, ScreenAvailability } from '../../../shared/remote-view'
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  watch
+} from 'vue'
 import { usePeersStore } from '../stores/peers'
 import { useChatStore } from '../stores/chat'
 import { useAssistantStore } from '../stores/assistant'
@@ -29,7 +38,14 @@ import { emojiAdvanceWidth, fontOfStyle, setTextMeasurer } from '../utils/emoji-
 import { emojiToTwemojiCode, twemojiUrl } from '../utils/twemoji-assets'
 import { isImeCompositionKey } from '../utils/ime'
 import { isPlainEscape } from '../utils/escape'
-import { filterMentionCandidates, detectMentionInsertion, hasMentionAllToken, matchesMentionAll, parseMentionQuery, stepMentionIndex } from '../utils/mention-picker'
+import {
+  filterMentionCandidates,
+  detectMentionInsertion,
+  hasMentionAllToken,
+  matchesMentionAll,
+  parseMentionQuery,
+  stepMentionIndex
+} from '../utils/mention-picker'
 import {
   TABLE_PASTE_HINT_MS,
   draftWithoutTablePaste,
@@ -63,12 +79,7 @@ import ChatComposer from './ChatComposer.vue'
 import { chatEnterAction, chatEnterHint } from '../utils/chat-enter'
 import { useChatScroll } from '../utils/use-chat-scroll'
 import Win7ChatEditor from './Win7ChatEditor.vue'
-import type {
-  MessageView,
-  PeerView,
-  SettingsView,
-  TransferView
-} from '../../../shared/ipc'
+import type { MessageView, PeerView, SettingsView, TransferView } from '../../../shared/ipc'
 import { IMAGE_FILE_EXTENSIONS } from '../../../shared/media'
 import type { PkGame } from '../../../shared/pk'
 import {
@@ -86,9 +97,12 @@ const FormattedEditor = defineAsyncComponent(() => import('./FormattedEditor.vue
 const TextMessageDialog = defineAsyncComponent(() => import('./TextMessageDialog.vue'))
 const ChatAssistant = defineAsyncComponent(() => import('./ChatAssistant.vue'))
 
-const props = withDefaults(defineProps<{ win7ImeCompat?: boolean; historyOpen?: boolean; temporaryStorage?: boolean }>(), {
-  win7ImeCompat: false
-})
+const props = withDefaults(
+  defineProps<{ win7ImeCompat?: boolean; historyOpen?: boolean; temporaryStorage?: boolean }>(),
+  {
+    win7ImeCompat: false
+  }
+)
 
 const emit = defineEmits<{ find: []; chat: [nodeId: string]; askAssistant: [convId: string] }>()
 const isMac = /Mac/i.test(navigator.platform)
@@ -107,31 +121,51 @@ const transfersStore = useTransfersStore()
 transfersStore.init()
 
 const draft = ref('')
-const { checking, notice: textNotice, choose, answer } = useTextDelivery(() => chatStore.activeConvId)
+const {
+  checking,
+  notice: textNotice,
+  choose,
+  answer
+} = useTextDelivery(() => chatStore.activeConvId)
 const formattedOpen = ref(false)
 const formattedBusy = ref(false)
 const formattedError = ref('')
 const sourceMessage = ref<MessageView | null>(null)
 const formattedDraft = computed({
-  get: () => chatStore.activeConvId ? chatStore.drafts.getFormatted(chatStore.activeConvId) : '',
+  get: () => (chatStore.activeConvId ? chatStore.drafts.getFormatted(chatStore.activeConvId) : ''),
   set: (text: string) => {
     if (chatStore.activeConvId) chatStore.drafts.setFormatted(chatStore.activeConvId, text)
     formattedError.value = ''
   }
 })
-watch(() => chatStore.activeConvId, () => {
-  formattedOpen.value = false
-  formattedError.value = ''
-  sourceMessage.value = null
-  menuRun++
-  msgMenu.value = null
-}, { flush: 'sync' })
+watch(
+  () => chatStore.activeConvId,
+  () => {
+    formattedOpen.value = false
+    formattedError.value = ''
+    sourceMessage.value = null
+    menuRun++
+    msgMenu.value = null
+  },
+  { flush: 'sync' }
+)
 const attachments = usePendingAttachments()
 const { items: pendingAttachments, busy: attachmentsSending } = attachments
-const sendDisabled = computed(() => attachments.selecting.value || attachmentsSending.value || checking.value || formattedOpen.value || !canSend.value ||
-  (!draft.value.trim() && !pendingAttachments.value.length) ||
-  (pendingAttachments.value.length > 0 && !canSendMedia.value))
-function cancelAttachments(): void { attachments.clear(); markClipboardPasteHandled(); focusInput() }
+const sendDisabled = computed(
+  () =>
+    attachments.selecting.value ||
+    attachmentsSending.value ||
+    checking.value ||
+    formattedOpen.value ||
+    !canSend.value ||
+    (!draft.value.trim() && !pendingAttachments.value.length) ||
+    (pendingAttachments.value.length > 0 && !canSendMedia.value)
+)
+function cancelAttachments(): void {
+  attachments.clear()
+  markClipboardPasteHandled()
+  focusInput()
+}
 const screenState = ref<ScreenState | null>(null)
 const screenAvailability = ref<ScreenAvailability | null>(null)
 const screenFeedback = ref('')
@@ -139,16 +173,23 @@ const screenConfirmation = ref<{ nodeId: string; name: string; ip: string } | nu
 const screenRequestBusy = ref(false)
 let stopScreenState: (() => void) | undefined
 function receiveScreenState(state: ScreenState | null): void {
-  if (state && (!screenState.value || state.revision >= screenState.value.revision)) screenState.value = state
+  if (state && (!screenState.value || state.revision >= screenState.value.revision))
+    screenState.value = state
 }
 async function refreshScreenAvailability(): Promise<void> {
   screenAvailability.value = await window.pantry.getScreenAvailability()
 }
 const screenDisabledReason = computed(() => {
   if (!peerOnline.value) return tr('对方离线，无法查看屏幕')
-  if (!screenAvailability.value?.view) return screenAvailability.value?.reason || tr('正在检查屏幕协助能力')
+  if (!screenAvailability.value?.view)
+    return screenAvailability.value?.reason || tr('正在检查屏幕协助能力')
   if (!peer.value?.caps.includes(CAPS.remoteShare)) return tr('对方当前系统暂不支持共享屏幕')
-  if (screenState.value && screenState.value.phase !== 'ended' && screenState.value.peerId !== peer.value?.nodeId) return tr('请先结束当前屏幕协助')
+  if (
+    screenState.value &&
+    screenState.value.phase !== 'ended' &&
+    screenState.value.peerId !== peer.value?.nodeId
+  )
+    return tr('请先结束当前屏幕协助')
   return ''
 })
 function requestScreen(): void {
@@ -166,11 +207,22 @@ async function sendScreenRequest(id: string, focusOnly = false): Promise<void> {
   try {
     const result = await window.pantry.requestScreen(id, focusOnly)
     if (peer.value?.nodeId !== id) return
-    if (!result.ok) screenFeedback.value = result.reason === 'rate-limited' ? tr('请求过于频繁，请稍后再试') : tr('暂时无法发起屏幕协助，请检查双方状态')
-  } catch { if (peer.value?.nodeId === id) screenFeedback.value = tr('暂时无法发起屏幕协助，请检查双方状态') }
-  finally { screenRequestBusy.value = false; screenConfirmation.value = null }
+    if (!result.ok)
+      screenFeedback.value =
+        result.reason === 'rate-limited'
+          ? tr('请求过于频繁，请稍后再试')
+          : tr('暂时无法发起屏幕协助，请检查双方状态')
+  } catch {
+    if (peer.value?.nodeId === id) screenFeedback.value = tr('暂时无法发起屏幕协助，请检查双方状态')
+  } finally {
+    screenRequestBusy.value = false
+    screenConfirmation.value = null
+  }
 }
-const { dragging, onDragOver, onDragLeave, onDrop } = useChatFileDrop(() => canSendMedia.value, sendDropped)
+const { dragging, onDragOver, onDragLeave, onDrop } = useChatFileDrop(
+  () => canSendMedia.value,
+  sendDropped
+)
 
 const showEmoji = ref(false)
 const showMembers = ref(false)
@@ -182,9 +234,24 @@ const mentionQuery = ref('')
 const mentionActiveIndex = ref(0)
 const mentionPickerEl = ref<HTMLElement | null>(null)
 const {
-  scrollArea, msgsContent, displayedMessages, visibleTail, onScroll, showLatest, loadingEarlier, jumpToLatest, jumpToQuote, notice, feedback
+  scrollArea,
+  msgsContent,
+  displayedMessages,
+  visibleTail,
+  onScroll,
+  showLatest,
+  loadingEarlier,
+  jumpToLatest,
+  jumpToQuote,
+  notice,
+  feedback
 } = useChatScroll(chatStore)
-defineExpose({ revealMessages, focusInput, focusFind: () => findButton.value?.focus(), visibleTail })
+defineExpose({
+  revealMessages,
+  focusInput,
+  focusFind: () => findButton.value?.focus(),
+  visibleTail
+})
 const inputEl = ref<HTMLTextAreaElement | null>(null)
 const win7EditorEl = ref<InstanceType<typeof Win7ChatEditor> | null>(null)
 const inputComposing = ref(false)
@@ -193,24 +260,36 @@ const peerProfileScope = ref<HTMLElement | null>(null)
 const inputScrollTop = ref(0)
 const textActions = ref<InstanceType<typeof ChatTextActions> | null>(null)
 const msgMenu = ref<{
-  x: number; y: number; msg: MessageView; selectedText: string; memory?: ReturnType<typeof memoryTarget>
+  x: number
+  y: number
+  msg: MessageView
+  selectedText: string
+  memory?: ReturnType<typeof memoryTarget>
 } | null>(null)
 let menuRun = 0
 const forwardMsg = ref<MessageView | null>(null)
-watch(() => sourceMessage.value?.status, status => {
-  if (status === 'recalled') sourceMessage.value = null
-})
-watch(() => msgMenu.value?.msg.status, status => {
-  if (status === 'recalled') msgMenu.value = null
-})
+watch(
+  () => sourceMessage.value?.status,
+  (status) => {
+    if (status === 'recalled') sourceMessage.value = null
+  }
+)
+watch(
+  () => msgMenu.value?.msg.status,
+  (status) => {
+    if (status === 'recalled') msgMenu.value = null
+  }
+)
 const replyToId = ref<string | null>(null)
-const replyToMeta = ref({id: '', senderName: '', text: ''})
+const replyToMeta = ref({ id: '', senderName: '', text: '' })
 
 watch([replyToId, () => chatStore.activeConvId], async ([id, convId], _old, onCleanup) => {
   replyToMeta.value = { id: '', senderName: '', text: '' }
   if (!id || !convId) return
   let current = true
-  onCleanup(() => { current = false })
+  onCleanup(() => {
+    current = false
+  })
   const source = await chatStore.getConversationMessage(convId, id)
   if (!current) return
   replyToMeta.value = source
@@ -287,7 +366,9 @@ const peerName = computed(() => {
   return peer.value ? peer.value.remark || peer.value.nick : tr('未知节点')
 })
 const directory = useDirectoryStore()
-const subtitle = computed(() => peer.value && chatSubtitle(peerName.value, peer.value, directory.identities.get(peer.value)))
+const subtitle = computed(
+  () => peer.value && chatSubtitle(peerName.value, peer.value, directory.identities.get(peer.value))
+)
 const peerOnline = computed(() => peer.value?.online ?? false)
 /** 群：成员才可发；单聊：文本随时可发（离线走补发） */
 const canSend = computed(() => (isGroup.value ? (group.value?.amMember ?? false) : true))
@@ -342,8 +423,8 @@ const inputPlaceholder = computed(() => {
 const sendKeyHint = computed(() => chatEnterHint(settings.value?.sendKey, isMac))
 const draftEmojiParts = computed(() => splitEmojiText(draft.value, 512))
 // Win7 由系统字体 contenteditable 直接承载 Twemoji 原子节点，不再启用 textarea 镜像（决议 #262）。
-const draftUsesEmojiMirror = computed(() =>
-  !props.win7ImeCompat && draftEmojiParts.value.some((part) => part.emoji)
+const draftUsesEmojiMirror = computed(
+  () => !props.win7ImeCompat && draftEmojiParts.value.some((part) => part.emoji)
 )
 /** textarea 的实际 font（measureText 用）；为空时镜像退化为原字符渲染，宽度天然一致 */
 const inputFont = ref('')
@@ -382,13 +463,15 @@ function onDocumentPointerDown(event: MouseEvent): void {
 }
 
 function onEscape(event: KeyboardEvent): void {
-  if (!isPlainEscape(event, inputComposing.value) || document.querySelector('[aria-modal="true"]')) return
+  if (!isPlainEscape(event, inputComposing.value) || document.querySelector('[aria-modal="true"]'))
+    return
   if (msgMenu.value) msgMenu.value = null
   else if (showMentionPicker.value) closeMentionPicker()
   else if (showPeerProfile.value) closePeerProfile()
   else if (!props.historyOpen && attachments.selecting.value) attachments.selecting.value = false
   else if (assistantEl.value?.escape()) return event.preventDefault()
-  else if (!props.historyOpen && pendingAttachments.value.length && !attachmentsSending.value) cancelAttachments()
+  else if (!props.historyOpen && pendingAttachments.value.length && !attachmentsSending.value)
+    cancelAttachments()
   else return
   event.preventDefault()
 }
@@ -456,17 +539,21 @@ watch(
   { immediate: true }
 )
 
-watch(() => chatStore.activeConvId, (convId, _old, onCleanup) => {
-  attachments.clear()
-  markClipboardPasteHandled()
-  if (convId) {
-    onCleanup(chatStore.drafts.bind(convId, { draft, mentionIds, replyToId, attachments }))
-  } else {
-    draft.value = ''
-    mentionIds.value = []
-    replyToId.value = null
-  }
-}, { immediate: true, flush: 'sync' })
+watch(
+  () => chatStore.activeConvId,
+  (convId, _old, onCleanup) => {
+    attachments.clear()
+    markClipboardPasteHandled()
+    if (convId) {
+      onCleanup(chatStore.drafts.bind(convId, { draft, mentionIds, replyToId, attachments }))
+    } else {
+      draft.value = ''
+      mentionIds.value = []
+      replyToId.value = null
+    }
+  },
+  { immediate: true, flush: 'sync' }
+)
 
 watch(draft, (next, prev) => {
   if (draftUsesEmojiMirror.value) void nextTick(syncInputMirrorScroll)
@@ -563,10 +650,12 @@ async function sendStickerById(stickerId: string): Promise<void> {
 
 function inputSelectionRange(): { start: number; end: number } {
   if (props.win7ImeCompat) {
-    return win7EditorEl.value?.selectionRange() ?? {
-      start: draft.value.length,
-      end: draft.value.length
-    }
+    return (
+      win7EditorEl.value?.selectionRange() ?? {
+        start: draft.value.length,
+        end: draft.value.length
+      }
+    )
   }
   const textarea = inputEl.value
   const start = textarea?.selectionStart ?? draft.value.length
@@ -591,51 +680,115 @@ function setInputSelection(start: number, end = start): void {
 
 const assistant = useAssistantStore()
 const assistantEl = ref<InstanceType<typeof ChatAssistant> | null>(null)
-const assistantEnabled = computed(() => assistant.settings.enabled && !!chatStore.activeConvId &&
-  !assistant.settings.excluded.includes(chatStore.activeConvId))
+const assistantEnabled = computed(
+  () =>
+    assistant.settings.enabled &&
+    !!chatStore.activeConvId &&
+    !assistant.settings.excluded.includes(chatStore.activeConvId)
+)
 const learning = useTypedDraft(draft, inputComposing, () => {
-  if (!assistantEnabled.value || !assistant.settings.learnStyle || props.temporaryStorage ||
-      !chatStore.selfId || replyToId.value || forwardMsg.value || mentionIds.value.length || showMentionPicker.value ||
-      formattedOpen.value || formattedDraft.value || pendingAttachments.value.length) return
-  return { revision: assistant.settings.revision, convId: chatStore.activeConvId, self: chatStore.selfId, win7: props.win7ImeCompat }
+  if (
+    !assistantEnabled.value ||
+    !assistant.settings.learnStyle ||
+    props.temporaryStorage ||
+    !chatStore.selfId ||
+    replyToId.value ||
+    forwardMsg.value ||
+    mentionIds.value.length ||
+    showMentionPicker.value ||
+    formattedOpen.value ||
+    formattedDraft.value ||
+    pendingAttachments.value.length
+  )
+    return
+  return {
+    revision: assistant.settings.revision,
+    convId: chatStore.activeConvId,
+    self: chatStore.selfId,
+    win7: props.win7ImeCompat
+  }
 })
-const assistantBlocked = computed(() => inputComposing.value || formattedOpen.value || formattedBusy.value ||
-  attachmentsSending.value || attachments.selecting.value || checking.value || !!tablePasteHint.value ||
-  !!textNotice.value || !!forwardMsg.value || !!sourceMessage.value || showMentionPicker.value || showEmoji.value ||
-  showMembers.value || showCabinet.value || showPeerProfile.value || dragging.value || !!screenConfirmation.value)
+const assistantBlocked = computed(
+  () =>
+    inputComposing.value ||
+    formattedOpen.value ||
+    formattedBusy.value ||
+    attachmentsSending.value ||
+    attachments.selecting.value ||
+    checking.value ||
+    !!tablePasteHint.value ||
+    !!textNotice.value ||
+    !!forwardMsg.value ||
+    !!sourceMessage.value ||
+    showMentionPicker.value ||
+    showEmoji.value ||
+    showMembers.value ||
+    showCabinet.value ||
+    showPeerProfile.value ||
+    dragging.value ||
+    !!screenConfirmation.value
+)
 const draftVersion = ref(0)
 let savedRange: DraftRange | undefined
 // 只在启用时跟踪。即使切回原会话、删掉刚输入的内容，旧的写入许可也不能复用。
-watch(() => assistantEnabled.value && [
-  chatStore.activeConvId, chatStore.selfId, draft.value, replyToId.value, pendingAttachments.value,
-  formattedOpen.value, formattedDraft.value, props.win7ImeCompat, inputComposing.value,
-  ...mentionIds.value.map(id => [id, mentionLabel(id)])
-], () => {
-  draftVersion.value++
-  savedRange = undefined
-}, { flush: 'sync' })
+watch(
+  () =>
+    assistantEnabled.value && [
+      chatStore.activeConvId,
+      chatStore.selfId,
+      draft.value,
+      replyToId.value,
+      pendingAttachments.value,
+      formattedOpen.value,
+      formattedDraft.value,
+      props.win7ImeCompat,
+      inputComposing.value,
+      ...mentionIds.value.map((id) => [id, mentionLabel(id)])
+    ],
+  () => {
+    draftVersion.value++
+    savedRange = undefined
+  },
+  { flush: 'sync' }
+)
 
 function rememberWin7Selection(): void {
   if (assistantEnabled.value && !inputComposing.value) savedRange = inputSelectionRange()
 }
 
 function readAssistantDraft(): AssistantDraft | null {
-  if (!assistantEnabled.value || assistantBlocked.value || !canSend.value || props.historyOpen) return null
+  if (!assistantEnabled.value || assistantBlocked.value || !canSend.value || props.historyOpen)
+    return null
   const editor = props.win7ImeCompat ? win7EditorEl.value?.$el : inputEl.value
   if (!editor || (inputEl.value && inputEl.value.value !== draft.value)) return null
-  const selection = props.win7ImeCompat && savedRange && document.activeElement !== editor
-    ? savedRange : inputSelectionRange()
+  const selection =
+    props.win7ImeCompat && savedRange && document.activeElement !== editor
+      ? savedRange
+      : inputSelectionRange()
   return {
-    version: draftVersion.value, text: draft.value, ...selection,
-    mentions: mentionIds.value.flatMap(id => id === MENTION_ALL ? ['@所有人', '@Everyone'] : ['@' + mentionLabel(id)])
+    version: draftVersion.value,
+    text: draft.value,
+    ...selection,
+    mentions: mentionIds.value.flatMap((id) =>
+      id === MENTION_ALL ? ['@所有人', '@Everyone'] : ['@' + mentionLabel(id)]
+    )
   }
 }
 
 // 助手仅持有普通草稿的写入能力。提及 ID、引用、附件和格式化草稿均由原编辑器持有。
-function writeAssistantDraft(expected: AssistantDraft, edit: DraftEdit, undo: boolean): number | null {
+function writeAssistantDraft(
+  expected: AssistantDraft,
+  edit: DraftEdit,
+  undo: boolean
+): number | null {
   const current = readAssistantDraft()
-  if (!current || current.version !== expected.version || current.text !== expected.text ||
-      (!undo && (current.start !== expected.start || current.end !== expected.end))) return null
+  if (
+    !current ||
+    current.version !== expected.version ||
+    current.text !== expected.text ||
+    (!undo && (current.start !== expected.start || current.end !== expected.end))
+  )
+    return null
   learning.reset()
   draft.value = edit.text
   const version = draftVersion.value
@@ -718,29 +871,50 @@ async function send(): Promise<void> {
   const originalDraft = draft.value
   const mentions = isGroup.value
     ? [...new Set(mentionIds.value)].filter((id) =>
-        id === MENTION_ALL
-          ? hasMentionAllToken(text)
-          : text.includes(`@${peersStore.nameOf(id)}`)
+        id === MENTION_ALL ? hasMentionAllToken(text) : text.includes(`@${peersStore.nameOf(id)}`)
       )
     : []
   const id = replyToId.value || undefined
-  const delivery = draftBytes.value > LEGACY_TEXT_LIMIT ? await choose(originalDraft, mentions, id) : 'text'
-  if (delivery === 'cancel' || chatStore.activeConvId !== convId || draft.value !== originalDraft ||
-      (replyToId.value || undefined) !== id || !canSend.value || (delivery === 'file' && !canSendMedia.value)) return
-  await attachments.send(submitAttachment, text ? () => {
-    const revision = learning.revision()
-    // 同步摘下本次文字，发送期间继续输入不会带着已发正文再发一次。
-    draft.value = ''
-    mentionIds.value = []
-    closeMentionPicker()
-    replyToId.value = null
-    return chatStore.drafts.sendText(convId, { text: originalDraft, mentionIds: mentions, replyToId: id }, () => {
-      if (delivery === 'file') return chatStore.sendTextFile(convId, originalDraft)
-      if (revision === undefined) return chatStore.send(text, mentions, id)
-      return chatStore.send(text, mentions, id, undefined, revision)
-    })
-  } : undefined)
-  if (attachments.failed.value && !pendingAttachments.value.length && draft.value && chatStore.activeConvId === convId) textNotice.value = 'failed'
+  const delivery =
+    draftBytes.value > LEGACY_TEXT_LIMIT ? await choose(originalDraft, mentions, id) : 'text'
+  if (
+    delivery === 'cancel' ||
+    chatStore.activeConvId !== convId ||
+    draft.value !== originalDraft ||
+    (replyToId.value || undefined) !== id ||
+    !canSend.value ||
+    (delivery === 'file' && !canSendMedia.value)
+  )
+    return
+  await attachments.send(
+    submitAttachment,
+    text
+      ? () => {
+          const revision = learning.revision()
+          // 同步摘下本次文字，发送期间继续输入不会带着已发正文再发一次。
+          draft.value = ''
+          mentionIds.value = []
+          closeMentionPicker()
+          replyToId.value = null
+          return chatStore.drafts.sendText(
+            convId,
+            { text: originalDraft, mentionIds: mentions, replyToId: id },
+            () => {
+              if (delivery === 'file') return chatStore.sendTextFile(convId, originalDraft)
+              if (revision === undefined) return chatStore.send(text, mentions, id)
+              return chatStore.send(text, mentions, id, undefined, revision)
+            }
+          )
+        }
+      : undefined
+  )
+  if (
+    attachments.failed.value &&
+    !pendingAttachments.value.length &&
+    draft.value &&
+    chatStore.activeConvId === convId
+  )
+    textNotice.value = 'failed'
 }
 
 function openFormatted(): void {
@@ -764,19 +938,28 @@ async function sendFormatted(): Promise<void> {
   formattedError.value = ''
   try {
     const delivery = await choose(text, [], undefined, 'markdown')
-    if (delivery === 'cancel' || !formattedOpen.value || chatStore.activeConvId !== convId ||
-        formattedDraft.value !== text || !canSend.value) return
-    const sent = delivery === 'file'
-      ? canSendMedia.value && await chatStore.sendTextFile(convId, text)
-      : await chatStore.send(text, [], undefined, 'markdown')
+    if (
+      delivery === 'cancel' ||
+      !formattedOpen.value ||
+      chatStore.activeConvId !== convId ||
+      formattedDraft.value !== text ||
+      !canSend.value
+    )
+      return
+    const sent =
+      delivery === 'file'
+        ? canSendMedia.value && (await chatStore.sendTextFile(convId, text))
+        : await chatStore.send(text, [], undefined, 'markdown')
     if (!sent) {
-      if (chatStore.activeConvId === convId) formattedError.value = tr('草稿已保留，请检查会话状态后重试。')
+      if (chatStore.activeConvId === convId)
+        formattedError.value = tr('草稿已保留，请检查会话状态后重试。')
       return
     }
     if (chatStore.drafts.getFormatted(convId) === text) chatStore.drafts.setFormatted(convId, '')
     if (chatStore.activeConvId === convId) closeFormatted()
   } catch {
-    if (chatStore.activeConvId === convId) formattedError.value = tr('草稿已保留，请检查会话状态后重试。')
+    if (chatStore.activeConvId === convId)
+      formattedError.value = tr('草稿已保留，请检查会话状态后重试。')
   } finally {
     formattedBusy.value = false
   }
@@ -814,7 +997,8 @@ function scheduleClipboardImageFallback(): void {
   if (clipboardImageFallbackTimer) clearTimeout(clipboardImageFallbackTimer)
   clipboardImageFallbackTimer = setTimeout(() => {
     clipboardImageFallbackTimer = null
-    if (shouldSuppressNativeImageFallback(lastClipboardPasteHandledAt) || !canSendMedia.value) return
+    if (shouldSuppressNativeImageFallback(lastClipboardPasteHandledAt) || !canSendMedia.value)
+      return
     void sendClipboardImageFallback()
   }, CLIPBOARD_NATIVE_FALLBACK_DELAY_MS)
 }
@@ -1068,22 +1252,51 @@ const memories = shallowRef<ReturnType<typeof useAssistantMemoriesStore>>()
 const memoryLoadFailed = ref(false)
 
 function memoryTarget(msg: MessageView) {
-  if (!assistantEnabled.value || props.temporaryStorage || msg.kind !== 'text' || msg.status !== 'sent' ||
-      msg.text.length > assistantTextLimit || !msg.text.trim()) return
+  if (
+    !assistantEnabled.value ||
+    props.temporaryStorage ||
+    msg.kind !== 'text' ||
+    msg.status !== 'sent' ||
+    msg.text.length > assistantTextLimit ||
+    !msg.text.trim()
+  )
+    return
   const { convId, id: msgId, seq, ts, text, senderId, isMine } = msg
   const source = { convId, msgId, seq, ts }
   if (!isSourceRef(source) || seq < 1) return
 
-  const run = menuRun, page = chatStore.openScrollRun, self = chatStore.selfId
+  const run = menuRun,
+    page = chatStore.openScrollRun,
+    self = chatStore.selfId
   const revision = assistant.settings.revision
   const current = () => {
-    if (run !== menuRun || page !== chatStore.openScrollRun || self !== chatStore.selfId ||
-        revision !== assistant.settings.revision || !assistantEnabled.value || props.temporaryStorage) return false
-    if (chatStore.activeConvId !== convId || chatStore.pendingRemoval?.convId === convId ||
-        chatStore.getCachedMessage(convId, msgId) !== msg) return false
+    if (
+      run !== menuRun ||
+      page !== chatStore.openScrollRun ||
+      self !== chatStore.selfId ||
+      revision !== assistant.settings.revision ||
+      !assistantEnabled.value ||
+      props.temporaryStorage
+    )
+      return false
+    if (
+      chatStore.activeConvId !== convId ||
+      chatStore.pendingRemoval?.convId === convId ||
+      chatStore.getCachedMessage(convId, msgId) !== msg
+    )
+      return false
     // 同一条缓存会原位更新，仍需核对右键时的原文和发言人。
-    return msg.kind === 'text' && msg.status === 'sent' && msg.convId === convId && msg.id === msgId &&
-      msg.seq === seq && msg.ts === ts && msg.senderId === senderId && msg.isMine === isMine && msg.text === text
+    return (
+      msg.kind === 'text' &&
+      msg.status === 'sent' &&
+      msg.convId === convId &&
+      msg.id === msgId &&
+      msg.seq === seq &&
+      msg.ts === ts &&
+      msg.senderId === senderId &&
+      msg.isMine === isMine &&
+      msg.text === text
+    )
   }
   if (current()) return { source, current }
 }
@@ -1129,7 +1342,10 @@ async function updateMemory(): Promise<void> {
   const ok = await store.act(action, target.source).catch(() => false)
   if (!target.current()) return
   if (!ok) feedback(store.error || tr('保存失败，请重试。'))
-  else feedback(action === 'remember' ? tr('已记住这条消息') : tr('已从记忆中移除，聊天记录和待办不变'))
+  else
+    feedback(
+      action === 'remember' ? tr('已记住这条消息') : tr('已从记忆中移除，聊天记录和待办不变')
+    )
 }
 
 function messageMenuItemCount(msg: MessageView): number {
@@ -1308,7 +1524,12 @@ async function renderTableTextImageBytes(text: string): Promise<ArrayBuffer | nu
       const text = row[col] ?? ''
       ctx.save()
       ctx.beginPath()
-      ctx.rect(x + TABLE_RENDER_PAD_X, y + 1, cellWidth - TABLE_RENDER_PAD_X * 2, TABLE_RENDER_ROW_HEIGHT - 2)
+      ctx.rect(
+        x + TABLE_RENDER_PAD_X,
+        y + 1,
+        cellWidth - TABLE_RENDER_PAD_X * 2,
+        TABLE_RENDER_ROW_HEIGHT - 2
+      )
       ctx.clip()
       ctx.fillText(text, x + TABLE_RENDER_PAD_X, y + TABLE_RENDER_ROW_HEIGHT / 2 + 0.5)
       ctx.restore()
@@ -1389,7 +1610,7 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
   markClipboardPasteHandled()
   if (data) {
     const files = Array.from(data.files)
-    const localFiles = files.filter(file => (file as File & { path?: string }).path)
+    const localFiles = files.filter((file) => (file as File & { path?: string }).path)
     if (localFiles.length) {
       event.preventDefault()
       for (const file of files) {
@@ -1406,10 +1627,11 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
     }
     // 富文本中的附带位图不替代正文（已有 emoji/表格粘贴约定）。
     if (hasClipboardText(data)) return
-    const images = files.filter(file => file.type.startsWith('image/'))
+    const images = files.filter((file) => file.type.startsWith('image/'))
     if (images.length) {
       event.preventDefault()
-      for (const file of images) attachments.add(file, file.name || tr('粘贴图片{0}', { 0: imageExtFromMime(file.type) }))
+      for (const file of images)
+        attachments.add(file, file.name || tr('粘贴图片{0}', { 0: imageExtFromMime(file.type) }))
       return
     }
   }
@@ -1433,28 +1655,63 @@ async function sendDropped(paths: string[]): Promise<void> {
 <template>
   <div
     class="chat"
-    @mouseup="textActions?.onMouseUp($event)" @keyup="textActions?.onKeyUp($event)" @contextmenu="textActions?.onContextMenu($event)"
+    @mouseup="textActions?.onMouseUp($event)"
+    @keyup="textActions?.onKeyUp($event)"
+    @contextmenu="textActions?.onContextMenu($event)"
     @click="msgMenu = null"
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop.capture="learning.reset"
     @drop="onDrop"
   >
-    <ScreenRequestDialog v-if="screenConfirmation" :name="screenConfirmation.name" :ip="screenConfirmation.ip"
-      :busy="screenRequestBusy" @close="screenConfirmation = null" @confirm="sendScreenRequest(screenConfirmation.nodeId)" />
+    <ScreenRequestDialog
+      v-if="screenConfirmation"
+      :name="screenConfirmation.name"
+      :ip="screenConfirmation.ip"
+      :busy="screenRequestBusy"
+      @close="screenConfirmation = null"
+      @confirm="sendScreenRequest(screenConfirmation.nodeId)"
+    />
     <ForwardDialog v-if="forwardMsg" :msg="forwardMsg" @close="forwardMsg = null" />
-    <FormattedEditor v-if="formattedOpen" v-model="formattedDraft" :busy="formattedBusy" :sending="formattedBusy && !checking"
-      :recipient="peerName" :group="isGroup" :can-send="canSend"
-      :error="formattedError" @send="sendFormatted" @close="closeFormatted" />
-    <TextMessageDialog v-if="textNotice" :mode="textNotice" :name="peerName" :group="isGroup"
-      :disabled-reason="mediaDisabledReason" :with-attachments="!formattedOpen && pendingAttachments.length > 0"
+    <FormattedEditor
+      v-if="formattedOpen"
+      v-model="formattedDraft"
+      :busy="formattedBusy"
+      :sending="formattedBusy && !checking"
+      :recipient="peerName"
+      :group="isGroup"
+      :can-send="canSend"
+      :error="formattedError"
+      @send="sendFormatted"
+      @close="closeFormatted"
+    />
+    <TextMessageDialog
+      v-if="textNotice"
+      :mode="textNotice"
+      :name="peerName"
+      :group="isGroup"
+      :disabled-reason="mediaDisabledReason"
+      :with-attachments="!formattedOpen && pendingAttachments.length > 0"
       :with-reference="!formattedOpen && (!!replyToId || mentionIds.length > 0)"
-      @close="answer()" @confirm="answer(true)" />
-    <TextMessageDialog v-if="sourceMessage" mode="source" :name="peerName" :group="isGroup"
-      :source="sourceMessage.text" @close="sourceMessage = null" />
+      @close="answer()"
+      @confirm="answer(true)"
+    />
+    <TextMessageDialog
+      v-if="sourceMessage"
+      mode="source"
+      :name="peerName"
+      :group="isGroup"
+      :source="sourceMessage.text"
+      @close="sourceMessage = null"
+    />
     <div v-if="dragging" class="drop-mask">{{ tr('松手发送给 {0}', { 0: peerName }) }}</div>
     <header class="head" data-window-drag>
-      <div v-if="!isGroup && peer" ref="peerProfileScope" class="peer-profile-scope" data-window-drag>
+      <div
+        v-if="!isGroup && peer"
+        ref="peerProfileScope"
+        class="peer-profile-scope"
+        data-window-drag
+      >
         <button
           class="title-button"
           :class="{ active: showPeerProfile }"
@@ -1502,10 +1759,18 @@ async function sendDropped(paths: string[]): Promise<void> {
             </span>
           </header>
           <div class="profile-rows">
-            <div class="profile-row"><span>{{ tr('组织') }}</span><strong>{{ peerOrgPath(peer) }}</strong></div>
-            <div class="profile-row"><span>IP</span><strong>{{ peer.ip || tr('未知') }}</strong></div>
-            <div v-if="peer.mac" class="profile-row"><span>MAC</span><strong>{{ peer.mac }}</strong></div>
-            <div class="profile-row"><span>{{ tr('主机') }}</span><strong>{{ peer.host || tr('未知') }}</strong></div>
+            <div class="profile-row">
+              <span>{{ tr('组织') }}</span><strong>{{ peerOrgPath(peer) }}</strong>
+            </div>
+            <div class="profile-row">
+              <span>IP</span><strong>{{ peer.ip || tr('未知') }}</strong>
+            </div>
+            <div v-if="peer.mac" class="profile-row">
+              <span>MAC</span><strong>{{ peer.mac }}</strong>
+            </div>
+            <div class="profile-row">
+              <span>{{ tr('主机') }}</span><strong>{{ peer.host || tr('未知') }}</strong>
+            </div>
             <div class="profile-row">
               <span>{{ tr('平台') }}</span><strong>{{ peerPlatformLabel(peer.platform) }}</strong>
             </div>
@@ -1536,51 +1801,109 @@ async function sendDropped(paths: string[]): Promise<void> {
         </section>
       </div>
       <template v-else>
-        <GroupAvatar
-          class="group-head-avatar"
-          :avatar-hash="group?.avatarHash"
-          :icon-size="26"
-        />
+        <GroupAvatar class="group-head-avatar" :avatar-hash="group?.avatarHash" :icon-size="26" />
         <span class="title-text" :title="peerName" data-window-drag>
           <span class="title pane-title truncate">{{ peerName }}</span>
-          <span v-if="isGroup" class="subtitle">{{ tr('{0} 位成员', { 0: group?.members.length ?? 0 }) }}</span>
+          <span v-if="isGroup" class="subtitle">{{
+            tr('{0} 位成员', { 0: group?.members.length ?? 0 })
+          }}</span>
         </span>
       </template>
-      <slot v-if="chatStore.viewingHistory || (historyOpen && chatStore.openScrollMode === 'target')" name="history-status" />
+      <slot
+        v-if="chatStore.viewingHistory || (historyOpen && chatStore.openScrollMode === 'target')"
+        name="history-status"
+      />
       <div class="head-actions">
-        <button ref="findButton" type="button" class="icon-control head-btn find-button"
-          :aria-label="tr('查找聊天记录')" :aria-expanded="historyOpen"
-          :title="tr('查找聊天记录') + (isMac ? ' (⌘F)' : ' (Ctrl+F)')" @click="emit('find')">
+        <button
+          ref="findButton"
+          type="button"
+          class="icon-control head-btn find-button"
+          :aria-label="tr('查找聊天记录')"
+          :aria-expanded="historyOpen"
+          :title="tr('查找聊天记录') + (isMac ? ' (⌘F)' : ' (Ctrl+F)')"
+          @click="emit('find')"
+        >
           <PantryIcon name="search" size="action" />
         </button>
         <ChatHeaderMenu :key="chatStore.activeConvId ?? ''" v-slot="{ close }">
-          <button v-if="isGroup" type="button" :aria-expanded="showMembers" @click="close(); showMembers = !showMembers">
+          <button
+            v-if="isGroup"
+            type="button"
+            :aria-expanded="showMembers"
+            @click="
+              close();
+              showMembers = !showMembers
+            "
+          >
             <PantryIcon name="users" />{{ tr('成员') }}
           </button>
           <template v-else>
-            <button v-if="peer" type="button" @click="close(); openPeerProfile()">
+            <button
+              v-if="peer"
+              type="button"
+              @click="
+                close();
+                openPeerProfile()
+              "
+            >
               <PantryIcon name="info" />{{ tr('查看对方资料') }}
             </button>
-            <button v-if="peer?.caps.includes(CAPS.remoteView)" type="button"
-              :disabled="!!screenDisabledReason" :title="screenDisabledReason || tr('查看屏幕')" :aria-label="tr('查看屏幕')"
-              :aria-description="screenDisabledReason || undefined" @click="close(); requestScreen()">
+            <button
+              v-if="peer?.caps.includes(CAPS.remoteView)"
+              type="button"
+              :disabled="!!screenDisabledReason"
+              :title="screenDisabledReason || tr('查看屏幕')"
+              :aria-label="tr('查看屏幕')"
+              :aria-description="screenDisabledReason || undefined"
+              @click="
+                close();
+                requestScreen()
+              "
+            >
               <PantryIcon name="screen" />{{ tr('查看屏幕') }}
             </button>
-            <button type="button" :aria-expanded="showCabinet" :aria-label="tr('文件柜')"
-              :aria-description="cabinetDisabledReason || undefined" :title="cabinetTitle"
-              :aria-disabled="!!cabinetDisabledReason" @click="toggleCabinet(close)">
+            <button
+              type="button"
+              :aria-expanded="showCabinet"
+              :aria-label="tr('文件柜')"
+              :aria-description="cabinetDisabledReason || undefined"
+              :title="cabinetTitle"
+              :aria-disabled="!!cabinetDisabledReason"
+              @click="toggleCabinet(close)"
+            >
               <PantryIcon name="cabinet" />{{ tr('文件柜') }}
             </button>
           </template>
           <template v-if="assistantEnabled && chatStore.activeConvId">
-            <button type="button" :disabled="!assistantEl || assistantBlocked" @click="close(); assistantEl?.recap()">
-              <PantryIcon name="list" />{{ assistant.unread[chatStore.activeConvId] ? tr('回顾未读') : tr('最近消息') }}
+            <button
+              type="button"
+              :disabled="!assistantEl || assistantBlocked"
+              @click="
+                close();
+                assistantEl?.recap()
+              "
+            >
+              <PantryIcon name="list" />{{
+                assistant.unread[chatStore.activeConvId] ? tr('回顾未读') : tr('最近消息')
+              }}
             </button>
-            <button type="button" :disabled="!assistantEl || assistantBlocked || !canSend || !draft.trim()"
-              @click="close(); assistantEl?.rewrite()">
+            <button
+              type="button"
+              :disabled="!assistantEl || assistantBlocked || !canSend || !draft.trim()"
+              @click="
+                close();
+                assistantEl?.rewrite()
+              "
+            >
               <PantryIcon name="edit" />{{ tr('整理一下') }}
             </button>
-            <button type="button" @click="close(); emit('askAssistant', chatStore.activeConvId)">
+            <button
+              type="button"
+              @click="
+                close();
+                emit('askAssistant', chatStore.activeConvId)
+              "
+            >
               <PantryIcon name="chat" />{{ tr('问助手') }}
             </button>
           </template>
@@ -1608,37 +1931,53 @@ async function sendDropped(paths: string[]): Promise<void> {
     />
 
     <div class="body-wrap">
-      <div ref="scrollArea" class="msgs" tabindex="-1" role="log" aria-live="off" :aria-label="tr('聊天记录')" @scroll="onScroll">
-      <div ref="msgsContent" class="msgs-content">
-      <MessageTimeline>
-      <MessageRow
-        v-for="(msg, i) in displayedMessages"
-        :key="msg.id"
-        :msg="msg"
-        :next-msg="displayedMessages[i + 1]"
-        :prev-ts="i === 0 ? null : displayedMessages[i - 1].ts"
-        :is-group-conv="isGroup"
-        :highlighted="msg.id === chatStore.highlightId"
-        :can-send-pk="msg.kind === 'pk' && canSendPk"
-        :pk-disabled-reason="msg.kind === 'pk' ? pkDisabledReason : ''"
-        :recall-visible="isRecallableKind(msg)"
-        :recall-disabled-reason="mediaRecallDisabledReason(msg)"
-        @contextmenu="openMessageMenu"
-        @forward="forwardMsg = $event"
-        @recall="recallMessage"
-        @chat="emit('chat', $event)"
-        @reply-to="jumpToQuote"
-        @participate-pk="sendPk"
-        @resend="chatStore.resend"
-      />
-      </MessageTimeline>
+      <div
+        ref="scrollArea"
+        class="msgs"
+        tabindex="-1"
+        role="log"
+        aria-live="off"
+        :aria-label="tr('聊天记录')"
+        @scroll="onScroll"
+      >
+        <div ref="msgsContent" class="msgs-content">
+          <MessageTimeline>
+            <MessageRow
+              v-for="(msg, i) in displayedMessages"
+              :key="msg.id"
+              :msg="msg"
+              :next-msg="displayedMessages[i + 1]"
+              :prev-ts="i === 0 ? null : displayedMessages[i - 1].ts"
+              :is-group-conv="isGroup"
+              :highlighted="msg.id === chatStore.highlightId"
+              :can-send-pk="msg.kind === 'pk' && canSendPk"
+              :pk-disabled-reason="msg.kind === 'pk' ? pkDisabledReason : ''"
+              :recall-visible="isRecallableKind(msg)"
+              :recall-disabled-reason="mediaRecallDisabledReason(msg)"
+              @contextmenu="openMessageMenu"
+              @forward="forwardMsg = $event"
+              @recall="recallMessage"
+              @chat="emit('chat', $event)"
+              @reply-to="jumpToQuote"
+              @participate-pk="sendPk"
+              @resend="chatStore.resend"
+            />
+          </MessageTimeline>
+        </div>
       </div>
+      <div v-if="loadingEarlier" class="loading-earlier" role="status">
+        {{ tr('加载更早的消息…') }}
       </div>
-      <div v-if="loadingEarlier" class="loading-earlier" role="status">{{ tr('加载更早的消息…') }}</div>
     </div>
-    <ChatNavigation :show-latest="showLatest" :show-back="!!chatStore.scrollTarget?.origin"
-      :unread="showLatest ? chatStore.activeConv?.unread ?? 0 : 0" :muted="showLatest && chatStore.activeConv?.muted" :notice="notice"
-      @latest="jumpToLatest" @back="jumpToQuote()" />
+    <ChatNavigation
+      :show-latest="showLatest"
+      :show-back="!!chatStore.scrollTarget?.origin"
+      :unread="showLatest ? (chatStore.activeConv?.unread ?? 0) : 0"
+      :muted="showLatest && chatStore.activeConv?.muted"
+      :notice="notice"
+      @latest="jumpToLatest"
+      @back="jumpToQuote()"
+    />
 
     <div
       v-if="msgMenu"
@@ -1647,16 +1986,44 @@ async function sendDropped(paths: string[]): Promise<void> {
       @click.stop
     >
       <template v-if="canCopyMessage(msgMenu.msg) && msgMenu.msg.format === 'markdown'">
-        <button @click="copySelectedMessage()">{{ msgMenu.selectedText ? tr('复制') : tr('复制内容') }}</button>
+        <button @click="copySelectedMessage()">
+          {{ msgMenu.selectedText ? tr('复制') : tr('复制内容') }}
+        </button>
         <button @click="copySelectedMessage(true)">{{ tr('复制原文') }}</button>
-        <button @click="sourceMessage = msgMenu.msg; msgMenu = null">{{ tr('查看原文') }}</button>
+        <button
+          @click="
+            sourceMessage = msgMenu.msg;
+            msgMenu = null
+          "
+        >
+          {{ tr('查看原文') }}
+        </button>
       </template>
-      <button v-else-if="canCopyMessage(msgMenu.msg)" @click="copySelectedMessage()">{{ tr('复制') }}</button>
-      <button v-if="canForwardMessage(msgMenu.msg)" @click="forwardSelectedMessage">{{ tr('转发') }}</button>
-      <button v-if="canQuoteMessage(msgMenu.msg) && !msgMenu.msg.isMine" @click="quoteSelectedMessage">{{ tr('引用回复') }}</button>
-      <button v-if="assistantEnabled && canQuoteMessage(msgMenu.msg) && !msgMenu.msg.isMine"
-        :disabled="!assistantEl || assistantBlocked || !canSend || !!draft || (!!replyToId && replyToId !== msgMenu.msg.id)"
-        @click="assistSelectedMessage">{{ tr('帮我回复') }}</button>
+      <button v-else-if="canCopyMessage(msgMenu.msg)" @click="copySelectedMessage()">
+        {{ tr('复制') }}
+      </button>
+      <button v-if="canForwardMessage(msgMenu.msg)" @click="forwardSelectedMessage">
+        {{ tr('转发') }}
+      </button>
+      <button
+        v-if="canQuoteMessage(msgMenu.msg) && !msgMenu.msg.isMine"
+        @click="quoteSelectedMessage"
+      >
+        {{ tr('引用回复') }}
+      </button>
+      <button
+        v-if="assistantEnabled && canQuoteMessage(msgMenu.msg) && !msgMenu.msg.isMine"
+        :disabled="
+          !assistantEl ||
+          assistantBlocked ||
+          !canSend ||
+          !!draft ||
+          (!!replyToId && replyToId !== msgMenu.msg.id)
+        "
+        @click="assistSelectedMessage"
+      >
+        {{ tr('帮我回复') }}
+      </button>
       <button
         v-if="isRecallableKind(msgMenu.msg)"
         class="danger recall-action"
@@ -1668,19 +2035,49 @@ async function sendDropped(paths: string[]): Promise<void> {
           {{ recallButtonMeta }}
         </span>
       </button>
-      <button v-if="memoryAction" :key="memoryAction" type="button" class="memory-action"
-        :disabled="memoryAction === 'loading'" :aria-busy="memoryAction === 'loading'"
-        :title="memoryAction === 'forget' ? tr('仅从记忆中移除，保留聊天记录和待办') : memories?.error || undefined"
-        @click="updateMemory">
-        {{ memoryAction === 'remember' ? tr('记住这条') : memoryAction === 'forget' ? tr('忘记这条')
-          : memoryAction === 'retry' ? tr('重试读取记忆') : tr('正在读取…') }}
+      <button
+        v-if="memoryAction"
+        :key="memoryAction"
+        type="button"
+        class="memory-action"
+        :disabled="memoryAction === 'loading'"
+        :aria-busy="memoryAction === 'loading'"
+        :title="
+          memoryAction === 'forget'
+            ? tr('仅从记忆中移除，保留聊天记录和待办')
+            : memories?.error || undefined
+        "
+        @click="updateMemory"
+      >
+        {{
+          memoryAction === 'remember'
+            ? tr('记住这条')
+            : memoryAction === 'forget'
+              ? tr('忘记这条')
+              : memoryAction === 'retry'
+                ? tr('重试读取记忆')
+                : tr('正在读取…')
+        }}
       </button>
     </div>
 
     <footer class="input-area">
-      <span v-if="isGroup && canSend && onlineGroupRecipientCount === 0" class="tool-hint">{{ tr('全员离线，文字上线后补发，附件暂不可发。') }}</span>
-      <span v-else-if="isGroup && canSend && pendingAttachments.length && onlineGroupRecipientCount < mentionMembers.length" class="tool-hint">{{ tr('附件仅发送给在线成员。') }}</span>
-      <span v-else-if="!isGroup && !peerOnline" class="tool-hint">{{ tr('对方离线，文字上线后送达，附件暂不可发。') }}</span>
+      <span v-if="isGroup && canSend && onlineGroupRecipientCount === 0" class="tool-hint">{{
+        tr('全员离线，文字上线后补发，附件暂不可发。')
+      }}</span>
+      <span
+        v-else-if="
+          isGroup &&
+          canSend &&
+          pendingAttachments.length &&
+          onlineGroupRecipientCount < mentionMembers.length
+        "
+        class="tool-hint"
+        >{{ tr('附件仅发送给在线成员。') }}</span
+      >
+      <span v-else-if="!isGroup && !peerOnline" class="tool-hint">{{
+        tr('对方离线，文字上线后送达，附件暂不可发。')
+      }}</span>
       <div
         v-if="showMentionPicker"
         ref="mentionPickerEl"
@@ -1688,7 +2085,9 @@ async function sendDropped(paths: string[]): Promise<void> {
         role="listbox"
         :aria-label="tr('选择要 @ 的成员')"
       >
-        <div v-if="mentionCandidates.length === 0" class="mention-empty">{{ tr('没有匹配的成员') }}</div>
+        <div v-if="mentionCandidates.length === 0" class="mention-empty">
+          {{ tr('没有匹配的成员') }}
+        </div>
         <button
           v-for="(id, index) in mentionCandidates"
           :key="id"
@@ -1710,7 +2109,9 @@ async function sendDropped(paths: string[]): Promise<void> {
           type="button"
           :disabled="!canSendMedia"
           @click="sendTablePasteImage"
-        >{{ tr('发送为图片') }}</button>
+        >
+          {{ tr('发送为图片') }}
+        </button>
         <button
           class="table-paste-hint-close"
           type="button"
@@ -1722,7 +2123,9 @@ async function sendDropped(paths: string[]): Promise<void> {
       </div>
       <div v-if="replyToId" class="reply-preview">
         <span class="reply-preview-label">{{ tr('引用回复') }}</span>
-        <span class="reply-preview-sender">{{ replyToMeta?.senderName ?? tr('原消息不可用') }}</span>
+        <span class="reply-preview-sender">{{
+          replyToMeta?.senderName ?? tr('原消息不可用')
+        }}</span>
         <span class="reply-preview-text">{{ replyToMeta?.text ?? '' }}</span>
         <button
           class="reply-preview-close"
@@ -1733,58 +2136,118 @@ async function sendDropped(paths: string[]): Promise<void> {
           <PantryIcon name="x" :size="12" />
         </button>
       </div>
-      <button v-if="!formattedOpen && formattedDraft.trim()" type="button" class="tool-hint resume-format"
-        :disabled="!canSend || checking || attachmentsSending || formattedBusy" @click="openFormatted">
+      <button
+        v-if="!formattedOpen && formattedDraft.trim()"
+        type="button"
+        class="tool-hint resume-format"
+        :disabled="!canSend || checking || attachmentsSending || formattedBusy"
+        @click="openFormatted"
+      >
         <PantryIcon name="edit" :size="14" />{{ tr('继续编辑格式化草稿') }}
       </button>
       <span v-if="sizeHint" class="counter" :class="{ over: overLimit }">{{ sizeHint }}</span>
-      <ChatComposer :key="chatStore.activeConvId ?? ''" :draft="draft" :composing="inputComposing"
-        :disabled="sendDisabled" :attachments="attachments" @cancel-attachments="cancelAttachments"
+      <ChatComposer
+        :key="chatStore.activeConvId ?? ''"
+        :draft="draft"
+        :composing="inputComposing"
+        :disabled="sendDisabled"
+        :attachments="attachments"
+        @cancel-attachments="cancelAttachments"
         :hint="canSend && !attachments.selecting.value ? sendKeyHint : undefined"
-        @send="send" @tools="toggleEmoji(false); closeMentionPicker()">
+        @send="send"
+        @tools="
+          toggleEmoji(false);
+          closeMentionPicker()
+        "
+      >
         <template #assistant="{ toolsOpen }">
-          <ChatAssistant v-if="assistantEnabled && chatStore.activeConvId && !historyOpen" ref="assistantEl"
-            :conv-id="chatStore.activeConvId" :draft="draft" :version="draftVersion" :quote="replyToId" :can-send="canSend"
+          <ChatAssistant
+            v-if="assistantEnabled && chatStore.activeConvId && !historyOpen"
+            ref="assistantEl"
+            :conv-id="chatStore.activeConvId"
+            :draft="draft"
+            :version="draftVersion"
+            :quote="replyToId"
+            :can-send="canSend"
             :pause-follow-up="temporaryStorage || !!pendingAttachments.length"
-            :hidden="toolsOpen || assistantBlocked || !!msgMenu" :at-tail="!!visibleTail && !showLatest"
-            :read-draft="readAssistantDraft" :write-draft="writeAssistantDraft"
-            :area="scrollArea" :content="msgsContent" @ask="emit('askAssistant', chatStore.activeConvId)" />
+            :hidden="toolsOpen || assistantBlocked || !!msgMenu"
+            :at-tail="!!visibleTail && !showLatest"
+            :read-draft="readAssistantDraft"
+            :write-draft="writeAssistantDraft"
+            :area="scrollArea"
+            :content="msgsContent"
+            @ask="emit('askAssistant', chatStore.activeConvId)"
+          />
         </template>
         <template #tools>
-          <button type="button" :title="mediaDisabledReason" :disabled="!canSendMedia" @click="sendImage">
+          <button
+            type="button"
+            :title="mediaDisabledReason"
+            :disabled="!canSendMedia"
+            @click="sendImage"
+          >
             <PantryIcon name="image" />{{ tr('发送图片') }}
           </button>
-          <button type="button" :title="mediaDisabledReason" :disabled="!canSendMedia" @click="sendFiles(false)">
+          <button
+            type="button"
+            :title="mediaDisabledReason"
+            :disabled="!canSendMedia"
+            @click="sendFiles(false)"
+          >
             <PantryIcon name="file" />{{ tr('发送文件') }}
           </button>
-          <button type="button" :title="mediaDisabledReason" :disabled="!canSendMedia" @click="sendFiles(true)">
+          <button
+            type="button"
+            :title="mediaDisabledReason"
+            :disabled="!canSendMedia"
+            @click="sendFiles(true)"
+          >
             <PantryIcon name="folder" />{{ tr('发送文件夹') }}
           </button>
           <ChatCaptureButton :conv-id="chatStore.activeConvId" :settings="settings" />
-          <button type="button" :disabled="!canSend || checking || attachmentsSending || formattedBusy"
-            @click="openFormatted">
+          <button
+            type="button"
+            :disabled="!canSend || checking || attachmentsSending || formattedBusy"
+            @click="openFormatted"
+          >
             <PantryIcon name="edit" />{{ tr('格式化消息') }}
           </button>
-          <button type="button" :title="canSendPk ? undefined : pkDisabledReason" :disabled="!canSendPk" @click="sendPk('rps')">
+          <button
+            type="button"
+            :title="canSendPk ? undefined : pkDisabledReason"
+            :disabled="!canSendPk"
+            @click="sendPk('rps')"
+          >
             <PantryIcon name="pk-rps" />{{ tr('猜拳') }}
           </button>
-          <button type="button" :title="canSendPk ? undefined : pkDisabledReason" :disabled="!canSendPk" @click="sendPk('dice')">
+          <button
+            type="button"
+            :title="canSendPk ? undefined : pkDisabledReason"
+            :disabled="!canSendPk"
+            @click="sendPk('dice')"
+          >
             <PantryIcon name="pk-dice" />{{ tr('骰子') }}
           </button>
           <ChatNudgeButton v-if="!isGroup" :online="peerOnline" :send="chatStore.sendNudge" />
-          <p v-if="isGroup && canSendMedia && onlineGroupRecipientCount < mentionMembers.length" class="tool-hint">
+          <p
+            v-if="isGroup && canSendMedia && onlineGroupRecipientCount < mentionMembers.length"
+            class="tool-hint"
+          >
             {{ tr('附件仅发送给在线成员。') }}
           </p>
         </template>
         <template #emoji>
-          <EmojiPicker :open="showEmoji" :disabled="!canSend" :sticker-enabled="canSendMedia" :composing="inputComposing"
-            @update:open="toggleEmoji" @select="insertEmoji" @sticker="sendStickerById" />
+          <EmojiPicker
+            :open="showEmoji"
+            :disabled="!canSend"
+            :sticker-enabled="canSendMedia"
+            :composing="inputComposing"
+            @update:open="toggleEmoji"
+            @select="insertEmoji"
+            @sticker="sendStickerById"
+          />
         </template>
-        <div
-          v-if="draftUsesEmojiMirror"
-          class="input-mirror"
-          aria-hidden="true"
-        >
+        <div v-if="draftUsesEmojiMirror" class="input-mirror" aria-hidden="true">
           <div
             class="input-mirror-content"
             :style="{ transform: `translateY(-${inputScrollTop}px)` }"
@@ -1810,7 +2273,9 @@ async function sendDropped(paths: string[]): Promise<void> {
           :placeholder="inputPlaceholder"
           :title="tr('可粘贴截图或文件')"
           :aria-label="tr('输入消息')"
-          :aria-describedby="canSend && !attachments.selecting.value ? 'composer-send-hint' : undefined"
+          :aria-describedby="
+            canSend && !attachments.selecting.value ? 'composer-send-hint' : undefined
+          "
           @update:model-value="onWin7EditorValue"
           @beforeinput="learning.before"
           @input="learning.input"
@@ -1836,7 +2301,9 @@ async function sendDropped(paths: string[]): Promise<void> {
           :placeholder="inputPlaceholder"
           :title="tr('可粘贴截图或文件')"
           :aria-label="tr('输入消息')"
-          :aria-describedby="canSend && !attachments.selecting.value ? 'composer-send-hint' : undefined"
+          :aria-describedby="
+            canSend && !attachments.selecting.value ? 'composer-send-hint' : undefined
+          "
           @keydown="onKeydown"
           @keyup="syncMentionQuery"
           @mouseup="syncMentionQuery"
@@ -1853,7 +2320,13 @@ async function sendDropped(paths: string[]): Promise<void> {
 
 <style scoped src="../styles/chat-surface.css"></style>
 <style scoped>
-.screen-status { padding: 8px 16px; color: var(--text-2); background: var(--bg-list); font-size: var(--font-sm); border-bottom: 1px solid var(--line); }
+.screen-status {
+  padding: 8px 16px;
+  color: var(--text-2);
+  background: var(--bg-list);
+  font-size: var(--font-sm);
+  border-bottom: 1px solid var(--line);
+}
 .mention-picker {
   position: absolute;
   left: 12px;
@@ -2055,7 +2528,6 @@ async function sendDropped(paths: string[]): Promise<void> {
   border-radius: var(--radius-panel);
   background: var(--material-strong);
   box-shadow: var(--shadow-float);
-
 }
 .peer-profile-popover::before {
   content: '';
@@ -2194,7 +2666,9 @@ async function sendDropped(paths: string[]): Promise<void> {
   color: var(--on-primary);
   font-size: 12px;
   cursor: pointer;
-  transition: transform 90ms ease-out, filter 150ms ease;
+  transition:
+    transform 90ms ease-out,
+    filter 150ms ease;
 }
 .profile-save:active:not(:disabled) {
   transform: scale(0.97);
@@ -2226,7 +2700,10 @@ async function sendDropped(paths: string[]): Promise<void> {
   overflow-y: auto;
   overscroll-behavior: contain;
   /* 语言切换、异步状态及滚动条会改变实测尺寸，留出与首次定位相同的窗口边距。 */
-  transform: translate(min(0px, 100vw - var(--menu-x) - 100% - 8px), min(0px, 100vh - var(--menu-y) - 100% - 8px));
+  transform: translate(
+    min(0px, 100vw - var(--menu-x) - 100% - 8px),
+    min(0px, 100vh - var(--menu-y) - 100% - 8px)
+  );
   box-sizing: border-box;
   background: var(--material-strong);
   border: 1px solid var(--line);
@@ -2285,12 +2762,7 @@ async function sendDropped(paths: string[]): Promise<void> {
 .input-mirror + .input,
 .input-mirror {
   /* 仅在镜像存在时给内置 emoji 留出空白槽。超长草稿退回系统字体时不能再使用空白字形。 */
-  font-family:
-    'PantryEmojiBlank',
-    'PingFang SC',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
+  font-family: 'PantryEmojiBlank', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
 }
 .input-mirror {
   /* Text and its selection are painted by the textarea. Only the emoji artwork overlays it. */
@@ -2303,7 +2775,9 @@ async function sendDropped(paths: string[]): Promise<void> {
   word-break: break-word;
   overflow-wrap: anywhere;
 }
-.input-mirror-content > span:not(.mirror-emoji) { visibility: hidden; }
+.input-mirror-content > span:not(.mirror-emoji) {
+  visibility: hidden;
+}
 .input-mirror-content {
   min-height: 100%;
   will-change: transform;
@@ -2346,5 +2820,4 @@ async function sendDropped(paths: string[]): Promise<void> {
     transform: none;
   }
 }
-
 </style>

@@ -10,7 +10,8 @@ import { tr } from '../utils/i18n'
 
 // 与独立助手的交互回归一样，直接执行组件的事件函数和 watcher。
 const script = readFileSync(new URL('../components/ChatAssistant.vue', import.meta.url), 'utf8')
-  .split('<script setup lang="ts">')[1].split('</script>')[0]
+  .split('<script setup lang="ts">')[1]
+  .split('</script>')[0]
 const code = ts.transpileModule(script.replace(/^import .*$/gm, ''), {
   compilerOptions: { target: ts.ScriptTarget.ES2022 }
 }).outputText
@@ -28,42 +29,97 @@ const points: AssistantPoint[] = [
   { source: gu, text: gu.text, progress: 'waiting' },
   { source: taken, text: taken.text, origin, progress: 'taken' }
 ]
-const answer: AssistantAnswer = { text: '', suggestions: [], points, search: 'none', sources: [lin, gu, taken] }
+const answer: AssistantAnswer = {
+  text: '',
+  suggestions: [],
+  points,
+  search: 'none',
+  sources: [lin, gu, taken]
+}
 
 async function harness() {
   const area = { getBoundingClientRect: () => ({ top: 10 }), focus: vi.fn() }
   const row = { id: 'msg-' + gu.msgId, getBoundingClientRect: () => ({ top: 25 }) }
   const props = reactive({
-    convId, draft: '', version: 0, quote: null as string | null, canSend: true, atTail: true,
-    area, content: {},
-    readDraft: () => ({ version: 0, start: 0, end: 0, mentions: [], text: '' }), writeDraft: vi.fn()
+    convId,
+    draft: '',
+    version: 0,
+    quote: null as string | null,
+    canSend: true,
+    atTail: true,
+    area,
+    content: {},
+    readDraft: () => ({ version: 0, start: 0, end: 0, mentions: [], text: '' }),
+    writeDraft: vi.fn()
   })
   const chat = reactive({
-    activeConvId: convId, selfId: 'me', activeMessages: [], getCachedMessage: vi.fn(),
+    activeConvId: convId,
+    selfId: 'me',
+    activeMessages: [],
+    getCachedMessage: vi.fn(),
     jumpToMessageById: vi.fn().mockResolvedValue(true)
   })
   const subscribe = (_handler: (event: object) => void) => vi.fn()
   const api = {
     getMessageById: vi.fn(),
-    onMsgNew: vi.fn(subscribe), onMsgUpdated: vi.fn(subscribe), onMsgStatus: vi.fn(subscribe),
-    runAssistant: vi.fn().mockResolvedValueOnce({ ok: true, value: answer })
-      .mockResolvedValue({ ok: true, value: { ...answer, points: [], suggestions: ['我先确认一下。'] } }),
+    onMsgNew: vi.fn(subscribe),
+    onMsgUpdated: vi.fn(subscribe),
+    onMsgStatus: vi.fn(subscribe),
+    runAssistant: vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, value: answer })
+      .mockResolvedValue({
+        ok: true,
+        value: { ...answer, points: [], suggestions: ['我先确认一下。'] }
+      }),
     cancelAssistant: vi.fn().mockResolvedValue(undefined)
   }
-  const assistant = { settings: { enabled: true, excluded: [], revision: 1 }, unread: {}, unreadRevision: {} }
+  const assistant = {
+    settings: { enabled: true, excluded: [], revision: 1 },
+    unread: {},
+    unreadRevision: {}
+  }
   const page = { addEventListener: vi.fn(), removeEventListener: vi.fn(), getSelection: vi.fn() }
   let id = 0
   const deps = {
-    window: { ...page, pantry: api }, document: page, computed, nextTick, ref, shallowRef, watch,
-    onBeforeUnmount: vi.fn(), defineProps: () => props, defineEmits: vi.fn(), defineExpose: vi.fn(),
-    useAssistantStore: () => assistant, useChatStore: () => chat, usePeersStore: vi.fn(),
-    useAssistantHints: () => ({ dismiss: vi.fn(), showRecap: ref(false), showReply: ref(false), showRewrite: ref(false) }),
-    useAssistantFollowUp: () => ({ item: shallowRef(), opened: ref(false), quiet: vi.fn(), dismiss: vi.fn() }),
+    window: { ...page, pantry: api },
+    document: page,
+    computed,
+    nextTick,
+    ref,
+    shallowRef,
+    watch,
+    onBeforeUnmount: vi.fn(),
+    defineProps: () => props,
+    defineEmits: vi.fn(),
+    defineExpose: vi.fn(),
+    useAssistantStore: () => assistant,
+    useChatStore: () => chat,
+    usePeersStore: vi.fn(),
+    useAssistantHints: () => ({
+      dismiss: vi.fn(),
+      showRecap: ref(false),
+      showReply: ref(false),
+      showRewrite: ref(false)
+    }),
+    useAssistantFollowUp: () => ({
+      item: shallowRef(),
+      opened: ref(false),
+      quiet: vi.fn(),
+      dismiss: vi.fn()
+    }),
     assistantRequestId: () => String(++id),
-    isWindowAttended: () => true, readingPosition: () => ({ row }), assistantError, tr, canInsertReply
+    isWindowAttended: () => true,
+    readingPosition: () => ({ row }),
+    assistantError,
+    tr,
+    canInsertReply
   }
-  const pane = new Function(...Object.keys(deps), code +
-    '\nreturn { run, task, result, canReplyTo, canRecordTodo, findingParts, replyFromRecap, back, root, apply, error, locate }')(...Object.values(deps))
+  const pane = new Function(
+    ...Object.keys(deps),
+    code +
+      '\nreturn { run, task, result, canReplyTo, canRecordTodo, findingParts, replyFromRecap, back, root, apply, error, locate }'
+  )(...Object.values(deps))
   await pane.run('recap')
   const notify = (event: keyof Pick<typeof api, 'onMsgNew' | 'onMsgStatus'>, msg: object) => {
     const [handler] = api[event].mock.calls.at(-1)!
@@ -86,7 +142,8 @@ describe('回顾中的进展与回复', () => {
     const { pane, api, props } = await harness()
     const focus = vi.fn()
     pane.root.value = {
-      scrollTop: 76, querySelector: vi.fn(),
+      scrollTop: 76,
+      querySelector: vi.fn(),
       querySelectorAll: () => [{ querySelector: vi.fn() }, { querySelector: () => ({ focus }) }]
     }
     pane.replyFromRecap(points[2])
@@ -94,14 +151,18 @@ describe('回顾中的进展与回复', () => {
     expect(api.runAssistant).toHaveBeenCalledOnce()
     pane.replyFromRecap(points[1])
     await nextTick()
-    expect(api.runAssistant).toHaveBeenLastCalledWith(expect.objectContaining({ revision: 1, task: 'reply', messageId: gu.msgId }))
+    expect(api.runAssistant).toHaveBeenLastCalledWith(
+      expect.objectContaining({ revision: 1, task: 'reply', messageId: gu.msgId })
+    )
     pane.root.value.scrollTop = 0
     pane.back()
     await nextTick()
     expect(pane.root.value.scrollTop).toBe(76)
     expect(focus).toHaveBeenCalledOnce()
     pane.replyFromRecap(points[0])
-    expect(api.runAssistant).toHaveBeenLastCalledWith(expect.objectContaining({ task: 'reply', messageId: lin.msgId }))
+    expect(api.runAssistant).toHaveBeenLastCalledWith(
+      expect.objectContaining({ task: 'reply', messageId: lin.msgId })
+    )
     expect(props.writeDraft).not.toHaveBeenCalled()
   })
 
@@ -119,7 +180,12 @@ describe('回顾中的进展与回复', () => {
     props.canSend = false
     pane.replyFromRecap(points[1])
     props.canSend = true
-    chat.getCachedMessage.mockReturnValue({ ...gu, kind: 'text', isMine: false, status: 'recalled' })
+    chat.getCachedMessage.mockReturnValue({
+      ...gu,
+      kind: 'text',
+      isMine: false,
+      status: 'recalled'
+    })
     pane.replyFromRecap(points[1])
     expect(api.runAssistant).toHaveBeenCalledOnce()
   })
@@ -140,7 +206,14 @@ describe('回顾中的进展与回复', () => {
   it('窄窗内中文句尾一起换行，原话、链接与表情不插入额外字符', async () => {
     const { pane } = await harness()
     expect(pane.findingParts(lin.text)).toEqual(['清单准备好', '了吗？'])
-    for (const text of ['👍我来发。', 'https://example.com/', '一起核实…', '今晚八点', '收到', '']) {
+    for (const text of [
+      '👍我来发。',
+      'https://example.com/',
+      '一起核实…',
+      '今晚八点',
+      '收到',
+      ''
+    ]) {
       expect(pane.findingParts(text).join('')).toBe(text)
     }
   })
@@ -151,10 +224,14 @@ describe('回顾中的进展与回复', () => {
     const point = { progress: 'promised', text: promise.text, source: promise, origin }
     const mine = { ...promise, kind: 'text', isMine: true, status: 'sent' }
     const theirs = { ...origin, kind: 'text', isMine: false, status: 'sent' }
-    chat.getCachedMessage.mockImplementation((_, id) => id === origin.msgId ? theirs : mine)
+    chat.getCachedMessage.mockImplementation((_, id) => (id === origin.msgId ? theirs : mine))
     expect(pane.canRecordTodo(point)).toBe(true)
-    expect(pane.canRecordTodo({ ...point, origin: { ...origin, convId: 'single:other' } })).toBe(false)
-    expect(pane.canRecordTodo({ ...point, source: { ...promise, text: '我明天打印。' } })).toBe(false)
+    expect(pane.canRecordTodo({ ...point, origin: { ...origin, convId: 'single:other' } })).toBe(
+      false
+    )
+    expect(pane.canRecordTodo({ ...point, source: { ...promise, text: '我明天打印。' } })).toBe(
+      false
+    )
     mine.isMine = false
     expect(pane.canRecordTodo(point)).toBe(false)
     mine.isMine = true
@@ -174,13 +251,17 @@ describe('回顾中的进展与回复', () => {
     expect(pane.result.value).toBe(answer)
   })
 
-  it.each([origin, taken])('跳到进展或最初消息 $msgId，保留原来读到的位置', async source => {
+  it.each([origin, taken])('跳到进展或最初消息 $msgId，保留原来读到的位置', async (source) => {
     const { pane, props, api, chat } = await harness()
     api.getMessageById.mockResolvedValue({ ...source, id: source.msgId, status: 'sent' })
     chat.getCachedMessage.mockReturnValue({ ...gu, id: gu.msgId })
     await pane.locate(source)
-    expect(chat.jumpToMessageById).toHaveBeenCalledWith(convId, source.msgId,
-      { id: gu.msgId, seq: gu.seq, offset: 15 }, expect.any(Function))
+    expect(chat.jumpToMessageById).toHaveBeenCalledWith(
+      convId,
+      source.msgId,
+      { id: gu.msgId, seq: gu.seq, offset: 15 },
+      expect.any(Function)
+    )
     expect(props.area.focus).toHaveBeenCalledOnce()
   })
 
@@ -199,9 +280,11 @@ describe('回顾中的进展与回复', () => {
   it('回顾切到拟回复后初始问题撤回，迟到候选不能写回或恢复已失效回顾', async () => {
     const { pane, props, api, notify } = await harness()
     let finish!: () => void
-    api.runAssistant.mockReturnValueOnce(new Promise(resolve => {
-      finish = () => resolve({ ok: true, value: { ...answer, suggestions: ['迟到的候选'] } })
-    }))
+    api.runAssistant.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: true, value: { ...answer, suggestions: ['迟到的候选'] } })
+      })
+    )
     pane.replyFromRecap(points[0])
     await nextTick()
     notify('onMsgStatus', { convId, id: origin.msgId, status: 'recalled' })

@@ -6,12 +6,27 @@ import { basename } from 'node:path'
 import { activeLanInterfaces, lanSubnets, onLan, type LanInterface, type LanSubnet } from './lan'
 import { listenAdapterBroadcast } from '../adapter-broadcast'
 import { inspectImageMetadata, isInlineImageMetadata } from '../../../shared/image-metadata'
-import { NWT_MAX_INLINE_IMAGE_BYTES, type NwtEnableIssue, type NwtMessage, type NwtNotice, type NwtPeer, type NwtResult, type NwtView } from '../../../shared/nwt'
+import {
+  NWT_MAX_INLINE_IMAGE_BYTES,
+  type NwtEnableIssue,
+  type NwtMessage,
+  type NwtNotice,
+  type NwtPeer,
+  type NwtResult,
+  type NwtView
+} from '../../../shared/nwt'
 import { senderFeedback, vendorNotice } from './feedback'
 import { downloadOfferedFile, inspectFileOffers } from './files'
 import { consumeNudgeLimit } from '../../services/nudge-limit'
 import { NwtPublisher, type NwtAttachment } from './publisher'
-import { IPMSG, IPMSG_PORT, readIpmsg, textEncodingError, writeIpmsg, type IpmsgPacket } from './ipmsg'
+import {
+  IPMSG,
+  IPMSG_PORT,
+  readIpmsg,
+  textEncodingError,
+  writeIpmsg,
+  type IpmsgPacket
+} from './ipmsg'
 import { nativePresenceId, NWT_DISCOVERY_PORT } from './native-discovery'
 
 const MAX_TARGETS = 32
@@ -24,16 +39,26 @@ const EXPIRY_MS = REFRESH_MS * 3
 const NATIVE_EXPIRY_MS = 11 * 60_000
 
 function closeSocket(socket: Socket | null): Promise<void> {
-  return new Promise(resolve => {
-    if (!socket) { resolve(); return }
-    try { socket.close(() => resolve()) } catch { resolve() }
+  return new Promise((resolve) => {
+    if (!socket) {
+      resolve()
+      return
+    }
+    try {
+      socket.close(() => resolve())
+    } catch {
+      resolve()
+    }
   })
 }
 
 /** Both IPMSG and classic discovery need a unicast socket, plus a receive-only
  * broadcast socket when pinned. Their port ownership must match on each OS. */
 async function bindDiscovery(
-  socket: Socket, port: number, address: string, adapter: LanInterface | undefined,
+  socket: Socket,
+  port: number,
+  address: string,
+  adapter: LanInterface | undefined,
   receive: (data: Buffer, from: RemoteInfo) => void,
   failed: (err: NodeJS.ErrnoException) => void
 ): Promise<Socket | null> {
@@ -105,28 +130,52 @@ export class NwtSession {
   private lifecycle = Promise.resolve()
   private readonly port: number
 
-  constructor(private readonly opts: Options) { this.port = opts.port ?? IPMSG_PORT }
+  constructor(private readonly opts: Options) {
+    this.port = opts.port ?? IPMSG_PORT
+  }
 
-  enableIssue(): NwtEnableIssue | undefined { return this.startupIssue }
+  enableIssue(): NwtEnableIssue | undefined {
+    return this.startupIssue
+  }
 
-  isRunning(): boolean { return this.listening }
+  isRunning(): boolean {
+    return this.listening
+  }
 
   snapshot(): NwtView {
     const now = Date.now()
     const peers: NwtPeer[] = []
     for (const { deviceId, ...peer } of this.peers.values()) {
       const native = this.nativePeers.get(peer.ip)
-      if (!peer.online && native && native.id === deviceId && now - native.seen <= NATIVE_EXPIRY_MS) {
+      if (
+        !peer.online &&
+        native &&
+        native.id === deviceId &&
+        now - native.seen <= NATIVE_EXPIRY_MS
+      ) {
         peers.push({ ...peer, online: true, nativeOnly: true, seen: native.seen })
       } else peers.push(peer)
     }
     for (const [ip, native] of this.nativePeers) {
       if (!this.peers.has(ip) && now - native.seen <= NATIVE_EXPIRY_MS)
-        peers.push({ ip, client: 'nwt', name: ip, group: '', online: true, nativeOnly: true, seen: native.seen })
+        peers.push({
+          ip,
+          client: 'nwt',
+          name: ip,
+          group: '',
+          online: true,
+          nativeOnly: true,
+          seen: native.seen
+        })
     }
-    return { targets: [...this.targets], running: this.listening, error: this.error,
+    return {
+      targets: [...this.targets],
+      running: this.listening,
+      error: this.error,
       ...(this.nativeError ? { nativeDiscoveryError: this.nativeError } : {}),
-      peers, messages: this.messages.map(m => ({ ...m, ...(m.file ? { file: { ...m.file } } : {}) })) }
+      peers,
+      messages: this.messages.map((m) => ({ ...m, ...(m.file ? { file: { ...m.file } } : {}) }))
+    }
   }
 
   isNativeOnly(ip: unknown): boolean {
@@ -136,14 +185,14 @@ export class NwtSession {
   }
 
   setEnabled(enable: boolean): Promise<void> {
-    this.lifecycle = this.lifecycle.then(() => enable ? this.start() : this.stop())
+    this.lifecycle = this.lifecycle.then(() => (enable ? this.start() : this.stop()))
     return this.lifecycle
   }
 
   private isOtherHost(ip: string): boolean {
     if (this.opts.bindAddress) return ip !== this.opts.bindAddress
     if (ip.startsWith('127.')) return false
-    return !this.interfaces().some(nic => nic.address === ip)
+    return !this.interfaces().some((nic) => nic.address === ip)
   }
 
   private interfaces(): LanInterface[] {
@@ -151,10 +200,14 @@ export class NwtSession {
   }
 
   private discovered(ip: string): boolean {
-    return this.peers.get(ip)?.client === 'nwt' && (onLan(ip, this.subnets) || this.routedPeers.has(ip))
+    return (
+      this.peers.get(ip)?.client === 'nwt' && (onLan(ip, this.subnets) || this.routedPeers.has(ip))
+    )
   }
 
-  private canContact(ip: string): boolean { return this.targets.has(ip) || this.discovered(ip) }
+  private canContact(ip: string): boolean {
+    return this.targets.has(ip) || this.discovered(ip)
+  }
 
   /** Used only for addresses in a user-requested discovery run. */
   probe(ip: string): void {
@@ -165,18 +218,20 @@ export class NwtSession {
   }
 
   replaceTargets(items: string[]): void {
-    const next = new Set(items.filter(ip => validNwtTarget(ip) && this.isOtherHost(ip)).slice(0, MAX_TARGETS))
+    const next = new Set(
+      items.filter((ip) => validNwtTarget(ip) && this.isOtherHost(ip)).slice(0, MAX_TARGETS)
+    )
     for (const ip of this.targets) {
       if (next.has(ip) || this.discovered(ip)) continue
       void this.transmit(ip, IPMSG.exit, '')
       this.peers.delete(ip)
       this.incomingNudges.delete(ip)
       this.utf8.delete(ip)
-      for (const m of this.messages.filter(m => m.ip === ip)) this.retire(m)
-      this.messages = this.messages.filter(m => m.ip !== ip)
+      for (const m of this.messages.filter((m) => m.ip === ip)) this.retire(m)
+      this.messages = this.messages.filter((m) => m.ip !== ip)
       for (const key of this.seen.keys()) if (key.startsWith(ip + '/')) this.seen.delete(key)
     }
-    const added = [...next].filter(ip => !this.targets.has(ip))
+    const added = [...next].filter((ip) => !this.targets.has(ip))
     this.targets = next
     for (const ip of added) this.announce(ip, IPMSG.entry)
     this.opts.changed()
@@ -185,7 +240,7 @@ export class NwtSession {
   changeTarget(ip: unknown, add: boolean): NwtResult {
     if (!validNwtTarget(ip) || (add && !this.isOtherHost(ip))) return 'invalid-target'
     if (add && this.targets.size >= MAX_TARGETS && !this.targets.has(ip)) return 'too-many'
-    this.replaceTargets(add ? [...this.targets, ip] : [...this.targets].filter(t => t !== ip))
+    this.replaceTargets(add ? [...this.targets, ip] : [...this.targets].filter((t) => t !== ip))
     return 'ok'
   }
 
@@ -193,8 +248,11 @@ export class NwtSession {
     if (!this.listening) return
     const interfaces = this.interfaces()
     const adapter = this.adapter
-    if (adapter && (this.opts.adapterAddress?.() !== adapter.address ||
-        !interfaces.some(n => n.address === adapter.address && n.netmask === adapter.netmask))) {
+    if (
+      adapter &&
+      (this.opts.adapterAddress?.() !== adapter.address ||
+        !interfaces.some((n) => n.address === adapter.address && n.netmask === adapter.netmask))
+    ) {
       if (this.socket) this.socketFailure(this.socket, new Error('adapter-unavailable'))
       return
     }
@@ -203,9 +261,11 @@ export class NwtSession {
     for (const [ip, until] of this.probes) if (until <= Date.now()) this.probes.delete(ip)
     for (const subnet of this.subnets) if (subnet.broadcast) destinations.add(subnet.broadcast)
     for (const ip of destinations) this.announce(ip, IPMSG.entry)
-    for (const peer of this.peers.values()) if (Date.now() - peer.seen > EXPIRY_MS) peer.online = false
+    for (const peer of this.peers.values())
+      if (Date.now() - peer.seen > EXPIRY_MS) peer.online = false
     for (const [ip, native] of this.nativePeers)
-      if (Date.now() - native.seen > NATIVE_EXPIRY_MS || !onLan(ip, this.subnets)) this.nativePeers.delete(ip)
+      if (Date.now() - native.seen > NATIVE_EXPIRY_MS || !onLan(ip, this.subnets))
+        this.nativePeers.delete(ip)
     if (this.nativeError && !this.nativeSocket) void this.listenNative()
     this.opts.changed()
   }
@@ -220,20 +280,36 @@ export class NwtSession {
     // Classic presence and IPMSG must listen on the same adapter. A wildcard
     // 9011 socket also sees unicast beacons destined for other interfaces.
     const port = this.opts.nativePort ?? NWT_DISCOVERY_PORT
-    const socket = createSocket({ type: 'udp4', reuseAddr: !!this.adapter && process.platform !== 'linux' })
+    const socket = createSocket({
+      type: 'udp4',
+      reuseAddr: !!this.adapter && process.platform !== 'linux'
+    })
     this.nativeSocket = socket
     const receive = (data: Buffer, from: RemoteInfo) => {
       const ip = from.address
-      if (this.nativeSocket !== socket || !this.listening || from.port !== port || !validNwtTarget(ip) || !onLan(ip, this.subnets)) return
+      if (
+        this.nativeSocket !== socket ||
+        !this.listening ||
+        from.port !== port ||
+        !validNwtTarget(ip) ||
+        !onLan(ip, this.subnets)
+      )
+        return
       const id = nativePresenceId(data)
       if (!id) return
       const previous = this.nativePeers.get(ip)
       if (!previous && this.nativePeers.size >= MAX_DISCOVERED) return
       const now = Date.now()
-      const probe = !this.peers.get(ip)?.online && (!previous || now - previous.lastProbe >= REFRESH_MS)
-      this.nativePeers.set(ip, { id, seen: now, lastProbe: probe ? now : previous?.lastProbe ?? 0 })
+      const probe =
+        !this.peers.get(ip)?.online && (!previous || now - previous.lastProbe >= REFRESH_MS)
+      this.nativePeers.set(ip, {
+        id,
+        seen: now,
+        lastProbe: probe ? now : (previous?.lastProbe ?? 0)
+      })
       if (probe) this.announce(ip, IPMSG.entry)
-      if (!previous || previous.id !== id || now - previous.seen > NATIVE_EXPIRY_MS) this.opts.changed()
+      if (!previous || previous.id !== id || now - previous.seen > NATIVE_EXPIRY_MS)
+        this.opts.changed()
     }
     const failed = async (err: NodeJS.ErrnoException) => {
       if (this.nativeSocket !== socket) return
@@ -246,13 +322,20 @@ export class NwtSession {
       const listener = await bindDiscovery(socket, port, bind, this.adapter, receive, failed)
       if (this.nativeSocket !== socket) return closeSocket(listener)
       this.nativeBroadcastSocket = listener
-      if (this.nativeError) { this.nativeError = undefined; this.opts.changed() }
+      if (this.nativeError) {
+        this.nativeError = undefined
+        this.opts.changed()
+      }
     } catch (err) {
       await failed(err as NodeJS.ErrnoException)
     }
   }
 
-  private socketFailure(socket: Socket, error: NodeJS.ErrnoException, startup?: { issue?: NwtEnableIssue }): void {
+  private socketFailure(
+    socket: Socket,
+    error: NodeJS.ErrnoException,
+    startup?: { issue?: NwtEnableIssue }
+  ): void {
     if (this.socket !== socket) return
     const issue = error.code === 'EADDRINUSE' ? 'udp-2425-busy' : 'compat-start-failed'
     this.error = issue === 'udp-2425-busy' ? 'port-busy' : 'network'
@@ -276,7 +359,7 @@ export class NwtSession {
     this.error = ''
     this.startupIssue = undefined
     const selected = this.opts.adapterAddress?.()
-    const nic = selected ? this.interfaces().find(n => n.address === selected) : undefined
+    const nic = selected ? this.interfaces().find((n) => n.address === selected) : undefined
     this.adapter = nic && { address: nic.address, netmask: nic.netmask }
     if (selected !== undefined && !this.adapter) {
       this.error = 'network'
@@ -285,12 +368,26 @@ export class NwtSession {
       return
     }
     const bind = this.adapter?.address ?? this.opts.bindAddress ?? '0.0.0.0'
-    const socket = createSocket({ type: 'udp4', reuseAddr: !!this.adapter && process.platform !== 'linux' })
+    const socket = createSocket({
+      type: 'udp4',
+      reuseAddr: !!this.adapter && process.platform !== 'linux'
+    })
     this.socket = socket
     const receive = (bytes: Buffer, from: RemoteInfo) => {
-      if (!this.listening || this.socket !== socket || from.port !== this.port || !validNwtTarget(from.address)) return
+      if (
+        !this.listening ||
+        this.socket !== socket ||
+        from.port !== this.port ||
+        !validNwtTarget(from.address)
+      )
+        return
       const ip = from.address
-      if (this.targets.has(ip) || onLan(ip, this.subnets) || this.routedPeers.has(ip) || (this.probes.get(ip) ?? 0) > Date.now()) {
+      if (
+        this.targets.has(ip) ||
+        onLan(ip, this.subnets) ||
+        this.routedPeers.has(ip) ||
+        (this.probes.get(ip) ?? 0) > Date.now()
+      ) {
         this.receive(ip, bytes)
       }
     }
@@ -298,22 +395,35 @@ export class NwtSession {
     let issue: NwtEnableIssue | undefined
     let publisher: NwtPublisher | undefined
     try {
-      this.broadcastSocket = await bindDiscovery(socket, this.port, bind, this.adapter, receive,
-        error => this.socketFailure(socket, error, startupFailure))
+      this.broadcastSocket = await bindDiscovery(
+        socket,
+        this.port,
+        bind,
+        this.adapter,
+        receive,
+        (error) => this.socketFailure(socket, error, startupFailure)
+      )
     } catch (error) {
-      issue = (error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'udp-2425-busy' : 'compat-start-failed'
+      issue =
+        (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
+          ? 'udp-2425-busy'
+          : 'compat-start-failed'
     }
     if (!issue) {
       await this.listenNative()
       if (startupFailure.issue) issue = startupFailure.issue
-      else if (this.nativeError) issue = this.nativeError === 'port-busy' ? 'udp-9011-busy' : 'compat-start-failed'
+      else if (this.nativeError)
+        issue = this.nativeError === 'port-busy' ? 'udp-9011-busy' : 'compat-start-failed'
     }
     if (!issue) {
       publisher = new NwtPublisher(this.port, bind)
       try {
         await publisher.listen()
       } catch (error) {
-        issue = (error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'tcp-2425-busy' : 'compat-start-failed'
+        issue =
+          (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
+            ? 'tcp-2425-busy'
+            : 'compat-start-failed'
         await publisher.stopListening()
         publisher = undefined
       }
@@ -324,12 +434,20 @@ export class NwtSession {
       this.startupIssue = issue
       this.socket = null
       if (publisher) await publisher.stopListening()
-      await Promise.all([this.closeNative(), closeSocket(socket), closeSocket(this.broadcastSocket)])
+      await Promise.all([
+        this.closeNative(),
+        closeSocket(socket),
+        closeSocket(this.broadcastSocket)
+      ])
       this.broadcastSocket = null
       this.opts.changed()
       return
     }
-    try { socket.setBroadcast(true) } catch { /* Unicast discovery is still available. */ }
+    try {
+      socket.setBroadcast(true)
+    } catch {
+      /* Unicast discovery is still available. */
+    }
     this.publisher = publisher
     this.listening = true
     this.refreshTimer = setInterval(() => this.refresh(), REFRESH_MS)
@@ -349,7 +467,11 @@ export class NwtSession {
     this.incomingNudges.clear()
     this.feedbackUntil.clear()
     for (const peer of this.peers.values()) peer.online = false
-    for (const m of this.messages) if (m.state === 'pending') { m.state = 'unconfirmed'; this.opts.history?.()?.update(m) }
+    for (const m of this.messages)
+      if (m.state === 'pending') {
+        m.state = 'unconfirmed'
+        this.opts.history?.()?.update(m)
+      }
     for (const timer of this.pending.values()) clearTimeout(timer)
     this.pending.clear()
     for (const transfer of this.downloads.values()) transfer.abort()
@@ -361,7 +483,9 @@ export class NwtSession {
   private async stop(): Promise<void> {
     const socket = this.socket
     const recipients = new Set([...this.targets, ...this.peers.keys()])
-    const exits = [...recipients].filter(ip => this.canContact(ip)).map(ip => this.transmit(ip, IPMSG.exit, ''))
+    const exits = [...recipients]
+      .filter((ip) => this.canContact(ip))
+      .map((ip) => this.transmit(ip, IPMSG.exit, ''))
     const closedNative = this.disconnected()
     this.socket = null
     this.error = ''
@@ -371,17 +495,31 @@ export class NwtSession {
     this.opts.changed()
   }
 
-  private number(): string { return String(++this.sequence) }
+  private number(): string {
+    return String(++this.sequence)
+  }
 
-  private transmit(ip: string, command: number, body: string, number = this.number(), group?: string): Promise<boolean> {
+  private transmit(
+    ip: string,
+    command: number,
+    body: string,
+    number = this.number(),
+    group?: string
+  ): Promise<boolean> {
     const socket = this.socket
     if (!socket || !this.listening) return Promise.resolve(false)
     const bytes = writeIpmsg(number, 'teahouse', this.opts.identity().host, command, body, group)
-    return new Promise(resolve => { socket.send(bytes, this.port, ip, err => resolve(!err)) })
+    return new Promise((resolve) => {
+      socket.send(bytes, this.port, ip, (err) => resolve(!err))
+    })
   }
 
   private announce(ip: string, command: number): void {
-    const nick = this.opts.identity().nick.replace(/[\x00-\x1f]/g, ' ').slice(0, 64) || 'Teahouse'
+    const nick =
+      this.opts
+        .identity()
+        .nick.replace(/[\x00-\x1f]/g, ' ')
+        .slice(0, 64) || 'Teahouse'
     void this.transmit(ip, command, nick, undefined, 'Teahouse')
   }
 
@@ -390,7 +528,14 @@ export class NwtSession {
       this.retire(this.messages[0])
       this.messages.shift()
     }
-    const contact = this.peers.get(m.ip) ?? { ip: m.ip, name: m.ip, group: '', online: false, client: 'ipmsg' as const, seen: 0 }
+    const contact = this.peers.get(m.ip) ?? {
+      ip: m.ip,
+      name: m.ip,
+      group: '',
+      online: false,
+      client: 'ipmsg' as const,
+      seen: 0
+    }
     this.opts.history?.()?.contact(contact)
     this.opts.history?.()?.add(m)
     this.messages.push(m)
@@ -403,16 +548,28 @@ export class NwtSession {
     this.offers.delete(id)
     this.downloads.get(id)?.abort()
     if (m.state === 'pending') m.state = 'unconfirmed'
-    if (m.file && ['offered', 'waiting', 'saving', 'declining', 'failed'].includes(m.file.state)) m.file.state = 'expired'
+    if (m.file && ['offered', 'waiting', 'saving', 'declining', 'failed'].includes(m.file.state))
+      m.file.state = 'expired'
     this.opts.history?.()?.update(m)
   }
 
-  async saveFile(id: unknown, choose: (name: string) => Promise<string | null>, keepBoth = false): Promise<NwtResult> {
+  async saveFile(
+    id: unknown,
+    choose: (name: string) => Promise<string | null>,
+    keepBoth = false
+  ): Promise<NwtResult> {
     if (!this.listening || typeof id !== 'string') return 'disabled'
     const offer = this.offers.get(id)
-    const message = this.messages.find(m => m.id === id)
+    const message = this.messages.find((m) => m.id === id)
     const file = message?.file
-    if (!offer || !message || !file || this.downloads.has(id) || !['offered', 'failed'].includes(file.state)) return 'disabled'
+    if (
+      !offer ||
+      !message ||
+      !file ||
+      this.downloads.has(id) ||
+      !['offered', 'failed'].includes(file.state)
+    )
+      return 'disabled'
     const controller = new AbortController()
     this.downloads.set(id, controller)
     let savedPath: string | undefined
@@ -421,10 +578,28 @@ export class NwtSession {
     this.opts.changed()
     try {
       const destination = await choose(file.name)
-      if (!destination || controller.signal.aborted) { if (file.state === 'saving') file.state = 'offered'; return 'ok' }
+      if (!destination || controller.signal.aborted) {
+        if (file.state === 'saving') file.state = 'offered'
+        return 'ok'
+      }
       const body = `${BigInt(offer.packet).toString(16)}:${offer.fileId.toString(16)}:0:`
-      const request = writeIpmsg(this.number(), 'teahouse', this.opts.identity().host, IPMSG.getFile, body)
-      savedPath = await downloadOfferedFile(message.ip, this.port, request, file.size, destination, controller.signal, keepBoth, this.adapter?.address)
+      const request = writeIpmsg(
+        this.number(),
+        'teahouse',
+        this.opts.identity().host,
+        IPMSG.getFile,
+        body
+      )
+      savedPath = await downloadOfferedFile(
+        message.ip,
+        this.port,
+        request,
+        file.size,
+        destination,
+        controller.signal,
+        keepBoth,
+        this.adapter?.address
+      )
       file.state = 'saved'
       file.name = basename(savedPath)
       return 'ok'
@@ -432,42 +607,64 @@ export class NwtSession {
       if (controller.signal.aborted && file.state !== 'saving') return 'ok'
       file.state = 'failed'
       return 'network'
-    } finally { this.downloads.delete(id); this.opts.history?.()?.update(message, savedPath); this.opts.changed() }
+    } finally {
+      this.downloads.delete(id)
+      this.opts.history?.()?.update(message, savedPath)
+      this.opts.changed()
+    }
   }
 
   private rejectOffer(ip: string, packet: string, ids: number[]): Promise<boolean> {
     if (this.peers.get(ip)?.client !== 'nwt') return this.transmit(ip, IPMSG.releaseFiles, packet)
     // The classic receiver's native Reject button sends command 230 for each file.
-    return Promise.all(ids.map(id => this.transmit(ip, IPMSG.vendorDecline, packet + id + ':'))).then(sent => sent.every(Boolean))
+    return Promise.all(
+      ids.map((id) => this.transmit(ip, IPMSG.vendorDecline, packet + id + ':'))
+    ).then((sent) => sent.every(Boolean))
   }
 
   async declineFile(id: unknown): Promise<NwtResult> {
     if (!this.listening || typeof id !== 'string') return 'disabled'
     const offer = this.offers.get(id)
-    const message = this.messages.find(m => m.id === id)
-    if (!offer || !message || !message.file || !['offered', 'failed'].includes(message.file.state)) return 'disabled'
-    const batch = this.messages.filter(m => m.ip === message.ip && this.offers.get(m.id)?.packet === offer.packet)
-    if (batch.some(m => this.downloads.has(m.id))) return 'disabled'
-    const pending = batch.filter(m => m.file && ['offered', 'failed'].includes(m.file.state))
-    const previous = pending.map(m => m.file!.state)
-    for (const m of pending) { m.file!.state = 'declining'; this.opts.history?.()?.update(m) }
+    const message = this.messages.find((m) => m.id === id)
+    if (!offer || !message || !message.file || !['offered', 'failed'].includes(message.file.state))
+      return 'disabled'
+    const batch = this.messages.filter(
+      (m) => m.ip === message.ip && this.offers.get(m.id)?.packet === offer.packet
+    )
+    if (batch.some((m) => this.downloads.has(m.id))) return 'disabled'
+    const pending = batch.filter((m) => m.file && ['offered', 'failed'].includes(m.file.state))
+    const previous = pending.map((m) => m.file!.state)
+    for (const m of pending) {
+      m.file!.state = 'declining'
+      this.opts.history?.()?.update(m)
+    }
     this.opts.changed()
-    const ok = await this.rejectOffer(message.ip, offer.packet, pending.map(m => this.offers.get(m.id)!.fileId))
-    pending.forEach((m, i) => { m.file!.state = ok ? 'declined' : previous[i]; this.opts.history?.()?.update(m) })
+    const ok = await this.rejectOffer(
+      message.ip,
+      offer.packet,
+      pending.map((m) => this.offers.get(m.id)!.fileId)
+    )
+    pending.forEach((m, i) => {
+      m.file!.state = ok ? 'declined' : previous[i]
+      this.opts.history?.()?.update(m)
+    })
     this.opts.changed()
     return ok ? 'ok' : 'network'
   }
 
   async cancelFile(id: unknown): Promise<NwtResult> {
     if (!this.listening || typeof id !== 'string') return 'disabled'
-    const message = this.messages.find(m => m.id === id && m.file?.state === 'waiting')
+    const message = this.messages.find((m) => m.id === id && m.file?.state === 'waiting')
     if (!message || this.peers.get(message.ip)?.client !== 'nwt') return 'disabled'
     const packet = id.split('/')[2]
     if (!this.publisher?.revoke(message.ip, packet, 'cancelled')) return 'disabled'
-    return await this.transmit(message.ip, IPMSG.vendorCancel, packet + '0:') ? 'ok' : 'network'
+    return (await this.transmit(message.ip, IPMSG.vendorCancel, packet + '0:')) ? 'ok' : 'network'
   }
 
-  private clearPending(id: string): void { clearTimeout(this.pending.get(id)); this.pending.delete(id) }
+  private clearPending(id: string): void {
+    clearTimeout(this.pending.get(id))
+    this.pending.delete(id)
+  }
 
   async send(ip: unknown, text: unknown): Promise<NwtResult> {
     if (!this.listening) return 'disabled'
@@ -481,18 +678,32 @@ export class NwtSession {
   }
 
   canSendImage(target: unknown): boolean {
-    return this.listening && validNwtTarget(target) && this.canContact(target) &&
-      this.peers.get(target)?.online === true && !this.isNativeOnly(target)
+    return (
+      this.listening &&
+      validNwtTarget(target) &&
+      this.canContact(target) &&
+      this.peers.get(target)?.online === true &&
+      !this.isNativeOnly(target)
+    )
   }
 
   async offerImageBytes(target: unknown, value: unknown): Promise<NwtResult> {
     if (!this.canSendImage(target)) return 'file-unavailable'
-    if (!(value instanceof ArrayBuffer) || !value.byteLength || value.byteLength > NWT_MAX_INLINE_IMAGE_BYTES) return 'image-unavailable'
+    if (
+      !(value instanceof ArrayBuffer) ||
+      !value.byteLength ||
+      value.byteLength > NWT_MAX_INLINE_IMAGE_BYTES
+    )
+      return 'image-unavailable'
     const bytes = new Uint8Array(value)
     const meta = inspectImageMetadata(bytes)
-    if (!isInlineImageMetadata(meta) || meta.format !== 'png' || meta.animated) return 'image-unavailable'
+    if (!isInlineImageMetadata(meta) || meta.format !== 'png' || meta.animated)
+      return 'image-unavailable'
     // IP Messenger serves screenshots as one-time file attachments. Keep a private copy until pickup.
-    return this.offerAttachment(target, { name: `screenshot-${Date.now()}.png`, bytes: Buffer.from(bytes) })
+    return this.offerAttachment(target, {
+      name: `screenshot-${Date.now()}.png`,
+      bytes: Buffer.from(bytes)
+    })
   }
 
   offerFile(ip: unknown, path: string): Promise<NwtResult> {
@@ -508,14 +719,39 @@ export class NwtSession {
     const number = this.number()
     const id = `out/${ip}/${number}`
     try {
-      const { name, size, extension } = await publisher.offer(ip, number, attachment, this.utf8.has(ip), state => {
-        const message = this.messages.find(m => m.id === id)
-        if (message?.file) { message.file.state = state; this.opts.history?.()?.update(message); this.opts.changed() }
-      })
-      if (!this.listening || this.publisher !== publisher || !this.canContact(ip)) { publisher.remove(number, 'expired'); return 'disabled' }
-      if (this.isNativeOnly(ip)) { publisher.remove(number, 'expired'); return 'native-only' }
-      if (typeof attachment !== 'string' && !this.canSendImage(ip)) { publisher.remove(number, 'expired'); return 'file-unavailable' }
-      const result = await this.sendMessage(ip, '', number, { name, size, state: 'waiting' }, extension)
+      const { name, size, extension } = await publisher.offer(
+        ip,
+        number,
+        attachment,
+        this.utf8.has(ip),
+        (state) => {
+          const message = this.messages.find((m) => m.id === id)
+          if (message?.file) {
+            message.file.state = state
+            this.opts.history?.()?.update(message)
+            this.opts.changed()
+          }
+        }
+      )
+      if (!this.listening || this.publisher !== publisher || !this.canContact(ip)) {
+        publisher.remove(number, 'expired')
+        return 'disabled'
+      }
+      if (this.isNativeOnly(ip)) {
+        publisher.remove(number, 'expired')
+        return 'native-only'
+      }
+      if (typeof attachment !== 'string' && !this.canSendImage(ip)) {
+        publisher.remove(number, 'expired')
+        return 'file-unavailable'
+      }
+      const result = await this.sendMessage(
+        ip,
+        '',
+        number,
+        { name, size, state: 'waiting' },
+        extension
+      )
       if (result !== 'ok') publisher.remove(number, 'failed')
       return result
     } catch (e) {
@@ -527,19 +763,43 @@ export class NwtSession {
     }
   }
 
-  private async sendMessage(ip: string, text: string, number: string, file?: NwtMessage['file'], extension?: string): Promise<NwtResult> {
+  private async sendMessage(
+    ip: string,
+    text: string,
+    number: string,
+    file?: NwtMessage['file'],
+    extension?: string
+  ): Promise<NwtResult> {
     const id = `out/${ip}/${number}`
-    const m: NwtMessage = { id, ip, text, at: Date.now(), state: 'pending', ...(file ? { file } : {}) }
+    const m: NwtMessage = {
+      id,
+      ip,
+      text,
+      at: Date.now(),
+      state: 'pending',
+      ...(file ? { file } : {})
+    }
     this.append(m)
-    this.pending.set(id, setTimeout(() => {
-      this.pending.delete(id)
-      if (m.state === 'pending') { m.state = 'unconfirmed'; this.opts.history?.()?.update(m); this.opts.changed() }
-    }, this.opts.receiptTimeout ?? 5000))
+    this.pending.set(
+      id,
+      setTimeout(() => {
+        this.pending.delete(id)
+        if (m.state === 'pending') {
+          m.state = 'unconfirmed'
+          this.opts.history?.()?.update(m)
+          this.opts.changed()
+        }
+      }, this.opts.receiptTimeout ?? 5000)
+    )
     this.opts.changed()
-    const command = IPMSG.message | IPMSG.check | (this.utf8.has(ip) ? IPMSG.utf8 : 0) | (file ? IPMSG.file : 0)
+    const command =
+      IPMSG.message | IPMSG.check | (this.utf8.has(ip) ? IPMSG.utf8 : 0) | (file ? IPMSG.file : 0)
     if (await this.transmit(ip, command, text, number, extension)) return 'ok'
     this.clearPending(id)
-    if (m.state === 'pending') { m.state = 'failed'; this.opts.history?.()?.update(m) }
+    if (m.state === 'pending') {
+      m.state = 'failed'
+      this.opts.history?.()?.update(m)
+    }
     this.opts.changed()
     return 'network'
   }
@@ -553,11 +813,19 @@ export class NwtSession {
     const existing = this.peers.get(ip)
     const knownNative = isNwt && this.isNativeOnly(ip)
     if (!this.targets.has(ip) && !existing) {
-      if (knownNative && mode === IPMSG.exit) { this.nativePeers.delete(ip); this.opts.changed(); return }
+      if (knownNative && mode === IPMSG.exit) {
+        this.nativePeers.delete(ip)
+        this.opts.changed()
+        return
+      }
       if (!isNwt || !(presence || (knownNative && mode === IPMSG.message))) return
       if (this.peers.size >= MAX_DISCOVERED + this.targets.size) {
-        const stale = [...this.peers.values()].find(peer => !peer.online && !this.targets.has(peer.ip) &&
-          !this.messages.some(m => m.ip === peer.ip))
+        const stale = [...this.peers.values()].find(
+          (peer) =>
+            !peer.online &&
+            !this.targets.has(peer.ip) &&
+            !this.messages.some((m) => m.ip === peer.ip)
+        )
         if (!stale) return
         this.peers.delete(stale.ip)
         this.utf8.delete(stale.ip)
@@ -568,10 +836,18 @@ export class NwtSession {
     if (!this.targets.has(ip) && !isNwt) return
     const client = isNwt ? 'nwt' : 'ipmsg'
     if (presence) {
-      if (isNwt && (this.probes.get(ip) ?? 0) > Date.now() && !onLan(ip, this.subnets)) this.routedPeers.add(ip)
+      if (isNwt && (this.probes.get(ip) ?? 0) > Date.now() && !onLan(ip, this.subnets))
+        this.routedPeers.add(ip)
       this.probes.delete(ip)
-      this.peers.set(ip, { ip, client, name: packet.body.slice(0, 128) || packet.user || ip, group: packet.group.slice(0, 128),
-        deviceId: packet.deviceId, online: true, seen: Date.now() })
+      this.peers.set(ip, {
+        ip,
+        client,
+        name: packet.body.slice(0, 128) || packet.user || ip,
+        group: packet.group.slice(0, 128),
+        deviceId: packet.deviceId,
+        online: true,
+        seen: Date.now()
+      })
       this.opts.history?.()?.contact(this.peers.get(ip)!)
       if (packet.command & (IPMSG.supportsUtf8 | IPMSG.utf8)) this.utf8.add(ip)
       else this.utf8.delete(ip)
@@ -583,13 +859,13 @@ export class NwtSession {
       this.utf8.delete(ip)
     } else if (mode === IPMSG.receipt) {
       const id = `out/${ip}/${packet.body}`
-      const m = this.messages.find(item => item.id === id)
+      const m = this.messages.find((item) => item.id === id)
       if (!m || (m.state !== 'pending' && m.state !== 'unconfirmed')) return
       this.clearPending(id)
       m.state = 'acknowledged'
       this.opts.history?.()?.update(m)
     } else if (mode === IPMSG.vendorCancel && isNwt) {
-      const matching = this.messages.filter(m => {
+      const matching = this.messages.filter((m) => {
         const offer = this.offers.get(m.id)
         return m.ip === ip && offer && packet.body === offer.packet + offer.fileId + ':'
       })
@@ -604,7 +880,8 @@ export class NwtSession {
       if (mode === IPMSG.vendorDecline && isNwt) {
         // We offer one file with ID zero. Both frames of a classic rejection identify the same offer.
         if (packet.version === '5@shiyeline') {
-          if (/^[\da-f]{1,16}$/i.test(packet.body) && packet.group === '0') number = BigInt('0x' + packet.body).toString()
+          if (/^[\da-f]{1,16}$/i.test(packet.body) && packet.group === '0')
+            number = BigInt('0x' + packet.body).toString()
         } else number = /^(\d{1,20})0:$/.exec(packet.body)?.[1]
       }
       if (number) this.publisher?.revoke(ip, number, 'declined')
@@ -622,15 +899,23 @@ export class NwtSession {
     const auto = !!(command & IPMSG.autoReply)
     const protectedMessage = !!(command & (IPMSG.encrypted | IPMSG.secret | IPMSG.password))
     if (protectedMessage && (!vendor || auto)) return
-    const offer = !protectedMessage && command & IPMSG.file ? inspectFileOffers(packet.group) : undefined
+    const offer =
+      !protectedMessage && command & IPMSG.file ? inspectFileOffers(packet.group) : undefined
     if (offer ? !offer.ids.length : !packet.body) return
-    const notice = protectedMessage ? 'protected' : offer && !offer.complete ? 'attachment'
-      : !offer && vendor && !auto ? vendorNotice(packet.body) : undefined
+    const notice = protectedMessage
+      ? 'protected'
+      : offer && !offer.complete
+        ? 'attachment'
+        : !offer && vendor && !auto
+          ? vendorNotice(packet.body)
+          : undefined
 
     // A receipt only acknowledges the envelope. Repeat machine responses on retransmission.
     if (!auto && command & IPMSG.check) void this.transmit(ip, IPMSG.receipt, packet.number)
-    if (!auto && notice === 'attachment' && offer) void this.rejectOffer(ip, packet.number, offer.ids)
-    if (notice === 'protected' && command & (IPMSG.secret | IPMSG.password)) void this.transmit(ip, IPMSG.discard, packet.number)
+    if (!auto && notice === 'attachment' && offer)
+      void this.rejectOffer(ip, packet.number, offer.ids)
+    if (notice === 'protected' && command & (IPMSG.secret | IPMSG.password))
+      void this.transmit(ip, IPMSG.discard, packet.number)
 
     const key = `${ip}/${packet.user}/${packet.host}/${packet.number}`
     const now = Date.now()
@@ -638,7 +923,9 @@ export class NwtSession {
     const previous = this.seen.get(key)
     if (previous) {
       if (offer?.complete && !auto) {
-        const declined = offer.ids.filter(id => this.messages.some(m => m.id === previous.files.get(id) && m.file?.state === 'declined'))
+        const declined = offer.ids.filter((id) =>
+          this.messages.some((m) => m.id === previous.files.get(id) && m.file?.state === 'declined')
+        )
         if (declined.length) void this.rejectOffer(ip, packet.number, declined)
       }
       return
@@ -647,17 +934,44 @@ export class NwtSession {
     const files = new Map<number, string>()
     this.seen.set(key, { until: now + 120000, files })
     const old = this.peers.get(ip)
-    this.peers.set(ip, { ip, deviceId: old?.deviceId ?? (vendor ? this.nativePeers.get(ip)?.id : undefined),
-      client: vendor ? 'nwt' : old?.client ?? (packet.version === '1@shiyeline' ? 'nwt' : 'ipmsg'),
-      name: old?.name || packet.user || ip, group: old?.group || '', online: true, seen: now })
-    if (packet.body || notice) this.append({ id: `in/${key}`, ip, text: protectedMessage ? '' : packet.body, at: now,
-      state: 'received', ...(notice ? { notice } : {}) })
-    if (notice === 'nudge' && consumeNudgeLimit(this.incomingNudges, ip, now).ok && !this.opts.history?.()?.isMuted(ip)) this.opts.onNudge?.()
+    this.peers.set(ip, {
+      ip,
+      deviceId: old?.deviceId ?? (vendor ? this.nativePeers.get(ip)?.id : undefined),
+      client: vendor
+        ? 'nwt'
+        : (old?.client ?? (packet.version === '1@shiyeline' ? 'nwt' : 'ipmsg')),
+      name: old?.name || packet.user || ip,
+      group: old?.group || '',
+      online: true,
+      seen: now
+    })
+    if (packet.body || notice)
+      this.append({
+        id: `in/${key}`,
+        ip,
+        text: protectedMessage ? '' : packet.body,
+        at: now,
+        state: 'received',
+        ...(notice ? { notice } : {})
+      })
+    if (
+      notice === 'nudge' &&
+      consumeNudgeLimit(this.incomingNudges, ip, now).ok &&
+      !this.opts.history?.()?.isMuted(ip)
+    )
+      this.opts.onNudge?.()
     if (notice && !auto) this.feedback(ip, notice, now)
     for (const file of offer?.complete ? offer.files : []) {
       const id = `file/${key}/${file.id}/${randomUUID()}`
       files.set(file.id, id)
-      this.append({ id, ip, text: '', at: now, state: 'received', file: { name: file.name, size: file.size, state: 'offered' } })
+      this.append({
+        id,
+        ip,
+        text: '',
+        at: now,
+        state: 'received',
+        file: { name: file.name, size: file.size, state: 'offered' }
+      })
       this.offers.set(id, { packet: packet.number, fileId: file.id })
     }
     this.opts.changed()
@@ -665,7 +979,8 @@ export class NwtSession {
 
   private feedback(ip: string, kind: NwtNotice, now: number): void {
     const key = ip + '/' + kind
-    for (const [other, until] of this.feedbackUntil) if (until <= now) this.feedbackUntil.delete(other)
+    for (const [other, until] of this.feedbackUntil)
+      if (until <= now) this.feedbackUntil.delete(other)
     if (this.feedbackUntil.has(key)) return
     this.feedbackUntil.set(key, now + 10000)
     void this.transmit(ip, IPMSG.message | IPMSG.autoReply, senderFeedback[kind])

@@ -13,31 +13,51 @@ const code = ts.transpileModule(script.content, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText
 
-const original = { convId: 'group:a', seq: 1, msgId: 'q', ts: 100, text: '清单用 V2 版', sender: '陈晨' }
+const original = {
+  convId: 'group:a',
+  seq: 1,
+  msgId: 'q',
+  ts: 100,
+  text: '清单用 V2 版',
+  sender: '陈晨'
+}
 const other = { ...original, convId: 'single:b', msgId: 'b', text: '周三联调', sender: '小林' }
 function harness() {
   const memories = vue.reactive({
-    items: [original, other].map(source => ({ source, createdAt: 10 })),
-    busy: false, error: '', act: vi.fn().mockResolvedValue(true)
+    items: [original, other].map((source) => ({ source, createdAt: 10 })),
+    busy: false,
+    error: '',
+    act: vi.fn().mockResolvedValue(true)
   })
   const onActivated = vi.fn()
   const onDeactivated = vi.fn()
   const modules: Record<string, object> = {
     vue: {
-      ...vue, onMounted: vi.fn(), onUnmounted: vi.fn(), onActivated, onDeactivated,
+      ...vue,
+      onMounted: vi.fn(),
+      onUnmounted: vi.fn(),
+      onActivated,
+      onDeactivated,
       withDirectives: (node: vue.VNode) => node
     },
-    './PantryIcon.vue': { default: () => null }, '../utils/i18n': { tr },
+    './PantryIcon.vue': { default: () => null },
+    '../utils/i18n': { tr },
     '../stores/assistant-memories': { useAssistantMemoriesStore: () => memories }
   }
   const body = {}
   const doc = { body, activeElement: body }
-  const component = new Function('require', 'exports', 'document', code + '\nreturn exports.default')(
-    (id: string) => modules[id], {}, doc)
+  const component = new Function(
+    'require',
+    'exports',
+    'document',
+    code + '\nreturn exports.default'
+  )((id: string) => modules[id], {}, doc)
   const emit = vi.fn()
-  const conversationName = (id: string) => id === original.convId ? '项目组' : '小林'
+  const conversationName = (id: string) => (id === original.convId ? '项目组' : '小林')
   const props = {
-    conversationName, sourceTitle: (s: AssistantSource) => conversationName(s.convId) + ' · 09:35', locateFailed: false
+    conversationName,
+    sourceTitle: (s: AssistantSource) => conversationName(s.convId) + ' · 09:35',
+    locateFailed: false
   }
   const render = component.setup(props, { emit })
   const tree = (): vue.VNode => render(props, [])
@@ -45,18 +65,30 @@ function harness() {
   const focusRow = vi.fn()
   const container = tree().props!.ref as vue.Ref
   container.value = {
-    isConnected: true, querySelector: () => ({ focus }),
+    isConnected: true,
+    querySelector: () => ({ focus }),
     querySelectorAll: () => memories.items.map(() => ({ focus: focusRow }))
   }
   function nodes(node: vue.VNode): vue.VNode[] {
-    const children = Array.isArray(node.children) ? node.children.filter(vue.isVNode).flatMap(nodes) : []
+    const children = Array.isArray(node.children)
+      ? node.children.filter(vue.isVNode).flatMap(nodes)
+      : []
     return [node, ...children]
   }
   function find(attr: string, value: string) {
-    return nodes(tree()).find(node => node.props?.[attr] === value)!.props!
+    return nodes(tree()).find((node) => node.props?.[attr] === value)!.props!
   }
-  return { memories, emit, props, html: () => renderToString(tree()), find, focus, focusRow,
-    enter: onActivated.mock.calls[0][0], leave: onDeactivated.mock.calls[0][0] }
+  return {
+    memories,
+    emit,
+    props,
+    html: () => renderToString(tree()),
+    find,
+    focus,
+    focusRow,
+    enter: onActivated.mock.calls[0][0],
+    leave: onDeactivated.mock.calls[0][0]
+  }
 }
 
 describe('个人记忆', () => {

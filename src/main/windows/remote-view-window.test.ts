@@ -5,22 +5,47 @@ import { RemoteViewWindows } from './remote-view-window'
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
 const arch = Object.getOwnPropertyDescriptor(process, 'arch')!
 const sessionType = process.env.XDG_SESSION_TYPE
-const mocks = vi.hoisted(() => ({ lock: null as null | ((value: boolean | null) => void), idle: 'active', deferred: false }))
+const mocks = vi.hoisted(() => ({
+  lock: null as null | ((value: boolean | null) => void),
+  idle: 'active',
+  deferred: false
+}))
 vi.mock('electron', async () => {
   const { EventEmitter } = await import('node:events')
-  return { ipcMain: { handle: vi.fn() }, powerMonitor: Object.assign(new EventEmitter(), { getSystemIdleState: () => mocks.idle }),
-    screen: Object.assign(new EventEmitter(), { getAllDisplays: vi.fn(), getDisplayMatching: vi.fn() }) }
+  return {
+    ipcMain: { handle: vi.fn() },
+    powerMonitor: Object.assign(new EventEmitter(), { getSystemIdleState: () => mocks.idle }),
+    screen: Object.assign(new EventEmitter(), {
+      getAllDisplays: vi.fn(),
+      getDisplayMatching: vi.fn()
+    })
+  }
 })
-vi.mock('../util/linux-screen-lock', () => ({ LinuxScreenLock: class {
-  locked: boolean | null = null
-  constructor(changed: (value: boolean | null) => void) { mocks.lock = changed }
-  async start(): Promise<void> { if (!mocks.deferred) mocks.lock?.(false) }
-  async refresh(): Promise<boolean | null> { return this.locked }
-  setActive(): void {}
-  close(): void {}
-} }))
+vi.mock('../util/linux-screen-lock', () => ({
+  LinuxScreenLock: class {
+    locked: boolean | null = null
+    constructor(changed: (value: boolean | null) => void) {
+      mocks.lock = changed
+    }
+    async start(): Promise<void> {
+      if (!mocks.deferred) mocks.lock?.(false)
+    }
+    async refresh(): Promise<boolean | null> {
+      return this.locked
+    }
+    setActive(): void {}
+    close(): void {}
+  }
+}))
 let windows: RemoteViewWindows
-beforeEach(() => { mocks.idle = 'active'; mocks.deferred = false; windows = new RemoteViewWindows(() => null, () => undefined) })
+beforeEach(() => {
+  mocks.idle = 'active'
+  mocks.deferred = false
+  windows = new RemoteViewWindows(
+    () => null,
+    () => undefined
+  )
+})
 afterEach(() => {
   windows.close()
   powerMonitor.removeAllListeners()
@@ -37,8 +62,12 @@ function environment(os: string, cpu: string, desktop = ''): void {
   process.env.XDG_SESSION_TYPE = desktop
 }
 it.each([
-  ['win32', 'ia32', '', true], ['win32', 'x64', '', true], ['darwin', 'arm64', '', true],
-  ['linux', 'x64', 'x11', true], ['linux', 'arm64', 'x11', true], ['linux', 'arm64', 'wayland', false]
+  ['win32', 'ia32', '', true],
+  ['win32', 'x64', '', true],
+  ['darwin', 'arm64', '', true],
+  ['linux', 'x64', 'x11', true],
+  ['linux', 'arm64', 'x11', true],
+  ['linux', 'arm64', 'wayland', false]
 ])('平台前置条件 %s / %s / %s 按角色声明能力', (os, cpu, desktop, share) => {
   environment(os as string, cpu as string, desktop as string)
   windows.start()
@@ -76,13 +105,15 @@ it('原生未知状态禁用，锁屏/休眠期间拒绝新协助', () => {
   expect(windows.availability().share).toBe(false)
 })
 
-
 it('共享条按所选显示器工作区贴边，支持负坐标和小工作区', () => {
   const left = { id: 2, workArea: { x: -1280, y: 30, width: 1280, height: 690 } }
   const right = { id: 1, workArea: { x: 0, y: 0, width: 1920, height: 1040 } }
   vi.mocked(screen.getAllDisplays).mockReturnValue([right, left] as Electron.Display[])
   vi.mocked(screen.getDisplayMatching).mockReturnValue(right as Electron.Display)
-  const host = windows as unknown as { source: { display_id: string } | null; dockSharing: (win: unknown) => void }
+  const host = windows as unknown as {
+    source: { display_id: string } | null
+    dockSharing: (win: unknown) => void
+  }
   const win = { getBounds: () => ({ x: 0, y: 0, width: 560, height: 480 }), setBounds: vi.fn() }
   host.source = { display_id: '2' }
   host.dockSharing(win)

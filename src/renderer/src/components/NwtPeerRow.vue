@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isNwtGroup, nwtAvatarUrl, nwtKey, nwtNoticeText, type NwtNotice, type NwtContact } from '../../../shared/nwt'
+import {
+  isNwtGroup,
+  nwtAvatarUrl,
+  nwtKey,
+  nwtNoticeText,
+  type NwtNotice,
+  type NwtContact
+} from '../../../shared/nwt'
 import { tr } from '../utils/i18n'
 import AvatarMark from './AvatarMark.vue'
 import ConversationRow from './ConversationRow.vue'
@@ -59,13 +66,27 @@ const detail = computed(() => {
         :avatar="-1"
         :compat-ready="peer.chatConnected"
         :compat-photo="nwtAvatarUrl(peer)"
-        :presence="peer.profilePending || peer.presencePending ? undefined : peer.online ? 'online' : 'offline'"
+        :presence="
+          peer.profilePending || peer.presencePending
+            ? undefined
+            : peer.online
+              ? 'online'
+              : 'offline'
+        "
       />
     </template>
     <template #source>
       <NwtMark v-if="isNwtGroup(peer) || peer.client === 'nwt'" :group="isNwtGroup(peer)" />
-      <small v-else-if="peer.client === 'unknown'" class="source" :title="tr('手动地址')">{{ tr('手动地址') }}</small>
-      <small v-else class="source" :class="{ compact: compactSource }" title="IP Messenger" aria-label="IP Messenger">
+      <small v-else-if="peer.client === 'unknown'" class="source" :title="tr('手动地址')">{{
+        tr('手动地址')
+      }}</small>
+      <small
+        v-else
+        class="source"
+        :class="{ compact: compactSource }"
+        title="IP Messenger"
+        aria-label="IP Messenger"
+      >
         {{ compactSource ? 'IPM' : 'IP Messenger' }}
       </small>
     </template>
@@ -86,5 +107,8 @@ const detail = computed(() => {
   line-height: 16px;
   white-space: nowrap;
 }
-.compact { flex: none; padding: 0 2px; }
+.compact {
+  flex: none;
+  padding: 0 2px;
+}
 </style>

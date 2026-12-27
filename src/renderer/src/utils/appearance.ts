@@ -6,7 +6,9 @@ import '../styles/appearance.css'
 // 输入框还需要根据字号重测草稿折行和表情占位宽度。
 export const chatFontSize = ref<number>(DEFAULT_APPEARANCE.chatFontSize)
 
-export function applyAppearance(settings: Pick<SettingsView, 'theme' | 'accentColor' | 'messageDensity' | 'chatFontSize'>): void {
+export function applyAppearance(
+  settings: Pick<SettingsView, 'theme' | 'accentColor' | 'messageDensity' | 'chatFontSize'>
+): void {
   const { dataset, style } = document.documentElement
   dataset.theme = settings.theme ?? DEFAULT_APPEARANCE.theme
   dataset.accent = settings.accentColor ?? DEFAULT_APPEARANCE.accentColor

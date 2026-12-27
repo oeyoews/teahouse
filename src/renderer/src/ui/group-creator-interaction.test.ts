@@ -1,10 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { isProxy, reactive } from 'vue'
 import { describe, expect, it } from 'vitest'
-import {
-  shouldCloseGroupCreatorFromMask,
-  snapshotGroupMemberIds
-} from '../utils/group-creator'
+import { shouldCloseGroupCreatorFromMask, snapshotGroupMemberIds } from '../utils/group-creator'
 
 const source = readFileSync(
   new URL('../components/GroupCreator.vue', import.meta.url),

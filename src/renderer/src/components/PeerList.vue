@@ -19,9 +19,17 @@ const NwtDirectoryGroup = defineAsyncComponent(() => import('./NwtDirectoryGroup
 const nwt = useNwtStore()
 const directory = useDirectoryStore()
 defineProps<{ selectedId?: string | null; showCompat: boolean; managingCompat: boolean }>()
-const emit = defineEmits<{ select: [peer: PeerView]; chat: [nodeId: string]; compat: [key: string]; manageCompat: []; createCompat: [] }>()
+const emit = defineEmits<{
+  select: [peer: PeerView]
+  chat: [nodeId: string]
+  compat: [key: string]
+  manageCompat: []
+  createCompat: []
+}>()
 const collapsed = reactive(new Set<string>())
-const branches = computed(() => buildContactDirectory(directory.ordinary, language.value, tr('未分组')))
+const branches = computed(() =>
+  buildContactDirectory(directory.ordinary, language.value, tr('未分组'))
+)
 const list = ref<VirtualListHandle>()
 const limits = reactive(new Map<string, number>())
 const rows = computed(() => directoryRows(branches.value, collapsed, limits, contactBatchSize))
@@ -44,29 +52,69 @@ function toggle(key: string): void {
 
 <template>
   <div class="pane">
-    <VirtualList v-if="rows.length || showCompat" ref="list" class="tree" :label="tr('通讯录')"
-      :items="rows" :item-key="row => row.key" :row-height="rowHeight">
+    <VirtualList
+      v-if="rows.length || showCompat"
+      ref="list"
+      class="tree"
+      :label="tr('通讯录')"
+      :items="rows"
+      :item-key="(row) => row.key"
+      :row-height="rowHeight"
+    >
       <template #header>
-        <NwtDirectoryGroup v-if="showCompat" :managing="managingCompat" :expanded="nwt.directoryExpanded"
+        <NwtDirectoryGroup
+          v-if="showCompat"
+          :managing="managingCompat"
+          :expanded="nwt.directoryExpanded"
           :identities="directory.identities"
-          :peers="directory.compatPeers" :groups="nwt.directoryGroups" :online="directory.compatOnline" :mode="nwt.view.mode" :can-create="nwt.view.running && nwt.view.mode === 'native'"
-          @create="emit('createCompat')" @toggle="nwt.directoryExpanded = !nwt.directoryExpanded" @open="key => emit('compat', key)" @manage="emit('manageCompat')" />
+          :peers="directory.compatPeers"
+          :groups="nwt.directoryGroups"
+          :online="directory.compatOnline"
+          :mode="nwt.view.mode"
+          :can-create="nwt.view.running && nwt.view.mode === 'native'"
+          @create="emit('createCompat')"
+          @toggle="nwt.directoryExpanded = !nwt.directoryExpanded"
+          @open="(key) => emit('compat', key)"
+          @manage="emit('manageCompat')"
+        />
       </template>
       <template #default="{ item: row, index }">
-        <button v-if="row.kind === 'group'" type="button" class="tree-row group"
+        <button
+          v-if="row.kind === 'group'"
+          type="button"
+          class="tree-row group"
           :style="{ '--indent': row.branch.level * 12 + 'px' }"
-          :title="row.branch.label + ' · ' + tr('{0} / {1} 在线', { 0: row.branch.online, 1: row.branch.total })"
-          :aria-label="row.branch.label + ' · ' + tr('{0} / {1} 在线', { 0: row.branch.online, 1: row.branch.total })"
-          :aria-expanded="row.expanded" @click="toggle(row.branch.key)">
+          :title="
+            row.branch.label +
+            ' · ' +
+            tr('{0} / {1} 在线', { 0: row.branch.online, 1: row.branch.total })
+          "
+          :aria-label="
+            row.branch.label +
+            ' · ' +
+            tr('{0} / {1} 在线', { 0: row.branch.online, 1: row.branch.total })
+          "
+          :aria-expanded="row.expanded"
+          @click="toggle(row.branch.key)"
+        >
           <PantryIcon class="arrow" name="chevron-right" size="inline" />
           <span class="g-label">{{ row.branch.label }}</span>
           <span class="g-count">{{ row.branch.online }}/{{ row.branch.total }}</span>
         </button>
-        <DirectoryContact v-else-if="row.kind === 'peer'" :peer="row.peer"
+        <DirectoryContact
+          v-else-if="row.kind === 'peer'"
+          :peer="row.peer"
           :style="{ '--indent': row.branch.level * 12 + 'px' }"
-          :duplicate="directory.identities.has(row.peer)" :selected="row.peer.nodeId === selectedId"
-          @click="emit('select', row.peer)" @dblclick="emit('chat', row.peer.nodeId)" />
-        <MoreContacts v-else :remaining="row.remaining" @click="showMore(row.branch.key, index, $event)" />
+          :duplicate="directory.identities.has(row.peer)"
+          :selected="row.peer.nodeId === selectedId"
+          @click="emit('select', row.peer)"
+          @dblclick="emit('chat', row.peer.nodeId)"
+        />
+        <MoreContacts
+          v-else
+          :remaining="row.remaining"
+          @click="showMore(row.branch.key, index, $event)"
+        />
       </template>
     </VirtualList>
   </div>

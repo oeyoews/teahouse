@@ -63,9 +63,11 @@ function setPlatform(platform: NodeJS.Platform): void {
 function installElectronDefaults(): void {
   electronMock.trays.length = 0
   electronMock.nativeImage.createFromDataURL.mockReset()
-  electronMock.nativeImage.createFromDataURL.mockImplementation((dataURL: string): FakeNativeImage => {
-    return { dataURL, setTemplateImage: vi.fn() }
-  })
+  electronMock.nativeImage.createFromDataURL.mockImplementation(
+    (dataURL: string): FakeNativeImage => {
+      return { dataURL, setTemplateImage: vi.fn() }
+    }
+  )
   // mac 菜单栏基础图标改走 createFromBuffer（@2x 重解释，决议 #82）
   electronMock.nativeImage.createFromBuffer.mockReset()
   electronMock.nativeImage.createFromBuffer.mockImplementation(
@@ -182,7 +184,10 @@ describe('tray unread integration', () => {
     updateTrayUnread(tray as never, win as never, 3)
     updateTrayUnread(tray as never, win as never, 0)
 
-    expect(win.setOverlayIcon.mock.calls[win.setOverlayIcon.mock.calls.length - 1]).toEqual([null, ''])
+    expect(win.setOverlayIcon.mock.calls[win.setOverlayIcon.mock.calls.length - 1]).toEqual([
+      null,
+      ''
+    ])
     expect(tray.setToolTip.mock.calls[tray.setToolTip.mock.calls.length - 1]).toEqual(['茶话间'])
     const callCountAfterClear = tray.setImage.mock.calls.length
 
@@ -303,15 +308,16 @@ describe('tray unread integration', () => {
     // macOS 基础图标走 createFromBuffer 并按 @2x 解释（决议 #82），再标记为 template image
     const image = electronMock.nativeImage.createFromBuffer.mock.results[0].value as FakeNativeImage
 
-    expect(electronMock.nativeImage.createFromBuffer).toHaveBeenCalledWith(
-      expect.anything(),
-      { scaleFactor: 2 }
-    )
+    expect(electronMock.nativeImage.createFromBuffer).toHaveBeenCalledWith(expect.anything(), {
+      scaleFactor: 2
+    })
     expect(image.setTemplateImage).toHaveBeenCalledWith(true)
     expect(electronMock.Tray).toHaveBeenCalledWith(image)
     expect(tray.setToolTip).toHaveBeenCalledWith('茶话间')
     expect(electronMock.Menu.buildFromTemplate).toHaveBeenCalledTimes(1)
-    expect(tray.setContextMenu).toHaveBeenCalledWith(electronMock.Menu.buildFromTemplate.mock.results[0].value)
+    expect(tray.setContextMenu).toHaveBeenCalledWith(
+      electronMock.Menu.buildFromTemplate.mock.results[0].value
+    )
     expect(tray.on).toHaveBeenCalledWith('click', showWindow)
   })
 

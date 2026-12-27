@@ -28,38 +28,38 @@ The codebase currently has bounded transfer streams, backpressure, append-only i
 
 ## 2. Item status
 
-| Item | Priority | Topic | Status |
-|---|---|---|---|
-| OPT-1 | P0 | Apply 200-member group limit across IPC/import | Complete |
-| OPT-2 | P0 | Catch file-receive filesystem failures | Complete |
-| OPT-3 | P0 | Destroy sender read streams on socket termination | Complete |
-| OPT-4 | P0 | Apply receive-side disk backpressure | Complete |
-| OPT-5 | P1 | Add message sequence index | Complete |
-| OPT-6 | P1 | Remove O(n²) backup import behavior | Complete |
-| OPT-7 | P1 | Avoid full conversation list for every inbound mute check | Complete |
-| OPT-8 | P1 | Isolate recall countdown rerenders | Complete |
-| OPT-9 | P1 | Extract message-row rendering boundary | Complete |
-| OPT-10 | P2 | Bound in-memory long-conversation messages | Complete |
-| OPT-11 | P2 | Bound CIDR scan timers/scheduling | Complete |
-| OPT-12 | P2 | Avoid unnecessary sorted peer lists | Complete |
-| OPT-13 | P2 | Reuse prepared conversation search statement | Complete |
-| OPT-14 | P2 | Network/service cleanup batch | Complete |
-| OPT-15 | P2 | Coalesce full conversation projections | Complete |
-| OPT-16 | P3 | Correct documentation drift | Complete; ongoing discipline applies |
-| OPT-17 | P3 | Consolidate image-send IPC handling | Complete |
-| OPT-18 | P3 | Add range-sync and peer-registry tests | Complete |
-| OPT-19 | P1 | First Windows 7/UOS rendering, OCR, I/O budgets | Complete (#231) |
-| OPT-20 | P1 | Lazy media loading and Naive UI reuse review | Complete (#232) |
-| OPT-21 | P2 | Standard controls for group/contact profile surfaces | Complete (#233) |
-| OPT-22 | P1 | Image pixel gate and bounded thumbnail cache | Complete (#234) |
-| OPT-23 | P2 | Keep the conversation menu inside the viewport using measured dimensions | Complete (#294), v0.54.4 |
-| OPT-24 | P2 | Clean up global-search debounce and stale requests | Complete (#295), v0.54.5 |
-| OPT-25 | P2 | Reuse reactive message indexes and coalesce in-flight message/transfer reads | Complete (#296), v0.54.6 |
-| OPT-26 | P1 | Single FTS aggregation with indexed summary lookup | Complete (#297), v0.54.7 |
-| OPT-27 | P1 | Bound inactive conversation and unused terminal transfer caches | Complete (#298), v0.54.8 |
-| OPT-28 | P1 | Bound thumbnail pipelines and drop unused queued demand | Complete (#299), v0.54.9 |
-| OPT-29 | P2 | Improve list metadata contrast with the existing secondary token | Complete (#301), v0.54.11 |
-| OPT-30 | P2 | Native keyboard actions and focus indicators for lists | Complete (#302), v0.54.12 |
+| Item   | Priority | Topic                                                                        | Status                               |
+| ------ | -------- | ---------------------------------------------------------------------------- | ------------------------------------ |
+| OPT-1  | P0       | Apply 200-member group limit across IPC/import                               | Complete                             |
+| OPT-2  | P0       | Catch file-receive filesystem failures                                       | Complete                             |
+| OPT-3  | P0       | Destroy sender read streams on socket termination                            | Complete                             |
+| OPT-4  | P0       | Apply receive-side disk backpressure                                         | Complete                             |
+| OPT-5  | P1       | Add message sequence index                                                   | Complete                             |
+| OPT-6  | P1       | Remove O(n²) backup import behavior                                          | Complete                             |
+| OPT-7  | P1       | Avoid full conversation list for every inbound mute check                    | Complete                             |
+| OPT-8  | P1       | Isolate recall countdown rerenders                                           | Complete                             |
+| OPT-9  | P1       | Extract message-row rendering boundary                                       | Complete                             |
+| OPT-10 | P2       | Bound in-memory long-conversation messages                                   | Complete                             |
+| OPT-11 | P2       | Bound CIDR scan timers/scheduling                                            | Complete                             |
+| OPT-12 | P2       | Avoid unnecessary sorted peer lists                                          | Complete                             |
+| OPT-13 | P2       | Reuse prepared conversation search statement                                 | Complete                             |
+| OPT-14 | P2       | Network/service cleanup batch                                                | Complete                             |
+| OPT-15 | P2       | Coalesce full conversation projections                                       | Complete                             |
+| OPT-16 | P3       | Correct documentation drift                                                  | Complete; ongoing discipline applies |
+| OPT-17 | P3       | Consolidate image-send IPC handling                                          | Complete                             |
+| OPT-18 | P3       | Add range-sync and peer-registry tests                                       | Complete                             |
+| OPT-19 | P1       | First Windows 7/UOS rendering, OCR, I/O budgets                              | Complete (#231)                      |
+| OPT-20 | P1       | Lazy media loading and Naive UI reuse review                                 | Complete (#232)                      |
+| OPT-21 | P2       | Standard controls for group/contact profile surfaces                         | Complete (#233)                      |
+| OPT-22 | P1       | Image pixel gate and bounded thumbnail cache                                 | Complete (#234)                      |
+| OPT-23 | P2       | Keep the conversation menu inside the viewport using measured dimensions     | Complete (#294), v0.54.4             |
+| OPT-24 | P2       | Clean up global-search debounce and stale requests                           | Complete (#295), v0.54.5             |
+| OPT-25 | P2       | Reuse reactive message indexes and coalesce in-flight message/transfer reads | Complete (#296), v0.54.6             |
+| OPT-26 | P1       | Single FTS aggregation with indexed summary lookup                           | Complete (#297), v0.54.7             |
+| OPT-27 | P1       | Bound inactive conversation and unused terminal transfer caches              | Complete (#298), v0.54.8             |
+| OPT-28 | P1       | Bound thumbnail pipelines and drop unused queued demand                      | Complete (#299), v0.54.9             |
+| OPT-29 | P2       | Improve list metadata contrast with the existing secondary token             | Complete (#301), v0.54.11            |
+| OPT-30 | P2       | Native keyboard actions and focus indicators for lists                       | Complete (#302), v0.54.12            |
 
 ## 3. Continuing performance constraints
 

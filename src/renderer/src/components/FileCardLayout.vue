@@ -19,8 +19,14 @@ defineProps<{
       <div class="name-line"><FileName class="name" :name="name" /><slot name="badges" /></div>
       <div class="meta">{{ meta }}</div>
       <slot name="details" />
-      <div v-if="progress" class="bar" role="progressbar" :aria-label="name"
-        :aria-valuenow="progress.percent" :aria-valuetext="progress.text">
+      <div
+        v-if="progress"
+        class="bar"
+        role="progressbar"
+        :aria-label="name"
+        :aria-valuenow="progress.percent"
+        :aria-valuetext="progress.text"
+      >
         <div class="fill" :style="{ width: `${progress.percent ?? 0}%` }"></div>
       </div>
     </div>

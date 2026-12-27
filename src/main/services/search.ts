@@ -33,36 +33,39 @@ export class SearchService {
 
     // 联系人：全量（含离线），按备注/昵称/公司/部门/团队/IP 命中。
     // 主机名不参与全局搜索：同一台机器上的联调身份会共享主机名，容易产生无关结果（决议 #250）。
-    const peers = scope === 'history' ? [] : this.registry
-      .list()
-      .map((r) => {
-        const p = r.profile
-        const remark = this.remarkOf(p.nodeId)
-        const rank = peerMatchRank(q, p, remark, r.ip)
-        return { r, remark, rank }
-      })
-      .filter(({ rank }) => rank > 0)
-      // 截断前先匹配姓名，同分沿用通讯录的在线状态和昵称顺序。
-      .sort((a, b) => b.rank - a.rank)
-      .slice(0, 20)
-      .map(({ r, remark }) => ({
-        nodeId: r.profile.nodeId,
-        nick: r.profile.nick,
-        remark,
-        company: r.profile.company,
-        dept: r.profile.dept,
-        team: r.profile.team,
-        avatar: r.profile.avatar,
-        avatarHash: r.profile.avatarHash ?? '',
-        host: r.profile.host,
-        platform: r.profile.platform,
-        ip: r.ip,
-        mac: r.profile.mac,
-        online: r.online,
-        lastSeen: r.lastSeen,
-        ver: r.profile.ver,
-        caps: Array.isArray(r.profile.caps) ? r.profile.caps : []
-      }))
+    const peers =
+      scope === 'history'
+        ? []
+        : this.registry
+            .list()
+            .map((r) => {
+              const p = r.profile
+              const remark = this.remarkOf(p.nodeId)
+              const rank = peerMatchRank(q, p, remark, r.ip)
+              return { r, remark, rank }
+            })
+            .filter(({ rank }) => rank > 0)
+            // 截断前先匹配姓名，同分沿用通讯录的在线状态和昵称顺序。
+            .sort((a, b) => b.rank - a.rank)
+            .slice(0, 20)
+            .map(({ r, remark }) => ({
+              nodeId: r.profile.nodeId,
+              nick: r.profile.nick,
+              remark,
+              company: r.profile.company,
+              dept: r.profile.dept,
+              team: r.profile.team,
+              avatar: r.profile.avatar,
+              avatarHash: r.profile.avatarHash ?? '',
+              host: r.profile.host,
+              platform: r.profile.platform,
+              ip: r.ip,
+              mac: r.profile.mac,
+              online: r.online,
+              lastSeen: r.lastSeen,
+              ver: r.profile.ver,
+              caps: Array.isArray(r.profile.caps) ? r.profile.caps : []
+            }))
 
     const terms = searchTerms(q)
     const params: Params = {}
@@ -82,7 +85,12 @@ export class SearchService {
     `)
     const messageGroups: MessageGroupHit[] = groups.map(({ convId, n, latestTs }) => {
       const row = latest.get({ ...params, convId, latestTs }) as {
-        id: string; kind: string; content: string; file_ref: string | null; ts: number; seq: number
+        id: string
+        kind: string
+        content: string
+        file_ref: string | null
+        ts: number
+        seq: number
       }
       return {
         convId,
@@ -97,13 +105,19 @@ export class SearchService {
     })
 
     const fileMatch = matchTerms(fileNameSql, terms, params)
-    const files = (this.statement(`
+    const files = (
+      this.statement(`
       SELECT id, conv_id AS convId, ${fileNameSql} AS name, ts, seq
       FROM messages WHERE kind IN ('file', 'image') AND status <> 'recalled' AND ${fileMatch}
       ORDER BY ts DESC, seq DESC, id DESC LIMIT 20
     `).all(params) as Array<{
-      id: string; convId: string; name: string; ts: number; seq: number
-    }>).map((row): FileHit => ({
+        id: string
+        convId: string
+        name: string
+        ts: number
+        seq: number
+      }>
+    ).map((row): FileHit => ({
       msgId: row.id,
       convId: row.convId,
       peerId: row.convId.startsWith('single:') ? row.convId.slice(7) : row.convId,
@@ -120,7 +134,9 @@ export class SearchService {
     return this.statement(`
       SELECT DISTINCT sender_id FROM messages WHERE is_mine = 0 AND status <> 'recalled'
         AND kind IN ('text', 'pk', 'file', 'image') ${filter}
-    `).pluck().all(convId === null ? {} : { convId }) as string[]
+    `)
+      .pluck()
+      .all(convId === null ? {} : { convId }) as string[]
   }
 
   conversation(options: ConversationSearchOptions): ConversationMessageHit[] {
@@ -178,13 +194,17 @@ export class SearchService {
     const messages = "kind IN ('text', 'pk')"
     const attachments = "kind IN ('file', 'image')"
     const filesOnly = kind === 'image' || kind === 'file'
-    const types = filesOnly ? `${attachments} AND kind = '${kind}'`
-      : kind === 'message' ? messages : "kind IN ('text', 'image', 'file', 'pk')"
+    const types = filesOnly
+      ? `${attachments} AND kind = '${kind}'`
+      : kind === 'message'
+        ? messages
+        : "kind IN ('text', 'image', 'file', 'pk')"
     const column = filesOnly ? fileNameSql : kind === 'message' ? 'content' : visibleTextSql
     const match = terms.length ? ` AND ${matchTerms(column, terms, params)}` : ''
-    const page = (source: string) => this.statement(
-      `${select} FROM ${source} WHERE ${where} AND ${types}${match} ${order} LIMIT @limit`
-    ).all(params)
+    const page = (source: string) =>
+      this.statement(
+        `${select} FROM ${source} WHERE ${where} AND ${types}${match} ${order} LIMIT @limit`
+      ).all(params)
 
     let results: unknown[]
     if (convId || !terms.length || filesOnly || fromTs !== undefined || toTs !== undefined) {
@@ -196,7 +216,10 @@ export class SearchService {
         // 附件独立匹配可见文件名，合并后统一分页。
         const text = `${select} FROM ${this.messageSource(terms, params)}
           WHERE ${matchTerms('content', terms, params)} AND ${messages} AND ${where}`
-        const files = kind === 'message' ? '' : `UNION ALL ${select} FROM messages
+        const files =
+          kind === 'message'
+            ? ''
+            : `UNION ALL ${select} FROM messages
           WHERE ${attachments} AND ${where} AND ${matchTerms(fileNameSql, terms, params)}`
         results = this.statement(`${text} ${files} ${order} LIMIT @limit`).all(params)
       }
@@ -234,10 +257,17 @@ export class SearchService {
   // 仅用连续汉字缩小候选，结果仍须逐词核对原文。高频词逐行按 id 回表更慢，
   // 只探测前 2049 个候选决定是否改用顺序扫描，不截断实际匹配或计数。
   private messageSource(terms: string[], params: Params): string {
-    const fts = terms.filter(term => /^[㐀-䶿一-鿿豈-﫿]+$/u.test(term)).map(toFtsQuery).join(' AND ')
-    if (!fts || this.statement(
-      'SELECT 1 FROM messages_fts WHERE messages_fts MATCH @fts LIMIT 1 OFFSET 2048'
-    ).get({ fts })) return 'messages NOT INDEXED'
+    const fts = terms
+      .filter((term) => /^[㐀-䶿一-鿿豈-﫿]+$/u.test(term))
+      .map(toFtsQuery)
+      .join(' AND ')
+    if (
+      !fts ||
+      this.statement(
+        'SELECT 1 FROM messages_fts WHERE messages_fts MATCH @fts LIMIT 1 OFFSET 2048'
+      ).get({ fts })
+    )
+      return 'messages NOT INDEXED'
     params.fts = fts
     return '(SELECT * FROM messages WHERE id IN (SELECT msg_id FROM messages_fts WHERE messages_fts MATCH @fts))'
   }
@@ -255,7 +285,11 @@ export class SearchService {
   }
 }
 
-function titleOf(kind: 'text' | 'file' | 'image' | 'pk', content: string, fileRef: string | null): string {
+function titleOf(
+  kind: 'text' | 'file' | 'image' | 'pk',
+  content: string,
+  fileRef: string | null
+): string {
   if (kind === 'text') return '文本消息'
   if (kind === 'pk') {
     const ref = parsePkRef(fileRef)

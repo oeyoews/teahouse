@@ -8,7 +8,7 @@
 
 /* 遮挡高度只作用于滚动区，输入栏变高时无需向每条消息传播新值。 */
 @property --chat-overlap {
-  syntax: "<length>";
+  syntax: '<length>';
   inherits: false;
   initial-value: 0px;
 }
@@ -23,12 +23,18 @@
   scroll-padding-bottom: var(--chat-overlap);
   --msgs-pad-top: 20px;
   --msgs-pad-bottom: 18px;
-  padding: var(--msgs-pad-top) clamp(16px, 1.65vw, 32px) calc(var(--msgs-pad-bottom) + var(--chat-overlap)) clamp(20px, 2vw, 36px);
+  padding: var(--msgs-pad-top) clamp(16px, 1.65vw, 32px)
+    calc(var(--msgs-pad-bottom) + var(--chat-overlap)) clamp(20px, 2vw, 36px);
 }
-.msgs:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.msgs:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
 
 /* 包含消息外边距，使 ResizeObserver 读取到完整内容高度。 */
-.msgs-content { display: flow-root; }
+.msgs-content {
+  display: flow-root;
+}
 
 .msgs .sep {
   font-variant-numeric: tabular-nums;
@@ -39,7 +45,9 @@
   color: var(--text-3);
   margin: var(--msg-gap, 20px) 0;
 }
-.msgs .sep:first-child { margin-top: 0; }
+.msgs .sep:first-child {
+  margin-top: 0;
+}
 
 .msgs .row {
   display: flex;
@@ -48,7 +56,9 @@
   margin-top: var(--msg-gap, 17px);
 }
 
-.msgs .row.continues + .row { margin-top: var(--msg-joined-gap, 6px); }
+.msgs .row.continues + .row {
+  margin-top: var(--msg-joined-gap, 6px);
+}
 .msgs .row.mine {
   flex-direction: row-reverse;
 }
@@ -93,11 +103,24 @@
   margin-left: 4px;
 }
 
-.msgs button.sender { padding: 0; border: 0; background: transparent; font-family: inherit; cursor: pointer; }
-.msgs button.sender:enabled:hover, .msgs button.sender:focus-visible { color: var(--primary); text-decoration: underline; }
+.msgs button.sender {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.msgs button.sender:enabled:hover,
+.msgs button.sender:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+}
 
 /* 连续发言沿用上条的头像列。后续姓名仍是原来的私聊入口，显示时不推开气泡。 */
-.msgs .peer.continues + .peer .msg-avatar { visibility: hidden; margin-top: 0; }
+.msgs .peer.continues + .peer .msg-avatar {
+  visibility: hidden;
+  margin-top: 0;
+}
 .msgs .peer.continues + .peer .msg-avatar + .message-stack {
   display: contents;
 }
@@ -112,7 +135,9 @@
   margin: 0;
   opacity: 0;
 }
-.msgs .peer.continues + .peer:is(:hover, :focus-within, .highlight) .sender { opacity: 1; }
+.msgs .peer.continues + .peer:is(:hover, :focus-within, .highlight) .sender {
+  opacity: 1;
+}
 
 .msgs .bubble {
   min-width: 0;
@@ -136,7 +161,9 @@
 }
 
 /* 成功回执紧贴己方气泡或图片的左侧，异常与等待独占一行。 */
-.msgs .row:has(> .attention) { flex-wrap: wrap; }
+.msgs .row:has(> .attention) {
+  flex-wrap: wrap;
+}
 .msgs .text-receipt {
   color: var(--text-3);
   font-size: var(--font-xs);
@@ -144,8 +171,13 @@
   overflow-wrap: anywhere;
   user-select: none;
 }
-.msgs .text-receipt.attention { flex-basis: 100%; color: var(--text-2); }
-.msgs .text-receipt.failed { color: var(--danger); }
+.msgs .text-receipt.attention {
+  flex-basis: 100%;
+  color: var(--text-2);
+}
+.msgs .text-receipt.failed {
+  color: var(--danger);
+}
 .msgs .peer.continues + .peer .sender {
   position: sticky;
   top: 24px;
@@ -175,29 +207,46 @@
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.msgs .receipt-detail, .msgs .continues .text-receipt {
+.msgs .receipt-detail,
+.msgs .continues .text-receipt {
   opacity: 0;
 }
 .msgs .row:is(:hover, :focus-within) .receipt-detail,
-.msgs .continues:is(:hover, :focus-within) .text-receipt { opacity: 1; }
-.msgs .text-receipt:focus-visible { outline: none; }
-.msgs .text-receipt:focus-visible .pantry-icon { outline: 2px solid currentColor; outline-offset: 2px; }
+.msgs .continues:is(:hover, :focus-within) .text-receipt {
+  opacity: 1;
+}
+.msgs .text-receipt:focus-visible {
+  outline: none;
+}
+.msgs .text-receipt:focus-visible .pantry-icon {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 
-.msgs .receipt-slot { display: contents; }
+.msgs .receipt-slot {
+  display: contents;
+}
 /* 引用可能比正文更宽，单独排到下一行。用首行约束 sticky 回执，滚动时不会压住引用。 */
 .msgs .row.quoted-receipt {
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(68%);
   justify-items: end;
 }
-.msgs .quoted-receipt .message-stack { display: contents; }
+.msgs .quoted-receipt .message-stack {
+  display: contents;
+}
 .msgs .quoted-receipt .receipt-slot {
   display: grid;
   grid-area: 1 / 1;
   place-self: stretch;
 }
-.msgs .quoted-receipt .bubble { grid-area: 1 / 2; }
-.msgs .quoted-receipt .reply-quote { grid-area: 2 / 1 / 3 / -1; max-width: 68%; }
+.msgs .quoted-receipt .bubble {
+  grid-area: 1 / 2;
+}
+.msgs .quoted-receipt .reply-quote {
+  grid-area: 2 / 1 / 3 / -1;
+  max-width: 68%;
+}
 
 .msgs .system-line {
   text-align: center;
@@ -228,7 +277,8 @@
   outline-color: currentColor;
 }
 @media (forced-colors: none) {
-  .msgs .mine .bubble::selection, .msgs .mine .bubble ::selection {
+  .msgs .mine .bubble::selection,
+  .msgs .mine .bubble ::selection {
     background-color: var(--bubble-mine-text);
     color: var(--bubble-mine);
   }

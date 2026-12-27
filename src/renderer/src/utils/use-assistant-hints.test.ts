@@ -21,8 +21,12 @@ async function advance(ms: number) {
 }
 
 describe('聊天内按需提示', () => {
-  beforeEach(() => { vi.useFakeTimers({ now }) })
-  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers({ now })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('连发的追问、取消、切窗和卸载都取消未到期的提示', async () => {
     const { showReply, state, stop } = setup({ question })
@@ -144,11 +148,15 @@ describe('聊天内按需提示', () => {
     expect(resumed.showRewrite.value).toBe(true)
   })
 
-  it.each(['短句', 'a          b', '😊'.repeat(12), 'https://example.org/report?a=1', '地址 www.example.org/report'])(
-    '用户只输入 %s 时不自动建议整理', async text => {
-      const { showRewrite } = setup({ draft: text })
-      await advance(1100)
-      expect(showRewrite.value).toBe(false)
-    }
-  )
+  it.each([
+    '短句',
+    'a          b',
+    '😊'.repeat(12),
+    'https://example.org/report?a=1',
+    '地址 www.example.org/report'
+  ])('用户只输入 %s 时不自动建议整理', async (text) => {
+    const { showRewrite } = setup({ draft: text })
+    await advance(1100)
+    expect(showRewrite.value).toBe(false)
+  })
 })

@@ -39,7 +39,7 @@ export class ConversationUpdates {
     return { revision: this.revision, rows: this.options.repo.list().map(convRowToView) }
   }
 
-  readonly changed = batchConversationChanges(ids => {
+  readonly changed = batchConversationChanges((ids) => {
     const previous = this.total
     for (const id of ids) {
       const row = this.options.repo.get(id)

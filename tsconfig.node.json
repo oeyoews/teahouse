@@ -12,5 +12,11 @@
     "skipLibCheck": true,
     "outDir": "out/types-node"
   },
-  "include": ["electron.vite.config.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "src/i18n/**/*"]
+  "include": [
+    "electron.vite.config.ts",
+    "src/main/**/*",
+    "src/preload/**/*",
+    "src/shared/**/*",
+    "src/i18n/**/*"
+  ]
 }

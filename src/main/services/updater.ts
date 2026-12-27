@@ -73,7 +73,8 @@ export class UpdateRequestGate {
       return false
     }
     if (peerId !== pending.nodeId) return false
-    if (!matchesUpdatePackageName(name, pending.version, pending.platform, pending.arch)) return false
+    if (!matchesUpdatePackageName(name, pending.version, pending.platform, pending.arch))
+      return false
     if (!Number.isSafeInteger(size) || size <= 0 || size > UPDATE_PACKAGE_MAX_BYTES) return false
     this.pending = null
     return true
@@ -85,7 +86,10 @@ export class UpdateRequestGate {
  * 具体安装包架构在 update req / 本地包匹配阶段复核，避免 Linux x64/arm64 混用。
  * 无合适来源返回 null。
  */
-export function pickUpdateSource(self: SelfRelease, candidates: SourceCandidate[]): UpdateSource | null {
+export function pickUpdateSource(
+  self: SelfRelease,
+  candidates: SourceCandidate[]
+): UpdateSource | null {
   let best: UpdateSource | null = null
   for (const c of candidates) {
     if (!c.online) continue

@@ -42,9 +42,7 @@ describe('Linux 截图兼容辅助', () => {
     expect(isWaylandSession('linux', '', 'wayland-0')).toBe(true)
     expect(isWaylandSession('linux', '', '')).toBe(false)
 
-    expect(mergeChromiumFeature('', 'WebRTCPipeWireCapturer')).toBe(
-      'WebRTCPipeWireCapturer'
-    )
+    expect(mergeChromiumFeature('', 'WebRTCPipeWireCapturer')).toBe('WebRTCPipeWireCapturer')
     expect(mergeChromiumFeature('Foo,Bar', 'WebRTCPipeWireCapturer')).toBe(
       'Foo,Bar,WebRTCPipeWireCapturer'
     )
@@ -96,8 +94,6 @@ describe('Linux 截图兼容辅助', () => {
     expect(arm64.message).toContain('Ctrl+V')
     expect(arm64.message).not.toContain('授权窗口')
 
-    expect(captureFailureNotice('window-hide-failed', false).message).toContain(
-      '未能完全隐藏'
-    )
+    expect(captureFailureNotice('window-hide-failed', false).message).toContain('未能完全隐藏')
   })
 })

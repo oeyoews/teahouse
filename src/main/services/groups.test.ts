@@ -1,7 +1,17 @@
 import { batchConversationChanges } from './conversation-updates'
 import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import { CAPS, MSG_TYPES, LIMITS, MENTION_ALL, TEXT_TCP_LIMIT, type Envelope, type GroupMeta, type GroupPayload, type MsgPayload } from '../../shared/protocol'
+import {
+  CAPS,
+  MSG_TYPES,
+  LIMITS,
+  MENTION_ALL,
+  TEXT_TCP_LIMIT,
+  type Envelope,
+  type GroupMeta,
+  type GroupPayload,
+  type MsgPayload
+} from '../../shared/protocol'
 import type { ConversationView, GroupPatch, MessageView } from '../../shared/ipc'
 import { decode, encode, makeEnvelope } from '../net/codec'
 import type { Messenger, SendOutcome } from '../net/messenger'
@@ -71,18 +81,21 @@ class FakeGroupRepo {
 }
 
 class FakePkMsgRepo {
-  rows = new Map<string, {
-    id: string
-    conv_id: string
-    sender_id: string
-    is_mine: number
-    kind: string
-    content: string
-    file_ref: string | null
-    ts: number
-    seq: number
-    status: string
-  }>()
+  rows = new Map<
+    string,
+    {
+      id: string
+      conv_id: string
+      sender_id: string
+      is_mine: number
+      kind: string
+      content: string
+      file_ref: string | null
+      ts: number
+      seq: number
+      status: string
+    }
+  >()
 
   insert(m: {
     id: string
@@ -115,7 +128,9 @@ class FakePkMsgRepo {
   }
 }
 
-function groupMeta(overrides: Pick<GroupMeta, 'groupId' | 'members' | 'ownerId'> & Partial<GroupMeta>): GroupMeta {
+function groupMeta(
+  overrides: Pick<GroupMeta, 'groupId' | 'members' | 'ownerId'> & Partial<GroupMeta>
+): GroupMeta {
   return {
     name: '项目组',
     rev: 1,
@@ -152,7 +167,10 @@ describe('GroupsService 群管理权限', () => {
   it('同一同步批次内合并会话列表事件', async () => {
     const groups = service({ selfIp: '10.0.0.1' })
     const events: Set<string>[] = []
-    groups.on('conversation-changed', batchConversationChanges(ids => events.push(ids)))
+    groups.on(
+      'conversation-changed',
+      batchConversationChanges((ids) => events.push(ids))
+    )
 
     groups.createGroup('一组', ['node-a'])
     groups.createGroup('二组', ['node-b'])
@@ -173,12 +191,14 @@ describe('GroupsService 群管理权限', () => {
     expect(group?.hasAdminPassword).toBe(false)
     expect(group?.canManage).toBe(true)
 
-    expect(owner.updateGroup(group!.groupId, { kind: 'rename', name: '项目组-改名' })?.name).toBe('项目组-改名')
+    expect(owner.updateGroup(group!.groupId, { kind: 'rename', name: '项目组-改名' })?.name).toBe(
+      '项目组-改名'
+    )
 
     const movedIp = service({ selfIp: '10.0.0.2', groupRepo: repo })
-    expect(movedIp.updateGroup(group!.groupId, { kind: 'rename', name: '换 IP 后仍可改名' })?.name).toBe(
-      '换 IP 后仍可改名'
-    )
+    expect(
+      movedIp.updateGroup(group!.groupId, { kind: 'rename', name: '换 IP 后仍可改名' })?.name
+    ).toBe('换 IP 后仍可改名')
 
     const otherMember = service({ selfId: 'node-bob', selfIp: '10.0.0.2', groupRepo: repo })
     expect(otherMember.updateGroup(group!.groupId, { kind: 'rename', name: '不应改名' })).toBeNull()
@@ -198,13 +218,21 @@ describe('GroupsService 群管理权限', () => {
     expect(meta?.adminSecretHash.includes('s3cret')).toBe(false)
     expect(meta?.adminHint).toBe('项目代号')
 
-    expect(groups.updateGroup(group!.groupId, { kind: 'rename', name: '群主免密码' })?.name).toBe('群主免密码')
+    expect(groups.updateGroup(group!.groupId, { kind: 'rename', name: '群主免密码' })?.name).toBe(
+      '群主免密码'
+    )
 
     const member = service({ selfId: 'node-bob', selfIp: '10.0.0.2', groupRepo: repo })
-    expect(member.updateGroup(group!.groupId, { kind: 'rename', name: '错误密码', adminPassword: 'bad' })).toBeNull()
-    expect(member.updateGroup(group!.groupId, { kind: 'rename', name: '正确密码', adminPassword: 's3cret' })?.name).toBe(
-      '正确密码'
-    )
+    expect(
+      member.updateGroup(group!.groupId, { kind: 'rename', name: '错误密码', adminPassword: 'bad' })
+    ).toBeNull()
+    expect(
+      member.updateGroup(group!.groupId, {
+        kind: 'rename',
+        name: '正确密码',
+        adminPassword: 's3cret'
+      })?.name
+    ).toBe('正确密码')
   })
 
   it('群主可任免管理员，管理员可改名并只能移出普通成员', () => {
@@ -228,8 +256,12 @@ describe('GroupsService 群管理权限', () => {
     expect(
       admin.updateGroup(group.groupId, { kind: 'remove', memberIds: ['node-member'] })?.members
     ).not.toContain('node-member')
-    expect(admin.updateGroup(group.groupId, { kind: 'remove', memberIds: ['node-self'] })).toBeNull()
-    expect(admin.updateGroup(group.groupId, { kind: 'set-admin', memberId: 'node-other', enabled: true })).toBeNull()
+    expect(
+      admin.updateGroup(group.groupId, { kind: 'remove', memberIds: ['node-self'] })
+    ).toBeNull()
+    expect(
+      admin.updateGroup(group.groupId, { kind: 'set-admin', memberId: 'node-other', enabled: true })
+    ).toBeNull()
 
     const ownerAfter = service({ selfIp: '10.0.0.1', groupRepo: repo })
     expect(
@@ -306,9 +338,9 @@ describe('GroupsService 群管理权限', () => {
     )
 
     const admin = service({ selfId: 'node-admin', selfIp: '10.0.0.2', groupRepo: repo })
-    expect(admin.updateGroup(group.groupId, { kind: 'set-avatar', avatarHash: hashB })?.avatarHash).toBe(
-      hashB
-    )
+    expect(
+      admin.updateGroup(group.groupId, { kind: 'set-avatar', avatarHash: hashB })?.avatarHash
+    ).toBe(hashB)
 
     const member = service({ selfId: 'node-member', selfIp: '10.0.0.3', groupRepo: repo })
     expect(member.updateGroup(group.groupId, { kind: 'set-avatar', avatarHash: hashA })).toBeNull()
@@ -331,19 +363,24 @@ describe('GroupsService 群管理权限', () => {
   it('拒绝夹带其他操作字段的混合变更', () => {
     const repo = new FakeGroupRepo()
     const member = service({ selfId: 'node-member', selfIp: '10.0.0.2', groupRepo: repo })
-    repo.save(groupMeta({
-      groupId: 'g-mixed',
-      name: '原群名',
-      members: ['node-owner', 'node-member'],
-      ownerId: 'node-owner'
-    }))
+    repo.save(
+      groupMeta({
+        groupId: 'g-mixed',
+        name: '原群名',
+        members: ['node-owner', 'node-member'],
+        ownerId: 'node-owner'
+      })
+    )
     const mixed = {
       kind: 'invite',
       memberIds: ['node-new'],
       name: '夹带改名'
     } as unknown as GroupPatch
     expect(member.updateGroup('g-mixed', mixed)).toBeNull()
-    expect(repo.get('g-mixed')).toMatchObject({ name: '原群名', members: ['node-owner', 'node-member'] })
+    expect(repo.get('g-mixed')).toMatchObject({
+      name: '原群名',
+      members: ['node-owner', 'node-member']
+    })
   })
 
   it('群主退出优先按成员顺序转让给管理员，并清理离群管理员', () => {
@@ -539,7 +576,11 @@ describe('GroupsService 群管理权限', () => {
       }),
       { address: '10.0.0.2' }
     )
-    expect(repo.get(local.groupId)).toMatchObject({ name: '头像组', avatarHash: 'b'.repeat(64), rev: 2 })
+    expect(repo.get(local.groupId)).toMatchObject({
+      name: '头像组',
+      avatarHash: 'b'.repeat(64),
+      rev: 2
+    })
   })
 
   it('旧报文缺角色字段时保留本地角色，夹带邀请和改名的入站变更拒绝', () => {
@@ -565,7 +606,10 @@ describe('GroupsService 群管理权限', () => {
     } as unknown as GroupMeta
     messenger.emit(
       'incoming',
-      makeEnvelope<GroupPayload>(MSG_TYPES.group, 'node-admin', { op: 'info', group: legacyRenameGroup }),
+      makeEnvelope<GroupPayload>(MSG_TYPES.group, 'node-admin', {
+        op: 'info',
+        group: legacyRenameGroup
+      }),
       { address: '10.0.0.2' }
     )
     expect(repo.get(local.groupId)).toMatchObject({
@@ -679,7 +723,11 @@ describe('GroupsService PK', () => {
     expect(view).toMatchObject({ kind: 'pk', text: '[PK] 猜拳', status: 'sent' })
     const pkSends = messenger.sent.filter((item) => item.env.type === 'msg')
     expect(pkSends.map((item) => item.peerId)).toEqual(['node-a'])
-    expect(pkSends[0].env.payload).toMatchObject({ kind: 'pk', game: 'rps', groupId: group!.groupId })
+    expect(pkSends[0].env.payload).toMatchObject({
+      kind: 'pk',
+      game: 'rps',
+      groupId: group!.groupId
+    })
   })
 })
 
@@ -700,7 +748,14 @@ class FakeMsgRepo {
     convId?: string
     replyTo?: string
   }> = []
-  insert(m: { id: string; kind: string; content: string; convId: string; replyTo?: string; fileRef?: string }): boolean {
+  insert(m: {
+    id: string
+    kind: string
+    content: string
+    convId: string
+    replyTo?: string
+    fileRef?: string
+  }): boolean {
     if (this.inserted.some((x) => x.id === m.id)) return false
     const row = {
       id: m.id,
@@ -745,7 +800,7 @@ describe('GroupsService @所有人（决议 #318）', () => {
       msgRepo: msgRepo as unknown as MsgRepo,
       groupRepo: groupRepo as unknown as GroupRepo,
       peerCaps,
-      mentionNames: id => id === 'node-a' ? ['林岚', '产品负责人'] : [],
+      mentionNames: (id) => (id === 'node-a' ? ['林岚', '产品负责人'] : []),
       getSelfIp: () => '10.0.0.1'
     })
     const group = svc.createGroup('全员组', members)!
@@ -753,31 +808,41 @@ describe('GroupsService @所有人（决议 #318）', () => {
   }
 
   it('群聊按成员降级 Markdown，保留相同消息 ID、@、引用、格式元数据', () => {
-    const { svc, messenger, group } = setup(['node-a', 'node-b'], id => id === 'node-a' ? [CAPS.markdown] : [])
+    const { svc, messenger, group } = setup(['node-a', 'node-b'], (id) =>
+      id === 'node-a' ? [CAPS.markdown] : []
+    )
     const text = '  @林岚 **进度**  '
     const sent = svc.sendText(group.groupId, text, ['node-a'], 'source', 'markdown')!
-    const expected = { text, format: 'markdown', replyTo: 'source', mentionLinks: [{ start: 2, end: 5, memberId: 'node-a' }] }
+    const expected = {
+      text,
+      format: 'markdown',
+      replyTo: 'source',
+      mentionLinks: [{ start: 2, end: 5, memberId: 'node-a' }]
+    }
     expect(sent).toMatchObject(expected)
-    const deliveries = messenger.sent.filter(item => item.env.id === sent.id)
+    const deliveries = messenger.sent.filter((item) => item.env.id === sent.id)
     expect(deliveries).toHaveLength(2)
-    for (const { env } of deliveries) expect(env.payload).toMatchObject({ text, mentions: ['node-a'], replyTo: 'source' })
+    for (const { env } of deliveries)
+      expect(env.payload).toMatchObject({ text, mentions: ['node-a'], replyTo: 'source' })
     expect(deliveries[0].env.payload).toHaveProperty('format', 'markdown')
     expect(deliveries[1].env.payload).not.toHaveProperty('format')
     const received: MessageView[] = []
-    svc.on('message', msg => received.push(msg))
+    svc.on('message', (msg) => received.push(msg))
     messenger.emit('incoming', { ...deliveries[0].env, id: 'received', from: 'node-b' })
     expect(received[0]).toMatchObject(expected)
   })
 
   it('遇到能力不明或旧版的成员，长文本在入库、发给任何人前整条拒绝', () => {
     for (const caps of [undefined, []]) {
-      const { svc, messenger, msgRepo, group } = setup(['node-a', 'node-b'], id => id === 'node-a' ? [CAPS.longText] : caps)
+      const { svc, messenger, msgRepo, group } = setup(['node-a', 'node-b'], (id) =>
+        id === 'node-a' ? [CAPS.longText] : caps
+      )
       const text = '长'.repeat(1366)
       const count = msgRepo.inserted.length
       expect(svc.checkText(group.groupId, text)).toBe('legacy')
       expect(svc.sendText(group.groupId, text)).toBeNull()
       expect(msgRepo.inserted).toHaveLength(count)
-      expect(messenger.sent.some(item => item.env.type === 'msg')).toBe(false)
+      expect(messenger.sent.some((item) => item.env.type === 'msg')).toBe(false)
     }
   })
 
@@ -788,7 +853,7 @@ describe('GroupsService @所有人（决议 #318）', () => {
     expect(svc.checkText(group.groupId, text)).toBe('ok')
     expect(svc.checkText(group.groupId, text, members, 'source')).toBe('oversize')
     expect(svc.sendText(group.groupId, text, members, 'source')).toBeNull()
-    expect(messenger.sent.some(item => item.env.type === 'msg')).toBe(false)
+    expect(messenger.sent.some((item) => item.env.type === 'msg')).toBe(false)
   })
 
   it('发送放行 @all 保留值并剔除自己与未入群 ID', () => {
@@ -808,16 +873,22 @@ describe('GroupsService @所有人（决议 #318）', () => {
     const text = '@产品负责人 看一下'
     const sent = svc.sendText(group.groupId, text, ['node-a'])!
     expect(sent.mentionLinks).toEqual([{ start: 0, end: 6, memberId: 'node-a' }])
-    const wire = messenger.sent.find(m => m.env.id === sent.id)!.env
+    const wire = messenger.sent.find((m) => m.env.id === sent.id)!.env
     expect(wire.payload).not.toHaveProperty('mentionLinks')
     const events: MessageView[] = []
-    svc.on('message', m => events.push(m))
+    svc.on('message', (m) => events.push(m))
     const incoming = makeEnvelope<MsgPayload>(MSG_TYPES.msg, 'node-b', {
-      kind: 'group-text', groupId: group.groupId, groupRev: 1, text: '@林岚 看一下', mentions: ['node-a']
+      kind: 'group-text',
+      groupId: group.groupId,
+      groupRev: 1,
+      text: '@林岚 看一下',
+      mentions: ['node-a']
     })
     messenger.emit('incoming', incoming)
     expect(events[0].mentionLinks).toEqual([{ start: 0, end: 3, memberId: 'node-a' }])
-    expect(JSON.parse(msgRepo.get(incoming.id)!.file_ref!).mentionLinks).toEqual(events[0].mentionLinks)
+    expect(JSON.parse(msgRepo.get(incoming.id)!.file_ref!).mentionLinks).toEqual(
+      events[0].mentionLinks
+    )
   })
 
   it('收端遇到 @all 视同被 @，标记会话并置消息 mentioned', () => {
@@ -1212,11 +1283,17 @@ describe('GroupsService 群简介与群公告', () => {
     // 服务层：patch 校验要求 description.length <= LIMITS.groupDescription（200）
     // 发送合法长度值，验证往返正常
     const withinLimit = '界'.repeat(LIMITS.groupDescription)
-    const updated = owner.updateGroup(group.groupId, { kind: 'set-description', description: withinLimit })
+    const updated = owner.updateGroup(group.groupId, {
+      kind: 'set-description',
+      description: withinLimit
+    })
     expect(updated?.description).toBe(withinLimit)
 
     const withinAnnounce = '告'.repeat(LIMITS.groupAnnounce)
-    const updated2 = owner.updateGroup(group.groupId, { kind: 'set-announce', announce: withinAnnounce })
+    const updated2 = owner.updateGroup(group.groupId, {
+      kind: 'set-announce',
+      announce: withinAnnounce
+    })
     expect(updated2?.announce).toBe(withinAnnounce)
 
     // 超长 patch 被 isSingleOperationPatch 拒绝
@@ -1262,10 +1339,7 @@ describe('GroupsService 群简介与群公告', () => {
     owner.updateGroup(g.groupId, { kind: 'set-announce', announce: '新公告' })
 
     const systemMsgs = msgRepo.inserted.filter((m) => m.kind === 'system')
-    expect(systemMsgs.map((m) => m.content)).toEqual([
-      '你修改了群简介',
-      '你修改了群公告'
-    ])
+    expect(systemMsgs.map((m) => m.content)).toEqual(['你修改了群简介', '你修改了群公告'])
   })
 
   it('旧端 group.info 缺少简介/公告时保留本地值，首次接收填充空串', () => {
@@ -1345,7 +1419,11 @@ describe('GroupsService 群简介与群公告', () => {
     expect(repo.get(local.groupId)).toMatchObject({ description: '远端简介', announce: '', rev: 2 })
 
     send({ ...repo.get(local.groupId)!, announce: '远端公告', rev: 3, updatedTs: 3000 })
-    expect(repo.get(local.groupId)).toMatchObject({ description: '远端简介', announce: '远端公告', rev: 3 })
+    expect(repo.get(local.groupId)).toMatchObject({
+      description: '远端简介',
+      announce: '远端公告',
+      rev: 3
+    })
 
     send({ ...repo.get(local.groupId)!, description: '   ', rev: 4, updatedTs: 4000 })
     expect(repo.get(local.groupId)).toMatchObject({ description: '', announce: '远端公告', rev: 4 })
@@ -1375,10 +1453,24 @@ describe('GroupsService 群简介与群公告', () => {
       )
     }
     send({ ...local, description: '管理员简介', rev: 2, updatedBy: 'node-admin', updatedTs: 2000 })
-    expect(repo.get(local.groupId)).toMatchObject({ description: '管理员简介', announce: '', rev: 2 })
+    expect(repo.get(local.groupId)).toMatchObject({
+      description: '管理员简介',
+      announce: '',
+      rev: 2
+    })
 
-    send({ ...repo.get(local.groupId)!, announce: '管理员公告', rev: 3, updatedBy: 'node-admin', updatedTs: 3000 })
-    expect(repo.get(local.groupId)).toMatchObject({ description: '管理员简介', announce: '管理员公告', rev: 3 })
+    send({
+      ...repo.get(local.groupId)!,
+      announce: '管理员公告',
+      rev: 3,
+      updatedBy: 'node-admin',
+      updatedTs: 3000
+    })
+    expect(repo.get(local.groupId)).toMatchObject({
+      description: '管理员简介',
+      announce: '管理员公告',
+      rev: 3
+    })
   })
 
   it('远端文本每 rev 仅允许一个字段，普通成员与夹带结构变更均拒绝', () => {
@@ -1460,7 +1552,6 @@ describe('GroupsService 群简介与群公告', () => {
   })
 })
 
-
 describe('GroupsService 跨版本全量快照补齐', () => {
   it('漏掉中间 rev 后通过 need/info 补齐文本与各类合法管理变化', () => {
     const secondOperations: GroupPatch[] = [
@@ -1474,15 +1565,31 @@ describe('GroupsService 跨版本全量快照补齐', () => {
     for (const patch of secondOperations) {
       const ownerRepo = new FakeGroupRepo()
       const ownerMessenger = new FakeMessenger()
-      const owner = service({ selfId: 'node-owner', selfIp: '127.0.0.1', groupRepo: ownerRepo, messenger: ownerMessenger })
+      const owner = service({
+        selfId: 'node-owner',
+        selfIp: '127.0.0.1',
+        groupRepo: ownerRepo,
+        messenger: ownerMessenger
+      })
       const memberRepo = new FakeGroupRepo()
       const memberMessenger = new FakeMessenger()
-      service({ selfId: 'node-member', selfIp: '127.0.0.1', groupRepo: memberRepo, messenger: memberMessenger })
+      service({
+        selfId: 'node-member',
+        selfIp: '127.0.0.1',
+        groupRepo: memberRepo,
+        messenger: memberMessenger
+      })
       const group = owner.createGroup('补齐测试组', ['node-member', 'node-target'])!
       memberMessenger.emit('incoming', ownerMessenger.sent[0].env)
       owner.updateGroup(group.groupId, { kind: 'set-description', description: '新的群简介' })
       owner.updateGroup(group.groupId, patch)
-      ownerMessenger.emit('incoming', makeEnvelope<GroupPayload>(MSG_TYPES.group, 'node-member', { op: 'need', groupId: group.groupId }))
+      ownerMessenger.emit(
+        'incoming',
+        makeEnvelope<GroupPayload>(MSG_TYPES.group, 'node-member', {
+          op: 'need',
+          groupId: group.groupId
+        })
+      )
       const latest = ownerMessenger.sent[ownerMessenger.sent.length - 1].env
       expect(decode(encode(latest))).toMatchObject({ ok: true, known: true })
       memberMessenger.emit('incoming', latest)
@@ -1501,15 +1608,47 @@ describe('GroupsService 跨版本全量快照补齐', () => {
     service({ selfId: 'node-member', selfIp: '127.0.0.1', groupRepo: repo, messenger })
     const invalidSnapshots: Array<Partial<GroupMeta>> = [
       { updatedBy: 'node-member', description: '越权简介', announce: '越权公告' },
-      { updatedBy: 'node-member', description: '邀请夹带', members: [...local.members, 'node-new'] },
+      {
+        updatedBy: 'node-member',
+        description: '邀请夹带',
+        members: [...local.members, 'node-new']
+      },
       { updatedBy: 'node-admin', description: '角色夹带', adminIds: ['node-admin', 'node-member'] },
-      { updatedBy: 'node-admin', description: '移出群主', members: ['node-admin', 'node-member'], ownerId: 'node-admin', adminIds: [] },
-      { updatedBy: 'node-owner', description: '未知结构组合', name: '改名', avatarHash: 'a'.repeat(64) },
-      { updatedBy: 'node-owner', description: '简介', announce: '公告', name: '改名', rev: local.rev + 2 }
+      {
+        updatedBy: 'node-admin',
+        description: '移出群主',
+        members: ['node-admin', 'node-member'],
+        ownerId: 'node-admin',
+        adminIds: []
+      },
+      {
+        updatedBy: 'node-owner',
+        description: '未知结构组合',
+        name: '改名',
+        avatarHash: 'a'.repeat(64)
+      },
+      {
+        updatedBy: 'node-owner',
+        description: '简介',
+        announce: '公告',
+        name: '改名',
+        rev: local.rev + 2
+      }
     ]
     for (const patch of invalidSnapshots) {
-      const incoming = { ...local, rev: local.rev + 10, updatedTs: local.updatedTs + 1000, ...patch }
-      messenger.emit('incoming', makeEnvelope<GroupPayload>(MSG_TYPES.group, incoming.updatedBy, { op: 'info', group: incoming }))
+      const incoming = {
+        ...local,
+        rev: local.rev + 10,
+        updatedTs: local.updatedTs + 1000,
+        ...patch
+      }
+      messenger.emit(
+        'incoming',
+        makeEnvelope<GroupPayload>(MSG_TYPES.group, incoming.updatedBy, {
+          op: 'info',
+          group: incoming
+        })
+      )
       expect(repo.get(group.groupId)).toEqual(local)
     }
   })
@@ -1518,35 +1657,52 @@ describe('GroupsService 跨版本全量快照补齐', () => {
 // #51：只补齐重新邀请，不把未验证的累计快照当作无条件 LWW 覆盖。
 describe('GroupsService 重新邀请补齐累计快照', () => {
   function client(selfId: string, repo = new FakeGroupRepo()) {
-    const messenger = new FakeMessenger(), msgRepo = new FakeMsgRepo()
-    const svc = new GroupsService({ selfId, messenger: messenger as unknown as Messenger,
-      groupRepo: repo as unknown as GroupRepo, convRepo: new FakeConvRepo() as unknown as ConvRepo,
-      msgRepo: msgRepo as unknown as MsgRepo, getSelfIp: () => '127.0.0.1' })
+    const messenger = new FakeMessenger(),
+      msgRepo = new FakeMsgRepo()
+    const svc = new GroupsService({
+      selfId,
+      messenger: messenger as unknown as Messenger,
+      groupRepo: repo as unknown as GroupRepo,
+      convRepo: new FakeConvRepo() as unknown as ConvRepo,
+      msgRepo: msgRepo as unknown as MsgRepo,
+      getSelfIp: () => '127.0.0.1'
+    })
     return { svc, messenger, repo }
   }
-  function deliver(from: ReturnType<typeof client>, to: ReturnType<typeof client>, target = 'member') {
+  function deliver(
+    from: ReturnType<typeof client>,
+    to: ReturnType<typeof client>,
+    target = 'member'
+  ) {
     const messages = from.messenger.sent.splice(0)
-    for (const { peerId, env } of messages) if (peerId === target && env.type === MSG_TYPES.group) {
-      expect(decode(encode(env))).toMatchObject({ ok: true, known: true })
-      to.messenger.emit('incoming', env, { address: '127.0.0.1' })
-    }
+    for (const { peerId, env } of messages)
+      if (peerId === target && env.type === MSG_TYPES.group) {
+        expect(decode(encode(env))).toMatchObject({ ok: true, known: true })
+        to.messenger.emit('incoming', env, { address: '127.0.0.1' })
+      }
   }
   function fixture(adminPassword = '') {
-    const owner = client('owner'), member = client('member')
-    const group = owner.svc.createGroup('原群名', ['member', 'admin', 'other'], adminPassword, adminPassword ? '原管理提示' : '')!
+    const owner = client('owner'),
+      member = client('member')
+    const group = owner.svc.createGroup(
+      '原群名',
+      ['member', 'admin', 'other'],
+      adminPassword,
+      adminPassword ? '原管理提示' : ''
+    )!
     owner.svc.updateGroup(group.groupId, { kind: 'set-admin', memberId: 'admin', enabled: true })
     deliver(owner, member)
     return { owner, member, groupId: group.groupId }
   }
 
-  it.each(['owner', 'admin'])('已知%s改名后重新邀请，双方成员状态一致且可发言', actorId => {
+  it.each(['owner', 'admin'])('已知%s改名后重新邀请，双方成员状态一致且可发言', (actorId) => {
     const { owner, member, groupId } = fixture()
     const actor = actorId === 'owner' ? owner : client('admin', owner.repo)
     actor.svc.updateGroup(groupId, { kind: 'remove', memberIds: ['member'] })
     deliver(actor, member)
     expect(member.svc.get(groupId)?.amMember).toBe(false)
     actor.svc.updateGroup(groupId, { kind: 'rename', name: '离组期间改名' })
-    expect(actor.messenger.sent.some(item => item.peerId === 'member')).toBe(false)
+    expect(actor.messenger.sent.some((item) => item.peerId === 'member')).toBe(false)
     actor.svc.updateGroup(groupId, { kind: 'invite', memberIds: ['member'] })
     deliver(actor, member)
     expect(member.repo.get(groupId)).toEqual(owner.repo.get(groupId))
@@ -1560,26 +1716,36 @@ describe('GroupsService 重新邀请补齐累计快照', () => {
     deliver(member, owner, 'owner')
     const stale = member.repo.get(groupId)!
     const patches: GroupPatch[] = [
-      { kind: 'rename', name: '新群名' }, { kind: 'set-avatar', avatarHash: 'a'.repeat(64) },
-      { kind: 'set-description', description: '新简介' }, { kind: 'set-announce', announce: '新公告' },
+      { kind: 'rename', name: '新群名' },
+      { kind: 'set-avatar', avatarHash: 'a'.repeat(64) },
+      { kind: 'set-description', description: '新简介' },
+      { kind: 'set-announce', announce: '新公告' },
       { kind: 'invite', memberIds: ['member', 'new-member'] }
     ]
     for (const patch of patches) owner.svc.updateGroup(groupId, patch)
     owner.messenger.sent.length = 0 // 模拟邀请信息未抵达，主动索取当前快照。
-    owner.messenger.emit('incoming', makeEnvelope<GroupPayload>(MSG_TYPES.group, 'member', { op: 'need', groupId }))
+    owner.messenger.emit(
+      'incoming',
+      makeEnvelope<GroupPayload>(MSG_TYPES.group, 'member', { op: 'need', groupId })
+    )
     let updates = 0
-    member.svc.on('group', () => { updates++ })
+    member.svc.on('group', () => {
+      updates++
+    })
     deliver(owner, member)
     const latest = owner.repo.get(groupId)!
     expect(member.repo.get(groupId)).toEqual(latest)
     expect(updates).toBe(1)
-    for (const group of [stale, latest]) member.messenger.emit('incoming',
-      makeEnvelope<GroupPayload>(MSG_TYPES.group, group.updatedBy, { op: 'info', group }))
+    for (const group of [stale, latest])
+      member.messenger.emit(
+        'incoming',
+        makeEnvelope<GroupPayload>(MSG_TYPES.group, group.updatedBy, { op: 'info', group })
+      )
     expect(member.repo.get(groupId)).toEqual(latest)
     expect(updates).toBe(1)
   })
 
-  it.each(['owner', 'admin'])('错过重邀时向原%s确认转发快照，确认后恢复发言', actorId => {
+  it.each(['owner', 'admin'])('错过重邀时向原%s确认转发快照，确认后恢复发言', (actorId) => {
     const { owner, member, groupId } = fixture()
     owner.svc.updateGroup(groupId, { kind: 'remove', memberIds: ['member'] })
     deliver(owner, member)
@@ -1590,11 +1756,16 @@ describe('GroupsService 重新邀请补齐累计快照', () => {
     const latest = actor.repo.get(groupId)!
     actor.messenger.sent.length = 0
     member.messenger.sent.length = 0
-    const relay = makeEnvelope<GroupPayload>(MSG_TYPES.group, 'other', { op: 'info', group: latest })
+    const relay = makeEnvelope<GroupPayload>(MSG_TYPES.group, 'other', {
+      op: 'info',
+      group: latest
+    })
     member.messenger.emit('incoming', relay)
     member.messenger.emit('incoming', relay)
     expect(member.svc.get(groupId)?.amMember).toBe(false)
-    expect(member.messenger.sent).toMatchObject([{ peerId: actorId, env: { payload: { op: 'need', groupId } } }])
+    expect(member.messenger.sent).toMatchObject([
+      { peerId: actorId, env: { payload: { op: 'need', groupId } } }
+    ])
     deliver(member, actor, actorId)
     deliver(actor, member)
     expect(member.repo.get(groupId)).toEqual(latest)
@@ -1606,25 +1777,37 @@ describe('GroupsService 重新邀请补齐累计快照', () => {
     owner.svc.updateGroup(groupId, { kind: 'remove', memberIds: ['member'] })
     deliver(owner, member)
     const local = member.repo.get(groupId)!
-    const base: GroupMeta = { ...local, name: '累计改名', avatarHash: 'a'.repeat(64),
-      members: [...local.members, 'member'], rev: local.rev + 10, updatedTs: local.updatedTs + 1000,
-      updatedBy: 'owner' }
+    const base: GroupMeta = {
+      ...local,
+      name: '累计改名',
+      avatarHash: 'a'.repeat(64),
+      members: [...local.members, 'member'],
+      rev: local.rev + 10,
+      updatedTs: local.updatedTs + 1000,
+      updatedBy: 'owner'
+    }
     const invalid: Array<{ patch?: Partial<GroupMeta>; sender?: string }> = [
       { patch: { rev: local.rev + 2 } },
-      { patch: { creatorId: 'other' } }, { patch: { adminSecretHash: 'b'.repeat(64) } },
+      { patch: { creatorId: 'other' } },
+      { patch: { adminSecretHash: 'b'.repeat(64) } },
       { patch: { adminHint: '改管理身份' } },
       { patch: { ownerId: 'admin', adminIds: [] } },
       { patch: { adminIds: ['admin', 'other'] } },
-      { patch: { members: base.members.filter(id => id !== 'other') } },
+      { patch: { members: base.members.filter((id) => id !== 'other') } },
       { patch: { updatedBy: 'other' }, sender: 'other' },
       { patch: { updatedBy: 'member' }, sender: 'member' },
       { sender: 'other' }
     ]
     let updates = 0
-    member.svc.on('group', () => { updates++ })
+    member.svc.on('group', () => {
+      updates++
+    })
     for (const { patch, sender } of invalid) {
       const incoming = { ...base, ...patch }
-      const env = makeEnvelope<GroupPayload>(MSG_TYPES.group, sender ?? incoming.updatedBy, { op: 'info', group: incoming })
+      const env = makeEnvelope<GroupPayload>(MSG_TYPES.group, sender ?? incoming.updatedBy, {
+        op: 'info',
+        group: incoming
+      })
       expect(decode(encode(env))).toMatchObject({ ok: true, known: true })
       member.messenger.emit('incoming', env, { address: local.creatorIp })
       expect(member.repo.get(groupId)).toEqual(local)

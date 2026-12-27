@@ -96,7 +96,6 @@ function platformLabel(platform: PeerView['platform']): string {
   if (platform === 'mac') return 'macOS'
   return 'Linux'
 }
-
 </script>
 
 <template>
@@ -133,7 +132,10 @@ function platformLabel(platform: PeerView['platform']): string {
             v-model:value="remark"
             maxlength="32"
             placeholder=""
-            :input-props="{ id: 'peer-remark', 'aria-describedby': 'peer-remark-privacy peer-remark-hint' }"
+            :input-props="{
+              id: 'peer-remark',
+              'aria-describedby': 'peer-remark-privacy peer-remark-hint'
+            }"
             @update:value="onRemarkInput"
             @keydown.enter.prevent="saveRemark"
           />
@@ -144,7 +146,13 @@ function platformLabel(platform: PeerView['platform']): string {
       <section class="profile-section">
         <div class="section-head">
           <span>{{ tr('详细信息') }}</span>
-          <NButton v-if="previousNwtChat" text type="primary" size="small" @click="emit('compat', previousNwtChat)">
+          <NButton
+            v-if="previousNwtChat"
+            text
+            type="primary"
+            size="small"
+            @click="emit('compat', previousNwtChat)"
+          >
             {{ tr('打开内网通会话') }}
           </NButton>
         </div>
@@ -173,7 +181,9 @@ function platformLabel(platform: PeerView['platform']): string {
       </section>
 
       <footer class="profile-actions">
-        <span class="save-state" role="status" :class="{ error: error }">{{ error || (saved ? tr('已保存') : '') }}</span>
+        <span class="save-state" role="status" :class="{ error: error }">{{
+          error || (saved ? tr('已保存') : '')
+        }}</span>
         <NButton
           secondary
           :disabled="saving || !remarkChanged"
@@ -183,7 +193,10 @@ function platformLabel(platform: PeerView['platform']): string {
           <template #icon><PantryIcon name="check" :size="14" /></template>
           {{ saving ? tr('保存中') : tr('保存备注') }}
         </NButton>
-        <NButton type="primary" @click="fallbackNwtChat ? emit('compat', fallbackNwtChat) : emit('chat', peer.nodeId)">
+        <NButton
+          type="primary"
+          @click="fallbackNwtChat ? emit('compat', fallbackNwtChat) : emit('chat', peer.nodeId)"
+        >
           <template #icon><PantryIcon name="chat" :size="15" /></template>
           {{ fallbackNwtChat ? tr('用内网通发消息') : tr('发消息') }}
         </NButton>
@@ -338,22 +351,44 @@ h2 {
   color: var(--danger);
 }
 @container (max-width: 480px) {
-  .profile-sheet { width: calc(100% - 32px); }
-  .profile-hero { padding: 16px; }
-  .profile-section { margin-inline: 16px; }
-  .profile-actions { padding-inline: 16px; }
+  .profile-sheet {
+    width: calc(100% - 32px);
+  }
+  .profile-hero {
+    padding: 16px;
+  }
+  .profile-section {
+    margin-inline: 16px;
+  }
+  .profile-actions {
+    padding-inline: 16px;
+  }
 }
 /* 缩放后高度更紧张，保留标签和值并排，避免把发消息按钮挤出首屏。 */
 @media (max-height: 600px) {
-  .profile-sheet { margin-bottom: 12px; }
-  .profile-hero { padding-block: 12px; }
-  .profile-section { padding-block: 12px; }
-  .section-head { margin-bottom: 8px; }
-  .info-list { gap: 8px; }
+  .profile-sheet {
+    margin-bottom: 12px;
+  }
+  .profile-hero {
+    padding-block: 12px;
+  }
+  .profile-section {
+    padding-block: 12px;
+  }
+  .section-head {
+    margin-bottom: 8px;
+  }
+  .info-list {
+    gap: 8px;
+  }
 }
 @container (max-width: 380px) {
-  .profile-hero { align-items: flex-start; }
-  .identity-row h2 { max-width: 100%; }
+  .profile-hero {
+    align-items: flex-start;
+  }
+  .identity-row h2 {
+    max-width: 100%;
+  }
   .identity-row {
     flex-direction: column;
     align-items: flex-start;

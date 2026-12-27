@@ -12,11 +12,11 @@
 
 ## Download Teahouse
 
-| System | 1.2.0 stable installer | Other formats |
-| --- | --- | --- |
-| **Windows 10 or later (64-bit)** | [Installer][win64] | [Portable][portable64] |
-| **UOS 20 / Debian 10 or later** | DEB [x64][deb64] · [ARM64][debarm] | AppImage [x64][app64] · [ARM64][apparm] |
-| **macOS 12 or later** | DMG [Apple silicon][macarm] · [Intel][macintel] | ZIP [Apple silicon][ziparm] · [Intel][zipintel] |
+| System                           | 1.2.0 stable installer                          | Other formats                                   |
+| -------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| **Windows 10 or later (64-bit)** | [Installer][win64]                              | [Portable][portable64]                          |
+| **UOS 20 / Debian 10 or later**  | DEB [x64][deb64] · [ARM64][debarm]              | AppImage [x64][app64] · [ARM64][apparm]         |
+| **macOS 12 or later**            | DMG [Apple silicon][macarm] · [Intel][macintel] | ZIP [Apple silicon][ziparm] · [Intel][zipintel] |
 
 **Upgrading from a 1.2.0 beta?** Back up important chats, quit Teahouse and install the stable release manually. The LAN updater skips this upgrade.
 
@@ -35,7 +35,7 @@ The Mac builds are unsigned. If macOS blocks the first launch, verify the downlo
 
 ![A photo exhibition group in Teahouse 1.2.0 with a “Polish draft” prompt above the message box. Names and messages are fictional.](assets/readme/v1.2.0/chat-en.png)
 
-*Teahouse 1.2.0 · With the assistant enabled, select “Polish draft” above the message box to refine your wording.*
+_Teahouse 1.2.0 · With the assistant enabled, select “Polish draft” above the message box to refine your wording._
 
 <details>
 <summary>View the same chat in dark mode</summary>
@@ -54,13 +54,13 @@ The Mac builds are unsigned. If macOS blocks the first launch, verify the downlo
 <details>
 <summary>Search messages, copy text from pictures, share files or show your screen</summary>
 
-| Task | Steps when both people use Teahouse |
-| --- | --- |
-| Find a decision | Press `Ctrl+F` in the chat (`⌘F` on Mac). Search by keyword, filename, sender or date. Select a result to see the original message. |
-| Copy a number from a screenshot | Double-click the picture, choose **Recognize text**, then select and copy the text on the image. Recognition works offline on your computer. |
-| Share an Excel or WPS table | Choose **+ → Formatted message** beside the message box. Paste the cells, select the text and click the table button to preview it before sending. |
-| Share a folder | Choose a local folder in **My file cabinet**. Under **Who has access**, give each person upload or download access. Click the name, size or modification time heading to sort, then click again to reverse the order. |
-| Show your screen | Ask a colleague to request a screen view in a private chat. You approve the request, choose the screen and can stop at any time. The viewer has read-only access. |
+| Task                            | Steps when both people use Teahouse                                                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Find a decision                 | Press `Ctrl+F` in the chat (`⌘F` on Mac). Search by keyword, filename, sender or date. Select a result to see the original message.                                                                                   |
+| Copy a number from a screenshot | Double-click the picture, choose **Recognize text**, then select and copy the text on the image. Recognition works offline on your computer.                                                                          |
+| Share an Excel or WPS table     | Choose **+ → Formatted message** beside the message box. Paste the cells, select the text and click the table button to preview it before sending.                                                                    |
+| Share a folder                  | Choose a local folder in **My file cabinet**. Under **Who has access**, give each person upload or download access. Click the name, size or modification time heading to sort, then click again to reverse the order. |
+| Show your screen                | Ask a colleague to request a screen view in a private chat. You approve the request, choose the screen and can stop at any time. The viewer has read-only access.                                                     |
 
 Use **Settings → Appearance → Chat font size** to resize text in messages and the message box together.
 
@@ -74,13 +74,13 @@ Try asking **“What should I follow up on today?”** The assistant checks your
 
 ![Mazi’s daily brief shows two colleagues waiting for a reply, with links to their messages.](assets/readme/v1.2.0/assistant-en.png)
 
-| What you want to do | Where to start |
-| --- | --- |
-| Catch up on a chat | In the chat header, choose **⋯ → Recap unread**. If you’re caught up, choose **Recent messages**. |
-| Draft a reply | Right-click an incoming text message and choose **Help me reply**. Select a suggestion and click **Insert** to put it in an empty draft. You decide when to send it. |
-| Refine a draft | Choose **Polish draft**, compare the result with your original and decide whether to click **Replace draft**. |
-| Check a schedule change | Choose **⋯ → Ask assistant** and ask “What time did we move the review to?” Click a citation to check the original Teahouse message. |
-| Count messages across chats | In the assistant, select **All chats** and ask “How many direct messages did I receive on Neiwangtong today?” Then ask “What about yesterday?” |
+| What you want to do         | Where to start                                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Catch up on a chat          | In the chat header, choose **⋯ → Recap unread**. If you’re caught up, choose **Recent messages**.                                                                    |
+| Draft a reply               | Right-click an incoming text message and choose **Help me reply**. Select a suggestion and click **Insert** to put it in an empty draft. You decide when to send it. |
+| Refine a draft              | Choose **Polish draft**, compare the result with your original and decide whether to click **Replace draft**.                                                        |
+| Check a schedule change     | Choose **⋯ → Ask assistant** and ask “What time did we move the review to?” Click a citation to check the original Teahouse message.                                 |
+| Count messages across chats | In the assistant, select **All chats** and ask “How many direct messages did I receive on Neiwangtong today?” Then ask “What about yesterday?”                       |
 
 **What goes to a model?** The daily brief runs locally. **Find follow-ups** sends selected excerpts to your model for review. Questions, recaps and writing requests may send your question, up to three recent turns, relevant Teahouse messages (including sender, chat name and time) or your draft. If you configure embeddings, the embedding service may also receive your question and candidate excerpts. Check each provider’s data retention policy first.
 

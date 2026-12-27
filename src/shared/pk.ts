@@ -21,7 +21,12 @@ export function isPkRef(value: unknown): value is PkRefView {
   if (!value || typeof value !== 'object') return false
   const ref = value as { game?: unknown; result?: unknown }
   if (ref.game === 'dice') {
-    return typeof ref.result === 'number' && Number.isInteger(ref.result) && ref.result >= 1 && ref.result <= 6
+    return (
+      typeof ref.result === 'number' &&
+      Number.isInteger(ref.result) &&
+      ref.result >= 1 &&
+      ref.result <= 6
+    )
   }
   return (
     ref.game === 'rps' &&

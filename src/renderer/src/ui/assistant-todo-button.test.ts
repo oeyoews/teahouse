@@ -13,20 +13,36 @@ const code = ts.transpileModule(script.content, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText
 
-const source: AssistantSource = { convId: 'group:a', msgId: 'm1', seq: 1, ts: 1, text: '清单准备好了吗？', sender: '小林' }
+const source: AssistantSource = {
+  convId: 'group:a',
+  msgId: 'm1',
+  seq: 1,
+  ts: 1,
+  text: '清单准备好了吗？',
+  sender: '小林'
+}
 
 function harness() {
   const props = vue.shallowReactive({ source })
   const todos = vue.shallowReactive({
-    busy: false, error: '', item: undefined as AssistantTodo | undefined,
-    find(row: AssistantSource) { return this.item?.source.msgId === row.msgId ? this.item : undefined },
+    busy: false,
+    error: '',
+    item: undefined as AssistantTodo | undefined,
+    find(row: AssistantSource) {
+      return this.item?.source.msgId === row.msgId ? this.item : undefined
+    },
     act: vi.fn().mockResolvedValue(true)
   })
   const modules: Record<string, unknown> = {
-    vue, '../utils/i18n': { tr }, './PantryIcon.vue': { default: {} },
+    vue,
+    '../utils/i18n': { tr },
+    './PantryIcon.vue': { default: {} },
     '../stores/assistant-todos': { useAssistantTodosStore: () => todos }
   }
-  const component = new Function('require', 'exports', code + '\nreturn exports.default')((name: string) => modules[name], {})
+  const component = new Function('require', 'exports', code + '\nreturn exports.default')(
+    (name: string) => modules[name],
+    {}
+  )
   const emit = vi.fn()
   const render = component.setup(props, { emit })
   const button = () => render(props, []).props
@@ -36,7 +52,11 @@ function harness() {
 describe('手动记为待办', () => {
   it('打开不自动保存，等待时连续点击仅添加所选原话一次', async () => {
     const { button, todos, emit } = harness()
-    expect(button()).toMatchObject({ type: 'button', 'aria-label': '记为待办', 'aria-description': source.text })
+    expect(button()).toMatchObject({
+      type: 'button',
+      'aria-label': '记为待办',
+      'aria-description': source.text
+    })
     expect(todos.act).not.toHaveBeenCalled()
     const save = button().onClick()
     expect(button()).toMatchObject({ 'aria-busy': true, 'aria-disabled': true })
@@ -50,14 +70,17 @@ describe('手动记为待办', () => {
     expect(todos.act).toHaveBeenCalledWith('add', source)
   })
 
-  it.each(['done', 'cancelled'] as const)('个人清单中的 %s 项不能在回顾中被重开', async status => {
-    const { button, todos } = harness()
-    todos.item = { source, status, updatedAt: 2 }
-    expect(button()).toMatchObject({ 'aria-disabled': true, 'data-status': status })
-    expect(button().title).toContain('我的待办')
-    await button().onClick()
-    expect(todos.act).not.toHaveBeenCalled()
-  })
+  it.each(['done', 'cancelled'] as const)(
+    '个人清单中的 %s 项不能在回顾中被重开',
+    async (status) => {
+      const { button, todos } = harness()
+      todos.item = { source, status, updatedAt: 2 }
+      expect(button()).toMatchObject({ 'aria-disabled': true, 'data-status': status })
+      expect(button().title).toContain('我的待办')
+      await button().onClick()
+      expect(todos.act).not.toHaveBeenCalled()
+    }
+  )
 
   it('其他操作占用时忽略点击，失败原位提示并允许重试', async () => {
     const { button, todos } = harness()

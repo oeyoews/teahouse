@@ -22,11 +22,11 @@ export type CabinetViewMode = 'list' | 'grid'
 
 const VIEW_MODE_KEY = 'pantry.cabinet.viewMode'
 
-export const SHARE_MODE_OPTIONS = computed<Array<{ label: string; value: ShareMode }>>(() => ([
+export const SHARE_MODE_OPTIONS = computed<Array<{ label: string; value: ShareMode }>>(() => [
   { label: tr('不可访问'), value: 'off' },
   { label: tr('可下载'), value: 'read' },
   { label: tr('可下载和上传'), value: 'write' }
-]))
+])
 
 export function cabinetPeerName(p: PeerView): string {
   return p.remark || p.nick || p.nodeId.slice(0, 8)
@@ -43,15 +43,21 @@ export const useCabinetStore = defineStore('cabinet', () => {
   const viewMode = ref<CabinetViewMode>('list')
   const toast = ref('')
   let toastTimer: ReturnType<typeof setTimeout> | null = null
-  const browser = useShareBrowser(() => target.value.kind === 'peer' ? target.value.peerId : null)
+  const browser = useShareBrowser(() => (target.value.kind === 'peer' ? target.value.peerId : null))
 
   const shareRoot = computed(() => settings.value?.fileCabinet.root ?? '')
   const shareMode = computed((): ShareMode => settings.value?.fileCabinet.mode ?? 'off')
   const shareAudience = computed(() => {
     if (!shareRoot.value) return tr('尚未选择文件夹')
     const exceptions = grants.value.filter((g) => g.mode !== shareMode.value)
-    if (shareMode.value === 'off') return exceptions.length ? tr('已向 {0} 位同事开放', { 0: exceptions.length }) : tr('仅自己可见')
-    if (exceptions.length) return shareMode.value === 'write' ? tr('默认可下载和上传，部分同事另有权限') : tr('默认可下载，部分同事另有权限')
+    if (shareMode.value === 'off')
+      return exceptions.length
+        ? tr('已向 {0} 位同事开放', { 0: exceptions.length })
+        : tr('仅自己可见')
+    if (exceptions.length)
+      return shareMode.value === 'write'
+        ? tr('默认可下载和上传，部分同事另有权限')
+        : tr('默认可下载，部分同事另有权限')
     return shareMode.value === 'write' ? tr('所有同事可下载和上传') : tr('所有同事可下载')
   })
   const cabinetPeers = computed((): PeerView[] => {
@@ -104,7 +110,11 @@ export const useCabinetStore = defineStore('cabinet', () => {
       browser.updateTransfer(view)
     })
     // 首次展示访问范围时，个人权限与默认权限必须都已就绪。
-    const [initialSettings] = await Promise.all([window.pantry.getSettings(), loadGrants(), loadRecentUploads()])
+    const [initialSettings] = await Promise.all([
+      window.pantry.getSettings(),
+      loadGrants(),
+      loadRecentUploads()
+    ])
     settings.value = pendingSettings ?? initialSettings
   }
 
@@ -174,7 +184,8 @@ export const useCabinetStore = defineStore('cabinet', () => {
   }
 
   async function revealShareRoot(path = ''): Promise<void> {
-    if (!await window.pantry.revealShareRoot(path)) flashToast(tr('无法打开这个位置，请刷新文件列表。'))
+    if (!(await window.pantry.revealShareRoot(path)))
+      flashToast(tr('无法打开这个位置，请刷新文件列表。'))
   }
 
   async function changeShareMode(mode: ShareMode): Promise<void> {
@@ -195,10 +206,34 @@ export const useCabinetStore = defineStore('cabinet', () => {
 
   return {
     ...browser,
-    initialized, settings, grants, recentUploads, shareRootError, target,
-    minePage, viewMode, toast, shareRoot, shareMode, shareAudience,
-    cabinetPeers, grantCandidates, activePeer, init, flashToast, selectMine,
-    selectPeer, revealUpload, setViewMode, loadGrants, loadRecentUploads, pickShareRoot,
-    clearShareRoot, revealShareRoot, changeShareMode, changeGrant, removeGrant
+    initialized,
+    settings,
+    grants,
+    recentUploads,
+    shareRootError,
+    target,
+    minePage,
+    viewMode,
+    toast,
+    shareRoot,
+    shareMode,
+    shareAudience,
+    cabinetPeers,
+    grantCandidates,
+    activePeer,
+    init,
+    flashToast,
+    selectMine,
+    selectPeer,
+    revealUpload,
+    setViewMode,
+    loadGrants,
+    loadRecentUploads,
+    pickShareRoot,
+    clearShareRoot,
+    revealShareRoot,
+    changeShareMode,
+    changeGrant,
+    removeGrant
   }
 })

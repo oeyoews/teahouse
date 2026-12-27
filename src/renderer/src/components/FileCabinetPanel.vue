@@ -12,15 +12,43 @@ const props = defineProps<{ peerId: string; peerName: string }>()
 const emit = defineEmits<{ close: [] }>()
 const browser = useShareBrowser(() => props.peerId)
 const {
-  entries, path, perm, total, truncated, loading, loadingMore, failReason, moreFailReason,
-  picked, downloading, uploading, note: downloadNote, transfer, canUpload, crumbs,
-  failText, moreFailText, pickedCount, allLoadedPicked: allPagePicked,
-  pickAllLabel, progressPercent, load, loadMore, goUp, openRow: onRowOpen,
-  toggleAll, togglePick, download, upload, cancelTransfer: cancelDownload
+  entries,
+  path,
+  perm,
+  total,
+  truncated,
+  loading,
+  loadingMore,
+  failReason,
+  moreFailReason,
+  picked,
+  downloading,
+  uploading,
+  note: downloadNote,
+  transfer,
+  canUpload,
+  crumbs,
+  failText,
+  moreFailText,
+  pickedCount,
+  allLoadedPicked: allPagePicked,
+  pickAllLabel,
+  progressPercent,
+  load,
+  loadMore,
+  goUp,
+  openRow: onRowOpen,
+  toggleAll,
+  togglePick,
+  download,
+  upload,
+  cancelTransfer: cancelDownload
 } = browser
 const dragActive = ref(false)
 const uploadHint = computed(() => tr('上传的文件会按你的名字归入对方文件柜。'))
-const downloadHint = computed(() => tr('下载默认落到「文件保存位置」下的「文件柜-对方名称」，也可以「另存为」自选目录。'))
+const downloadHint = computed(() =>
+  tr('下载默认落到「文件保存位置」下的「文件柜-对方名称」，也可以「另存为」自选目录。')
+)
 
 function onScroll(event: Event): void {
   // 翻页失败后暂停自动续拉，保留已加载条目供用户重试。
@@ -87,9 +115,17 @@ onUnmounted(stopTransfer)
     @drop.prevent="onDrop"
   >
     <header class="panel-head">
-      <span class="panel-title" :title="tr('{0} 的文件柜', { 0: peerName })">{{ tr('{0}的文件柜', { 0: peerName }) }}</span>
-      <span v-if="!loading && !failReason" class="perm" :class="perm">{{ canUpload ? tr('可下载和上传') : tr('可下载') }}</span>
-      <button class="icon-control compact-icon icon-btn" :title="tr('在文件柜里打开')" @click="openInCabinet">
+      <span class="panel-title" :title="tr('{0} 的文件柜', { 0: peerName })">{{
+        tr('{0}的文件柜', { 0: peerName })
+      }}</span>
+      <span v-if="!loading && !failReason" class="perm" :class="perm">{{
+        canUpload ? tr('可下载和上传') : tr('可下载')
+      }}</span>
+      <button
+        class="icon-control compact-icon icon-btn"
+        :title="tr('在文件柜里打开')"
+        @click="openInCabinet"
+      >
         <PantryIcon name="external" size="compact" />
       </button>
       <button class="icon-control compact-icon icon-btn" :title="tr('关闭')" @click="emit('close')">
@@ -98,7 +134,12 @@ onUnmounted(stopTransfer)
     </header>
 
     <div class="crumbs">
-      <button class="icon-control compact-icon icon-btn" :title="tr('返回上级')" :disabled="crumbs.length < 2 || loading" @click="goUp">
+      <button
+        class="icon-control compact-icon icon-btn"
+        :title="tr('返回上级')"
+        :disabled="crumbs.length < 2 || loading"
+        @click="goUp"
+      >
         <PantryIcon name="chevron-left" size="compact" />
       </button>
       <div class="crumb-track">
@@ -114,14 +155,33 @@ onUnmounted(stopTransfer)
           </button>
         </template>
       </div>
-      <button class="icon-control compact-icon icon-btn" :title="tr('刷新')" :disabled="loading" @click="load(path)">
+      <button
+        class="icon-control compact-icon icon-btn"
+        :title="tr('刷新')"
+        :disabled="loading"
+        @click="load(path)"
+      >
         <PantryIcon name="refresh" size="compact" />
       </button>
     </div>
 
     <div v-if="canUpload" class="actions upload-actions tool-wrap" :data-tip="uploadHint">
-      <button class="ghost" :aria-description="uploadHint" :disabled="uploading" @click="upload(true)">{{ tr('上传文件夹') }}</button>
-      <button class="ghost" :aria-description="uploadHint" :disabled="uploading" @click="upload(false)">{{ tr('上传文件') }}</button>
+      <button
+        class="ghost"
+        :aria-description="uploadHint"
+        :disabled="uploading"
+        @click="upload(true)"
+      >
+        {{ tr('上传文件夹') }}
+      </button>
+      <button
+        class="ghost"
+        :aria-description="uploadHint"
+        :disabled="uploading"
+        @click="upload(false)"
+      >
+        {{ tr('上传文件') }}
+      </button>
     </div>
     <div v-if="dragActive && canUpload" class="hint" role="status">{{ uploadHint }}</div>
 
@@ -158,7 +218,11 @@ onUnmounted(stopTransfer)
             @change="togglePick(entry.name)"
           />
           <FileTypeIcon class="row-icon" :name="entry.name" :dir="entry.isDir" :size="20" />
-          <span class="row-name" :title="entry.isDir ? entry.name + '\n' + tr('双击进文件夹') : entry.name">{{ entry.name }}</span>
+          <span
+            class="row-name"
+            :title="entry.isDir ? entry.name + '\n' + tr('双击进文件夹') : entry.name"
+            >{{ entry.name }}</span
+          >
           <span class="row-size">{{ entry.isDir ? '' : formatBytes(entry.size) }}</span>
         </div>
         <div v-if="loadingMore" class="hint small">{{ tr('正在加载更多…') }}</div>
@@ -166,12 +230,17 @@ onUnmounted(stopTransfer)
           <span>{{ moreFailText }}</span>
           <button class="retry" @click="loadMore">{{ tr('重试') }}</button>
         </div>
-        <div v-else-if="truncated" class="hint small">{{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}</div>
+        <div v-else-if="truncated" class="hint small">
+          {{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}
+        </div>
       </div>
     </template>
 
     <div v-if="transfer || downloadNote" class="progress-row">
-      <div v-if="transfer && (transfer.status === 'accepted' || transfer.status === 'offering')" class="bar">
+      <div
+        v-if="transfer && (transfer.status === 'accepted' || transfer.status === 'offering')"
+        class="bar"
+      >
         <span class="bar-fill" :style="{ width: `${progressPercent}%` }"></span>
       </div>
       <span class="progress-text">{{ downloadNote || `${progressPercent}%` }}</span>
@@ -179,19 +248,41 @@ onUnmounted(stopTransfer)
         v-if="transfer && (transfer.status === 'accepted' || transfer.status === 'offering')"
         class="link"
         @click="cancelDownload"
-      >{{ tr('取消') }}</button>
+      >
+        {{ tr('取消') }}
+      </button>
       <button
         v-else-if="transfer?.status === 'done' && transfer.direction === 'in'"
         class="link"
         @click="revealDone"
-      >{{ tr('打开位置') }}</button>
+      >
+        {{ tr('打开位置') }}
+      </button>
     </div>
 
-    <footer v-if="!loading && !failReason && entries.length" class="panel-foot" :class="{ idle: !pickedCount }">
+    <footer
+      v-if="!loading && !failReason && entries.length"
+      class="panel-foot"
+      :class="{ idle: !pickedCount }"
+    >
       <span class="foot-sum" role="status">{{ tr('已选 {0} 项', { 0: pickedCount }) }}</span>
       <div class="actions tool-wrap" :data-tip="downloadHint">
-        <button class="ghost" :aria-description="downloadHint" :disabled="downloading" @click="download(true)">{{ tr('另存为') }}</button>
-        <button class="primary" :aria-description="downloadHint" :disabled="downloading" @click="download(false)">{{ tr('下载（{0}）', { 0: pickedCount }) }}</button>
+        <button
+          class="ghost"
+          :aria-description="downloadHint"
+          :disabled="downloading"
+          @click="download(true)"
+        >
+          {{ tr('另存为') }}
+        </button>
+        <button
+          class="primary"
+          :aria-description="downloadHint"
+          :disabled="downloading"
+          @click="download(false)"
+        >
+          {{ tr('下载（{0}）', { 0: pickedCount }) }}
+        </button>
       </div>
     </footer>
   </aside>
@@ -451,7 +542,9 @@ onUnmounted(stopTransfer)
 }
 
 /* 与主窗一致，选中时不改变末行的可点击区域。 */
-.panel-foot.idle { visibility: hidden; }
+.panel-foot.idle {
+  visibility: hidden;
+}
 
 .actions::after {
   left: auto;
@@ -460,7 +553,10 @@ onUnmounted(stopTransfer)
   transform: none;
 }
 
-.upload-actions { align-self: flex-end; margin: 4px 8px; }
+.upload-actions {
+  align-self: flex-end;
+  margin: 4px 8px;
+}
 
 .actions {
   flex-shrink: 0;

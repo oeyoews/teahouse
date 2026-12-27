@@ -59,7 +59,6 @@ async function invite(): Promise<void> {
     inviting.value = false
   }
 }
-
 </script>
 
 <template>
@@ -78,7 +77,9 @@ async function invite(): Promise<void> {
       >
         <header class="head">
           <h3 id="group-invite-dialog-title">{{ tr('添加群成员') }}</h3>
-          <span id="group-invite-destination" class="destination" :title="group.name">{{ group.name }}</span>
+          <span id="group-invite-destination" class="destination" :title="group.name">{{
+            group.name
+          }}</span>
         </header>
 
         <RecipientPicker
@@ -94,14 +95,11 @@ async function invite(): Promise<void> {
         />
 
         <div class="foot">
-          <span class="status error" aria-live="polite">{{ error || (!remaining ? tr('已满员') : '') }}</span>
+          <span class="status error" aria-live="polite">{{
+            error || (!remaining ? tr('已满员') : '')
+          }}</span>
           <NButton secondary :disabled="inviting" @click="requestClose">{{ tr('取消') }}</NButton>
-          <NButton
-            type="primary"
-            :disabled="!canInvite"
-            :loading="inviting"
-            @click="invite"
-          >
+          <NButton type="primary" :disabled="!canInvite" :loading="inviting" @click="invite">
             {{ inviting ? tr('添加中') : tr('添加') }}
           </NButton>
         </div>

@@ -106,14 +106,16 @@ function drainPreviews(): void {
     if (job.started) continue
     job.started = true
     runningPreviews += 1
-    void resolvePreview(id).then((src) => {
-      completedPreviews.set(id, src)
-      for (const apply of job.listeners.values()) apply(src)
-    }).finally(() => {
-      previewJobs.delete(id)
-      runningPreviews -= 1
-      drainPreviews()
-    })
+    void resolvePreview(id)
+      .then((src) => {
+        completedPreviews.set(id, src)
+        for (const apply of job.listeners.values()) apply(src)
+      })
+      .finally(() => {
+        previewJobs.delete(id)
+        runningPreviews -= 1
+        drainPreviews()
+      })
   }
 }
 

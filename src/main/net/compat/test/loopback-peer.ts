@@ -34,8 +34,8 @@ export async function bindLoopbackPeer(): Promise<Socket> {
       if ((code !== 'EADDRINUSE' && code !== 'EACCES') || attempt >= 32) throw error
     } finally {
       await Promise.all([
-        new Promise<void>(resolve => tcp.close(() => resolve())),
-        new Promise<void>(resolve => local.close(resolve))
+        new Promise<void>((resolve) => tcp.close(() => resolve())),
+        new Promise<void>((resolve) => local.close(resolve))
       ])
       await afterLoopbackClose()
     }

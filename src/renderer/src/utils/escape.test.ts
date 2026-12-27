@@ -2,8 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { isPlainEscape } from './escape'
 
 const escape = {
-  key: 'Escape', keyCode: 27, isComposing: false, repeat: false, defaultPrevented: false,
-  ctrlKey: false, metaKey: false, altKey: false, shiftKey: false
+  key: 'Escape',
+  keyCode: 27,
+  isComposing: false,
+  repeat: false,
+  defaultPrevented: false,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  shiftKey: false
 }
 
 describe('主窗口与浮层共用的 Esc 判定', () => {

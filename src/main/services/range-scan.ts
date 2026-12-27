@@ -69,11 +69,18 @@ export class RangeScanScheduler {
   }
 
   private schedule(cidr: string): void {
-    if (!this.running || !this.remote(cidr) || this.timers.has(cidr) || this.queued.has(cidr)) return
+    if (!this.running || !this.remote(cidr) || this.timers.has(cidr) || this.queued.has(cidr))
+      return
     const last = this.opts.getState()!.config.scanRangeSources[cidr].lastAutoScanAt
-    const remaining = last ? Math.max(0, last + this.t.scanRangeAutoScanMinInterval - Date.now()) : 0
-    const jitter = this.t.scanRangeAutoScanInitialMin + Math.floor(Math.random() *
-      (this.t.scanRangeAutoScanInitialMax - this.t.scanRangeAutoScanInitialMin + 1))
+    const remaining = last
+      ? Math.max(0, last + this.t.scanRangeAutoScanMinInterval - Date.now())
+      : 0
+    const jitter =
+      this.t.scanRangeAutoScanInitialMin +
+      Math.floor(
+        Math.random() *
+          (this.t.scanRangeAutoScanInitialMax - this.t.scanRangeAutoScanInitialMin + 1)
+      )
     const timer = setTimeout(() => {
       this.timers.delete(cidr)
       const hosts = parseCidr(cidr)
@@ -95,10 +102,12 @@ export class RangeScanScheduler {
         }
       }
       this.opts.discovery.scanHosts(hosts, this.opts.udpPort, this.t.scanRangeAutoScanHostDelay, {
-        key: `auto:${cidr}`, background: true,
+        key: `auto:${cidr}`,
+        background: true,
         onProbe: this.opts.onProbe,
         shouldRun: () => this.running && this.eligible(cidr),
-        onComplete: () => settled(true), onCancel: () => settled(false)
+        onComplete: () => settled(true),
+        onCancel: () => settled(false)
       })
     }, remaining + jitter)
     this.timers.set(cidr, timer)

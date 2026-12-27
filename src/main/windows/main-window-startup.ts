@@ -42,7 +42,11 @@ export function showMainWindowOnLoad(startup: MainWindowStartup): void {
       contents.off('ipc-message', mounted)
       contents.off('render-process-gone', gone)
     }
-    function fail(stage: 'window-load' | 'window-show', status: 'failed' | 'timeout', error?: unknown): void {
+    function fail(
+      stage: 'window-load' | 'window-show',
+      status: 'failed' | 'timeout',
+      error?: unknown
+    ): void {
       if (stopped()) return
       detach()
       startup.checkpoint(stage, status, attempt, error)
@@ -65,8 +69,12 @@ export function showMainWindowOnLoad(startup: MainWindowStartup): void {
     }
     const ready = () => show('ready-to-show')
     const mounted = (event: Electron.Event, channel: string) => {
-      if (channel === IpcChannels.uiMainReady && 'senderFrame' in event &&
-          event.senderFrame === contents.mainFrame) show('ui-mounted')
+      if (
+        channel === IpcChannels.uiMainReady &&
+        'senderFrame' in event &&
+        event.senderFrame === contents.mainFrame
+      )
+        show('ui-mounted')
     }
     const domReady = () => startup.checkpoint('dom-ready', 'ready', attempt)
     const gone = (_event: Electron.Event, details: Electron.RenderProcessGoneDetails) => {
@@ -79,7 +87,7 @@ export function showMainWindowOnLoad(startup: MainWindowStartup): void {
     contents.on('render-process-gone', gone)
     startup.checkpoint('window-load', 'starting', attempt)
     try {
-      void startup.load(win).catch(error => fail('window-load', 'failed', error))
+      void startup.load(win).catch((error) => fail('window-load', 'failed', error))
     } catch (error) {
       fail('window-load', 'failed', error)
     }

@@ -56,13 +56,21 @@ describe('group admin helpers', () => {
     const passwordGroup = group({ hasAdminPassword: true, canManage: false, selfRole: 'member' })
 
     expect(
-      prepareGroupAdminPatch(passwordGroup, { kind: 'set-description', description: '' }, '  s3cret  ')
+      prepareGroupAdminPatch(
+        passwordGroup,
+        { kind: 'set-description', description: '' },
+        '  s3cret  '
+      )
     ).toEqual({
       ok: true,
       patch: { kind: 'set-description', description: '', adminPassword: 's3cret' }
     })
     expect(
-      prepareGroupAdminPatch(passwordGroup, { kind: 'set-announce', announce: '新公告' }, '  s3cret  ')
+      prepareGroupAdminPatch(
+        passwordGroup,
+        { kind: 'set-announce', announce: '新公告' },
+        '  s3cret  '
+      )
     ).toEqual({
       ok: true,
       patch: { kind: 'set-announce', announce: '新公告', adminPassword: 's3cret' }

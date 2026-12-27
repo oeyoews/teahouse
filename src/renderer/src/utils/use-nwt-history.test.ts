@@ -16,7 +16,9 @@ function range(start: number, end: number) {
 
 function pendingPage() {
   let finish!: (page: NwtHistoryPage) => void
-  const promise = new Promise<NwtHistoryPage>(resolve => { finish = resolve })
+  const promise = new Promise<NwtHistoryPage>((resolve) => {
+    finish = resolve
+  })
   return { promise, finish }
 }
 
@@ -25,33 +27,66 @@ async function history(count: number, following = false) {
   scopes.push(scope)
   // 会话之间共享 seq，时间戳也不一定有序。
   const data: NwtMessage[] = []
-  const view = shallowRef<NwtView>({ mode: 'ipmsg', running: true, error: '', targets: [], peers: [], messages: [] })
+  const view = shallowRef<NwtView>({
+    mode: 'ipmsg',
+    running: true,
+    error: '',
+    targets: [],
+    peers: [],
+    messages: []
+  })
   let revision = 0
   function publish(end: number, editRevision = 0) {
     for (const i of range(data.length + 1, end)) {
       data.push({ id: String(i), ip, at: i % 3, state: 'received', text: '消息' + i })
     }
     const contact = { ip, client: 'ipmsg' as const, name: '同事', group: '', online: true, seen: 1 }
-    view.value = { ...view.value, history: [{ contact, revision: ++revision, editRevision,
-      opened: 1, unread: end, last: data.at(-1), lastReceivedId: data.at(-1)?.id }] }
+    view.value = {
+      ...view.value,
+      history: [
+        {
+          contact,
+          revision: ++revision,
+          editRevision,
+          opened: 1,
+          unread: end,
+          last: data.at(-1),
+          lastReceivedId: data.at(-1)?.id
+        }
+      ]
+    }
   }
   function page(before: number | null) {
-    const all = data.filter(m => before === null || Number(m.id) * 3 < before)
+    const all = data.filter((m) => before === null || Number(m.id) * 3 < before)
     const messages = all.slice(-60)
     return { messages, before: all.length > 60 ? Number(messages[0].id) * 3 : null }
   }
-  const get = vi.fn(async (_mode: NwtMode, _key: string, before: number | null): Promise<NwtHistoryPage | undefined> => page(before))
-  const context = vi.fn(async (_mode: NwtMode, _key: string, id: string): Promise<NwtHistoryPage | undefined> => {
-    const index = data.findIndex(m => m.id === id)
-    if (index < 0) return
-    const messages = data.slice(Math.max(0, index - 25), index + 26)
-    return { messages, before: index > 25 ? Number(messages[0].id) * 3 : null }
-  })
+  const get = vi.fn(
+    async (
+      _mode: NwtMode,
+      _key: string,
+      before: number | null
+    ): Promise<NwtHistoryPage | undefined> => page(before)
+  )
+  const context = vi.fn(
+    async (_mode: NwtMode, _key: string, id: string): Promise<NwtHistoryPage | undefined> => {
+      const index = data.findIndex((m) => m.id === id)
+      if (index < 0) return
+      const messages = data.slice(Math.max(0, index - 25), index + 26)
+      return { messages, before: index > 25 ? Number(messages[0].id) * 3 : null }
+    }
+  )
   vi.stubGlobal('window', { pantry: { getNwtHistory: get, getNwtMessageContext: context } })
   publish(count)
-  const result = scope.run(() => useNwtHistory(() => view.value, () => ip, () => following))!
+  const result = scope.run(() =>
+    useNwtHistory(
+      () => view.value,
+      () => ip,
+      () => following
+    )
+  )!
   await nextTick()
-  const ids = () => result.messages.value.map(m => Number(m.id))
+  const ids = () => result.messages.value.map((m) => Number(m.id))
   return { ...result, ids, view, data, scope, publish, page, get, context }
 }
 
@@ -61,7 +96,10 @@ it('其他会话快照更新不重建已展开的历史和定位结果，同一�
   const m = { ...h.data[99], file: { name: '文件', state: 'saving' as const, size: 123 } }
   h.view.value = { ...h.view.value, messages: [m] }
   const expanded = h.messages.value
-  h.view.value = { ...structuredClone(h.view.value), messages: [structuredClone(m), { ...m, ip: '192.0.2.2' }] }
+  h.view.value = {
+    ...structuredClone(h.view.value),
+    messages: [structuredClone(m), { ...m, ip: '192.0.2.2' }]
+  }
   expect(h.messages.value).toBe(expanded)
   expect(await h.locate(m.id, () => true)).toBe(true)
   const context = h.messages.value
@@ -69,7 +107,7 @@ it('其他会话快照更新不重建已展开的历史和定位结果，同一�
   expect(h.messages.value).toBe(context)
   const saved = { ...m, file: { ...m.file, state: 'saved' as const } }
   h.view.value = { ...h.view.value, messages: [saved] }
-  expect(h.messages.value.find(row => row.id === m.id)?.file?.state).toBe('saved')
+  expect(h.messages.value.find((row) => row.id === m.id)?.file?.state).toBe('saved')
   await nextTick()
   expect(h.get).toHaveBeenCalledTimes(2)
 })
@@ -205,9 +243,10 @@ it('跟随最新且没有上翻时只保留尾页，不为后台积压反复读�
   expect(h.before.value).toBe(521 * 3)
 })
 
-it.each([true, false])('上翻和刷新互不作废，先返回旧页 %s', async olderFirst => {
+it.each([true, false])('上翻和刷新互不作废，先返回旧页 %s', async (olderFirst) => {
   const h = await history(180)
-  const older = pendingPage(), tail = pendingPage()
+  const older = pendingPage(),
+    tail = pendingPage()
   const first = h.page(h.before.value)
   h.get.mockReturnValueOnce(older.promise).mockReturnValueOnce(tail.promise)
   const loading = h.loadOlder()

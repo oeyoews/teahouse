@@ -115,32 +115,34 @@ export class Messenger extends EventEmitter {
       return existing.result
     }
     const controller = new AbortController()
-    const result = this.sendAwaitAck(peerId, env, controller.signal).then<SendOutcome>(acked => {
-      if (controller.signal.aborted) return 'queued'
-      if (acked) {
-        // 手动重发也必须清掉持久化队列，以及本轮补发尚未处理的快照项。
-        this.flushing.get(peerId)?.items.delete(env.id)
-        try {
-          this.queue.remove(env.id, peerId)
-        } catch (err) {
-          // 对方已确认，下次刷新可按原 ID 去重并再次清理。
-          console.warn('[messenger] 已确认消息出队失败', (err as NodeJS.ErrnoException)?.code)
+    const result = this.sendAwaitAck(peerId, env, controller.signal)
+      .then<SendOutcome>((acked) => {
+        if (controller.signal.aborted) return 'queued'
+        if (acked) {
+          // 手动重发也必须清掉持久化队列，以及本轮补发尚未处理的快照项。
+          this.flushing.get(peerId)?.items.delete(env.id)
+          try {
+            this.queue.remove(env.id, peerId)
+          } catch (err) {
+            // 对方已确认，下次刷新可按原 ID 去重并再次清理。
+            console.warn('[messenger] 已确认消息出队失败', (err as NodeJS.ErrnoException)?.code)
+          }
+          return 'sent'
         }
-        return 'sent'
-      }
-      const stillQueued = this.flushing.get(peerId)?.items.has(env.id)
-      if (delivery.enqueueOnFailure && !stillQueued) {
-        try {
-          this.queue.enqueue(env.id, peerId, JSON.stringify(env), Date.now())
-        } catch (err) {
-          console.warn('[messenger] 消息入队失败', (err as NodeJS.ErrnoException)?.code)
-          return 'failed'
+        const stillQueued = this.flushing.get(peerId)?.items.has(env.id)
+        if (delivery.enqueueOnFailure && !stillQueued) {
+          try {
+            this.queue.enqueue(env.id, peerId, JSON.stringify(env), Date.now())
+          } catch (err) {
+            console.warn('[messenger] 消息入队失败', (err as NodeJS.ErrnoException)?.code)
+            return 'failed'
+          }
         }
-      }
-      // 自动补发也可能遇到临时写入故障。保留原排队时间，下次心跳再触发补发。
-      if (delivery.enqueueOnFailure || stillQueued) this.registry.markOffline(peerId)
-      return 'queued'
-    }).finally(() => this.deliveries.delete(key))
+        // 自动补发也可能遇到临时写入故障。保留原排队时间，下次心跳再触发补发。
+        if (delivery.enqueueOnFailure || stillQueued) this.registry.markOffline(peerId)
+        return 'queued'
+      })
+      .finally(() => this.deliveries.delete(key))
     const delivery: Delivery = { msgId: env.id, controller, result, enqueueOnFailure: !fromQueue }
     this.deliveries.set(key, delivery)
     return result
@@ -172,7 +174,7 @@ export class Messenger extends EventEmitter {
       return
     }
     const batch: FlushBatch = {
-      items: new Map(this.queue.listByPeer(peerId).map(item => [item.msgId, item.envelopeJson])),
+      items: new Map(this.queue.listByPeer(peerId).map((item) => [item.msgId, item.envelopeJson])),
       refresh: false
     }
     this.flushing.set(peerId, batch)
@@ -187,7 +189,7 @@ export class Messenger extends EventEmitter {
         }
         if (isText(env)) {
           // 排队期间可能降级。永久不兼容的消息不能反复误报离线、挡住后面的正常补发。
-          const plan = planTextDelivery(env, [peerId], id => this.registry.get(id)?.profile.caps)
+          const plan = planTextDelivery(env, [peerId], (id) => this.registry.get(id)?.profile.caps)
           if (plan.result !== 'ok') {
             this.queue.remove(msgId, peerId)
             if (env.payload.kind === 'text') this.emit('status', msgId, 'failed')
@@ -252,7 +254,7 @@ export class Messenger extends EventEmitter {
   /** 两种传输共用同一提交边界。写入失败时 UDP 不回 ACK，TCP 返回失败，允许按原 ID 重试。 */
   private receiveText(env: Envelope, rinfo?: RemoteInfo): boolean {
     const effects: Array<() => void> = []
-    const afterCommit: AfterCommit = effect => effects.push(effect)
+    const afterCommit: AfterCommit = (effect) => effects.push(effect)
     try {
       this.dedup.commitText(env.id, Date.now(), () => {
         this.emit('incoming', env, rinfo, afterCommit)
@@ -262,8 +264,9 @@ export class Messenger extends EventEmitter {
       return false
     }
     for (const effect of effects) {
-      try { effect() }
-      catch (err) {
+      try {
+        effect()
+      } catch (err) {
         // 已提交的正文仍需确认，避免窗口关闭等通知异常引起重复投递。
         console.warn('[messenger] 文本提交后通知失败', (err as NodeJS.ErrnoException)?.code)
       }
@@ -332,7 +335,11 @@ export class Messenger extends EventEmitter {
     if (!record) return Promise.resolve(false)
     return new Promise((resolve) => {
       let settled = false
-      const socket = createConnection({ host: record.ip, port: record.profile.tcpPort, localAddress: this.udp.localAddress })
+      const socket = createConnection({
+        host: record.ip,
+        port: record.profile.tcpPort,
+        localAddress: this.udp.localAddress
+      })
       let timer: ReturnType<typeof setTimeout>
       const settle = (ok: boolean): void => {
         if (settled) return
@@ -449,6 +456,7 @@ function isReliableControlType(type: string): boolean {
     type === MSG_TYPES.avatar ||
     type === MSG_TYPES.update ||
     // 共享文件柜控制面（§8.2）：list-ok 常超 UDP 上限，必须能走 TCP 控制帧兜底
-    type === MSG_TYPES.share || type === MSG_TYPES.screen
+    type === MSG_TYPES.share ||
+    type === MSG_TYPES.screen
   )
 }

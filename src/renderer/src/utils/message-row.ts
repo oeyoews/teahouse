@@ -16,8 +16,12 @@ const SEPARATOR_GAP_MS = 5 * 60_000
 const TEXT_RUN_GAP_MS = 2 * 60_000
 
 export function shouldShowSeparator(ts: number, prevTs: number | null): boolean {
-  return prevTs === null || ts < prevTs || ts - prevTs > SEPARATOR_GAP_MS ||
+  return (
+    prevTs === null ||
+    ts < prevTs ||
+    ts - prevTs > SEPARATOR_GAP_MS ||
     new Date(ts).getDate() !== new Date(prevTs).getDate()
+  )
 }
 
 export function closeInTime(ts: number, nextTs: number): boolean {
@@ -26,10 +30,19 @@ export function closeInTime(ts: number, nextTs: number): boolean {
 
 /** 只收紧相邻的纯文本。引用、附件和仍需处理的状态各自保留完整行。 */
 export function continuesText(msg: MessageView, next?: MessageView): boolean {
-  return msg.kind === 'text' && next?.kind === 'text' &&
-    msg.status === 'sent' && next.status === 'sent' && !msg.replyTo && !next.replyTo &&
-    !!msg.senderId && msg.senderId === next.senderId && msg.isMine === next.isMine &&
-    msg.convId === next.convId && closeInTime(msg.ts, next.ts)
+  return (
+    msg.kind === 'text' &&
+    next?.kind === 'text' &&
+    msg.status === 'sent' &&
+    next.status === 'sent' &&
+    !msg.replyTo &&
+    !next.replyTo &&
+    !!msg.senderId &&
+    msg.senderId === next.senderId &&
+    msg.isMine === next.isMine &&
+    msg.convId === next.convId &&
+    closeInTime(msg.ts, next.ts)
+  )
 }
 
 export function messageStatusHint(
@@ -40,7 +53,8 @@ export function messageStatusHint(
   if (kind === 'file') return ''
   if (status === 'recalled') return ''
   if (status === 'queued') return tr('对方上线后自动送达')
-  if (status === 'unconfirmed' && kind === 'text' && !isGroupConv) return tr('送达未确认，不会自动重发')
+  if (status === 'unconfirmed' && kind === 'text' && !isGroupConv)
+    return tr('送达未确认，不会自动重发')
   if (status === 'failed') return tr('发送失败，点击重发')
   return ''
 }

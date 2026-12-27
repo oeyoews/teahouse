@@ -34,7 +34,8 @@ interface Dump {
   messages: MessageDump[]
 }
 const archiveName = 'nwt/history.json'
-const uid = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
+const uid = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-f0-9]{32}$/.test(value)
 const modeIsValid = (value: unknown) => value === 'ipmsg' || value === 'native'
 const qualified = (mode: NwtMode, key: string) => mode + '/' + key
 const dataName = (digest: string) => 'nwt/media/' + digest
@@ -59,7 +60,9 @@ export function exportNwtHistory(db: AppDatabase, scope?: DataExportOptions): Du
     'SELECT seq,mode,conversation,payload FROM nwt_messages ' +
     (filter.length ? 'WHERE ' + filter.join(' AND ') : '') +
     ' ORDER BY seq'
-  const all = db.prepare('SELECT mode,key,profile,opened,read_seq,pinned,muted,hidden FROM nwt_contacts').all() as {
+  const all = db
+    .prepare('SELECT mode,key,profile,opened,read_seq,pinned,muted,hidden FROM nwt_contacts')
+    .all() as {
     mode: NwtMode
     key: string
     profile: string
@@ -73,12 +76,20 @@ export function exportNwtHistory(db: AppDatabase, scope?: DataExportOptions): Du
     all.map((c) => [
       qualified(c.mode, c.key),
       {
-        dump: { mode: c.mode, contact: JSON.parse(c.profile), opened: c.opened,
-          ...(c.pinned ? { pinned: true } : {}), ...(c.muted ? { muted: true } : {}), ...(c.hidden ? { hidden: true } : {}) } as ContactDump,
+        dump: {
+          mode: c.mode,
+          contact: JSON.parse(c.profile),
+          opened: c.opened,
+          ...(c.pinned ? { pinned: true } : {}),
+          ...(c.muted ? { muted: true } : {}),
+          ...(c.hidden ? { hidden: true } : {})
+        } as ContactDump,
         read: c.read_seq,
         included:
           !filter.length ||
-          (scope?.convId === 'compat:' + c.key && scope.fromTs === undefined && scope.toTs === undefined)
+          (scope?.convId === 'compat:' + c.key &&
+            scope.fromTs === undefined &&
+            scope.toTs === undefined)
       }
     ])
   )
@@ -123,7 +134,11 @@ export function appendNwtBackup(db: AppDatabase, dump: Dump, entries: ZipSource[
       name: dataName(digest),
       *chunks() {
         const bytes = media.get(digest) as Buffer | undefined
-        if (!bytes || bytes.length !== size || createHash('md5').update(bytes).digest('hex') !== digest) {
+        if (
+          !bytes ||
+          bytes.length !== size ||
+          createHash('md5').update(bytes).digest('hex') !== digest
+        ) {
           throw new Error('backup-source-changed')
         }
         yield bytes
@@ -184,7 +199,9 @@ function validMessage(m: NwtMessage): boolean {
     (m.conversation === undefined || typeof m.conversation === 'string') &&
     (m.sender === undefined || typeof m.sender === 'string') &&
     (m.notice === undefined || Object.prototype.hasOwnProperty.call(nwtNoticeText, m.notice)) &&
-    ['received', 'sent', 'partial', 'pending', 'acknowledged', 'unconfirmed', 'failed'].includes(m.state) &&
+    ['received', 'sent', 'partial', 'pending', 'acknowledged', 'unconfirmed', 'failed'].includes(
+      m.state
+    ) &&
     (!m.file ||
       (typeof m.file.name === 'string' &&
         Number.isSafeInteger(m.file.size) &&
@@ -228,7 +245,8 @@ export function importNwtBackup(db: AppDatabase, entries: Map<string, Buffer>) {
   const existing = db.prepare('SELECT 1 FROM nwt_contacts WHERE mode=? AND key=?')
   const open = db.prepare('UPDATE nwt_contacts SET opened=max(opened,?) WHERE mode=? AND key=?')
   for (const c of dump.contacts) {
-    if (!modeIsValid(c.mode) || !validContact(c.contact, c.mode)) throw Error('bad-backup:nwt-contact')
+    if (!modeIsValid(c.mode) || !validContact(c.contact, c.mode))
+      throw Error('bad-backup:nwt-contact')
     const key = nwtKey(c.contact)
     keys.add(qualified(c.mode, key))
     if (!existing.get(c.mode, key)) {
@@ -241,7 +259,11 @@ export function importNwtBackup(db: AppDatabase, entries: Map<string, Buffer>) {
     if (Number.isSafeInteger(c.opened) && c.opened > 0) open.run(c.opened, c.mode, key)
   }
   for (const m of dump.messages) {
-    if (!modeIsValid(m.mode) || !validMessage(m.message) || !keys.has(qualified(m.mode, nwtMessageKey(m.message))))
+    if (
+      !modeIsValid(m.mode) ||
+      !validMessage(m.message) ||
+      !keys.has(qualified(m.mode, nwtMessageKey(m.message)))
+    )
       throw Error('bad-backup:nwt-message')
   }
   const avatarDigests = new Set(
@@ -253,7 +275,11 @@ export function importNwtBackup(db: AppDatabase, entries: Map<string, Buffer>) {
     const data = entries.get(dataName(digest))
     if (!data) continue
     const meta = data.length <= NWT_MAX_INLINE_IMAGE_BYTES && inspectImageMetadata(data)
-    if (!meta || !isInlineImageMetadata(meta) || createHash('md5').update(data).digest('hex') !== digest)
+    if (
+      !meta ||
+      !isInlineImageMetadata(meta) ||
+      createHash('md5').update(data).digest('hex') !== digest
+    )
       throw Error('bad-backup:nwt-media')
     const avatar =
       avatarDigests.has(digest) &&
@@ -270,7 +296,10 @@ export function importNwtBackup(db: AppDatabase, entries: Map<string, Buffer>) {
       continue
     }
     if (message.state === 'pending') message.state = 'unconfirmed'
-    if (message.file && ['offered', 'waiting', 'saving', 'declining', 'failed'].includes(message.file.state))
+    if (
+      message.file &&
+      ['offered', 'waiting', 'saving', 'declining', 'failed'].includes(message.file.state)
+    )
       message.file.state = 'expired'
     for (const p of message.parts ?? [])
       if (p.kind === 'image') {

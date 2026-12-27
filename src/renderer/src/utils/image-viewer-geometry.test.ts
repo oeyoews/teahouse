@@ -80,13 +80,15 @@ describe('图片查看器坐标换算', () => {
   it('图片外的鼠标点不参与锚点放大', () => {
     const rect = { left: 100, top: 100, right: 500, bottom: 400 }
 
-    expect(pointFromImageRect({
-      clientX: 80,
-      clientY: 180,
-      rect,
-      zoom: 0.5,
-      naturalWidth: 800,
-      naturalHeight: 600
-    })).toBeNull()
+    expect(
+      pointFromImageRect({
+        clientX: 80,
+        clientY: 180,
+        rect,
+        zoom: 0.5,
+        naturalWidth: 800,
+        naturalHeight: 600
+      })
+    ).toBeNull()
   })
 })

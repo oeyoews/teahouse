@@ -1,4 +1,11 @@
-import { MAX_FORWARD_TARGETS, type FileRefView, type ForwardResult, type ForwardTarget, type MessageView, type TableTextMeta } from '../../shared/ipc'
+import {
+  MAX_FORWARD_TARGETS,
+  type FileRefView,
+  type ForwardResult,
+  type ForwardTarget,
+  type MessageView,
+  type TableTextMeta
+} from '../../shared/ipc'
 import { LEGACY_TEXT_LIMIT } from '../../shared/protocol'
 import type { FilesService } from './files'
 import type { GroupsService } from './groups'
@@ -28,16 +35,18 @@ export class ForwardService {
       const { format } = messagePreview(row)
       if (Buffer.byteLength(row.content, 'utf8') > LEGACY_TEXT_LIMIT) {
         for (const target of cleanTargets) {
-          const reason = target.type === 'group'
-            ? this.deps.groups.checkText(target.id, row.content, [], undefined, format)
-            : this.deps.chat.checkText(target.id, row.content, undefined, format)
+          const reason =
+            target.type === 'group'
+              ? this.deps.groups.checkText(target.id, row.content, [], undefined, format)
+              : this.deps.chat.checkText(target.id, row.content, undefined, format)
           if (reason !== 'ok') return { ok: 0, total: cleanTargets.length, messages, reason }
         }
       }
       for (const target of cleanTargets) {
-        const view = target.type === 'group'
-          ? this.deps.groups.sendText(target.id, row.content, [], undefined, format)
-          : this.deps.chat.sendText(target.id, row.content, undefined, format)
+        const view =
+          target.type === 'group'
+            ? this.deps.groups.sendText(target.id, row.content, [], undefined, format)
+            : this.deps.chat.sendText(target.id, row.content, undefined, format)
         if (view) messages.push(view)
       }
       return { ok: messages.length, total: cleanTargets.length, messages }
@@ -66,7 +75,9 @@ export class ForwardService {
 
   private canForward(row: MsgRow): boolean {
     if (row.status === 'recalled') return false
-    return row.kind === 'text' || row.kind === 'file' || row.kind === 'image' || row.kind === 'sticker'
+    return (
+      row.kind === 'text' || row.kind === 'file' || row.kind === 'image' || row.kind === 'sticker'
+    )
   }
 
   private async forwardAttachment(row: MsgRow, target: ForwardTarget): Promise<MessageView | null> {

@@ -18,37 +18,72 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     const noon = new Date().setHours(12, 0, 0, 0)
     const hour = 60 * 60_000
     Date.now = () => noon
-    const messages = new MsgRepo(db), convs = new ConvRepo(db)
-    const peer = convs.ensureSingle('lin'), group = convs.ensureGroup('project')
+    const messages = new MsgRepo(db),
+      convs = new ConvRepo(db)
+    const peer = convs.ensureSingle('lin'),
+      group = convs.ensureGroup('project')
     const file = new AssistantFollowUpFile(dir, 'self')
-    let temporary = false, network = 0
-    const open = async (self = 'self') => new AssistantService({
-      config: await AssistantConfig.open(dir), database: () => db, temporaryStorage: () => temporary,
-      adapterAddress: () => {
-        network++
-        throw new Error('unexpected network')
-      },
-      nameOf: () => '陈思远', selfId: () => self, selfName: () => '周宁',
-      updated: () => {}, unread: () => {}
-    })
+    let temporary = false,
+      network = 0
+    const open = async (self = 'self') =>
+      new AssistantService({
+        config: await AssistantConfig.open(dir),
+        database: () => db,
+        temporaryStorage: () => temporary,
+        adapterAddress: () => {
+          network++
+          throw new Error('unexpected network')
+        },
+        nameOf: () => '陈思远',
+        selfId: () => self,
+        selfName: () => '周宁',
+        updated: () => {},
+        unread: () => {}
+      })
     let service = await open()
     const check = (convId: string) => service.followUp({ action: 'check', convId })
     const dismiss = (source: AssistantSourceRef) => service.followUp({ action: 'dismiss', source })
     const chat: AssistantEndpoint = {
-      protocol: 'chat', baseUrl: 'http://127.0.0.1', model: 'test', effort: 'default', adaptive: false
+      protocol: 'chat',
+      baseUrl: 'http://127.0.0.1',
+      model: 'test',
+      effort: 'default',
+      adaptive: false
     }
-    const msg = { convId: peer, kind: 'text', status: 'sent', senderId: 'lin', isMine: false, ts: noon - hour } as const
+    const msg = {
+      convId: peer,
+      kind: 'text',
+      status: 'sent',
+      senderId: 'lin',
+      isMine: false,
+      ts: noon - hour
+    } as const
     const mine = { ...msg, senderId: 'self', isMine: true, ts: noon - 3 * hour }
     const question = { ...msg, id: 'question', content: '能帮忙核对验收清单吗？' }
     messages.insert(question)
-    const source = { convId: peer, msgId: question.id, ts: question.ts, seq: messages.get(question.id)!.seq }
-    await service.save({ revision: 0, chat, embedding: { ...chat, protocol: 'embedding' }, enabled: true })
+    const source = {
+      convId: peer,
+      msgId: question.id,
+      ts: question.ts,
+      seq: messages.get(question.id)!.seq
+    }
+    await service.save({
+      revision: 0,
+      chat,
+      embedding: { ...chat, protocol: 'embedding' },
+      enabled: true
+    })
     assert.throws(() => check(peer), /disabled/)
     await service.save({ revision: service.view().revision, hints: false, followUps: true })
     assert.throws(() => check(peer), /disabled/)
     assert.throws(() => dismiss(source), /disabled/)
     await service.save({ revision: service.view().revision, hints: true })
-    for (const request of [null, { action: 'check' }, { action: 'check', convId: 'all' }, { action: 'dismiss' }]) {
+    for (const request of [
+      null,
+      { action: 'check' },
+      { action: 'check', convId: 'all' },
+      { action: 'dismiss' }
+    ]) {
       assert.throws(() => service.followUp(request), /parameters/)
     }
 
@@ -60,7 +95,10 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     messages.insert({ ...ask, id: 'addressed', fileRef: mention('self') })
     const addressed = check(group)
     assert.equal(addressed?.source.msgId, 'addressed')
-    assert.doesNotMatch(JSON.stringify(addressed), /authorId|senderId|mentionLinks|directText|fingerprint/)
+    assert.doesNotMatch(
+      JSON.stringify(addressed),
+      /authorId|senderId|mentionLinks|directText|fingerprint/
+    )
     const reply = check(peer)
     assert.equal(reply?.kind, 'reply')
     assert.deepEqual(reply.source, { ...source, sender: '陈思远', text: question.content })
@@ -70,7 +108,11 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     assert.deepEqual(check(group), addressed)
     convs.setMuted(peer, false)
     assert.deepEqual(check(peer), reply)
-    for (const stale of [{ ...source, seq: source.seq + 1 }, { ...source, convId: group }, { ...source, ts: source.ts - 1 }]) {
+    for (const stale of [
+      { ...source, seq: source.seq + 1 },
+      { ...source, convId: group },
+      { ...source, ts: source.ts - 1 }
+    ]) {
       assert.throws(() => dismiss(stale), /stale/)
     }
     assert.deepEqual(file.read(), [])
@@ -79,7 +121,10 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     // 即使窗口传回的是完整原话，磁盘也只能保留引用。重启不再提示，同机另一身份不受影响。
     assert.equal(dismiss(reply.source), null)
     const saved = file.read()
-    assert.deepEqual(saved.map(r => r.msgId), [question.id])
+    assert.deepEqual(
+      saved.map((r) => r.msgId),
+      [question.id]
+    )
     assert.doesNotMatch(JSON.stringify(saved), /验收清单|陈思远|周宁|sender|text/)
     service = await open()
     assert.equal(check(peer), null)
@@ -106,7 +151,8 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     assert.deepEqual(check(group), addressed)
 
     // 已经记入个人清单的承诺不再重复提醒。审批结果可追溯到提交原文，但不自动结案。
-    const task = convs.ensureSingle('task'), approval = convs.ensureSingle('approval')
+    const task = convs.ensureSingle('task'),
+      approval = convs.ensureSingle('approval')
     messages.insert({ ...mine, convId: task, id: 'promise', content: '我来核对访客名单。' })
     const promise = check(task)
     assert.equal(promise?.kind, 'promise')
@@ -115,7 +161,14 @@ export async function verifyAssistantFollowUp(): Promise<void> {
       assert.equal(check(task), null)
     }
     messages.insert({ ...mine, convId: approval, id: 'sent', content: '材料已提交，等审批。' })
-    messages.insert({ ...msg, senderId: 'approval', convId: approval, id: 'passed', replyTo: 'sent', content: '审批通过了。' })
+    messages.insert({
+      ...msg,
+      senderId: 'approval',
+      convId: approval,
+      id: 'passed',
+      replyTo: 'sent',
+      content: '审批通过了。'
+    })
     const result = check(approval)
     assert.equal(result?.kind, 'approved')
     assert.equal(result.source.msgId, 'passed')
@@ -131,7 +184,13 @@ export async function verifyAssistantFollowUp(): Promise<void> {
     const date = new Date(noon)
     date.setHours(0, 0, 0, 0)
     const first = date.setDate(date.getDate() - 6)
-    messages.insert({ ...mine, convId: old, id: 'expired', ts: first - 1, content: '我来核对访客名单。' })
+    messages.insert({
+      ...mine,
+      convId: old,
+      id: 'expired',
+      ts: first - 1,
+      content: '我来核对访客名单。'
+    })
     assert.equal(check(old), null)
     // 七天窗口含第一天零点。同一毫秒的文字按本机序号取最近 256 条，不能回填更早的承诺。
     messages.insert({ ...mine, convId: old, id: 'first', ts: first, content: '我来整理培训清单。' })

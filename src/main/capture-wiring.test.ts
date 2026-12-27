@@ -10,9 +10,7 @@ describe('Issue #29 / #31 / #34 截图兼容接线', () => {
   it('Wayland 启用 PipeWire 后仍继续尝试 desktopCapturer', () => {
     expect(mainSource).toContain("'WebRTCPipeWireCapturer'")
     expect(mainSource).toContain('await desktopCapturer.getSources')
-    expect(mainSource).not.toContain(
-      "process.env['XDG_SESSION_TYPE'] === 'wayland'"
-    )
+    expect(mainSource).not.toContain("process.env['XDG_SESSION_TYPE'] === 'wayland'")
   })
 
   it('抓屏前确认主窗口已经隐藏', () => {
@@ -37,7 +35,9 @@ describe('Issue #29 / #31 / #34 截图兼容接线', () => {
     expect(mainSource).toContain('IpcEvents.captureFailed')
     expect(ipcSource).toContain("captureFailed: 'capture:failed'")
     expect(ipcSource).toContain('onCaptureFailed(listener: (notice: CaptureFailureNotice) => void)')
-    expect(preloadSource).toContain('subscribe<CaptureFailureNotice>(IpcEvents.captureFailed, listener)')
+    expect(preloadSource).toContain(
+      'subscribe<CaptureFailureNotice>(IpcEvents.captureFailed, listener)'
+    )
     expect(appSource).toContain('window.pantry.onCaptureFailed')
     expect(appSource).toContain('aria-live="assertive"')
   })

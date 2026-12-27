@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createWriteStream, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  createWriteStream,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
 import { createConnection, createServer, Socket } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -141,7 +148,7 @@ class SlowFileWritable extends Writable {
   ) {
     super({ highWaterMark })
     this.inner = createWriteStream(path, { flags, highWaterMark: 16 * 1024 })
-    this.innerClosed = new Promise(resolve => this.inner.once('close', resolve))
+    this.innerClosed = new Promise((resolve) => this.inner.once('close', resolve))
     this.inner.on('error', (err) => this.destroy(err))
   }
 
@@ -160,11 +167,7 @@ class SlowFileWritable extends Writable {
     return ok
   }
 
-  _write(
-    chunk: Buffer,
-    encoding: BufferEncoding,
-    callback: (error?: Error | null) => void
-  ): void {
+  _write(chunk: Buffer, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
     setTimeout(() => {
       if (this.destroyed) {
         callback()
@@ -237,18 +240,28 @@ describe('transfer 数据面回环', () => {
     const server = new TransferServer(0, { resolve: () => null }, '')
     await expect(server.start()).rejects.toThrow('adapter-unavailable')
     expect(server.listening).toBe(false)
-    await expect(pullTransfer({
-      host: '127.0.0.1', port: 1, localAddress: '', selfId: 'receiver', transferId: 't',
-      files: [], saveDir: tmpdir(), cancelRef: { canceled: false, socket: null }, onProgress: () => {}
-    })).rejects.toThrow('adapter-unavailable')
+    await expect(
+      pullTransfer({
+        host: '127.0.0.1',
+        port: 1,
+        localAddress: '',
+        selfId: 'receiver',
+        transferId: 't',
+        files: [],
+        saveDir: tmpdir(),
+        cancelRef: { canceled: false, socket: null },
+        onProgress: () => {}
+      })
+    ).rejects.toThrow('adapter-unavailable')
   })
 
   it('并行监听端口 0 时分配独立端口，停止后可重新分配', async () => {
-    const listeners = Array.from({ length: 3 }, () =>
-      new TransferServer(0, { resolve: () => null }, '127.0.0.1')
+    const listeners = Array.from(
+      { length: 3 },
+      () => new TransferServer(0, { resolve: () => null }, '127.0.0.1')
     )
     const ports = await Promise.all(listeners.map(listenServer))
-    expect(ports.every(port => port > 0)).toBe(true)
+    expect(ports.every((port) => port > 0)).toBe(true)
     expect(new Set(ports).size).toBe(listeners.length)
     for (const port of ports) (await connectSocket(port)).destroy()
     const server = listeners[0]
@@ -324,7 +337,13 @@ describe('transfer 数据面回环', () => {
       const socket = await connectSocket(port)
       sockets.push(socket)
       socket.write(
-        encodeFrame({ type: 'pull', from: 'receiver', transferId: `t${i}`, fileId: `f${i}`, offset: 0 })
+        encodeFrame({
+          type: 'pull',
+          from: 'receiver',
+          transferId: `t${i}`,
+          fileId: `f${i}`,
+          offset: 0
+        })
       )
     }
 
@@ -383,7 +402,9 @@ describe('transfer 数据面回环', () => {
     writeFileSync(path, 'hello')
     const server = new TransferServer(
       0,
-      { resolve: (id) => id === 'valid-transfer' ? { fileId: 'f1', absPath: path, size: 5 } : null },
+      {
+        resolve: (id) => (id === 'valid-transfer' ? { fileId: 'f1', absPath: path, size: 5 } : null)
+      },
       '127.0.0.1'
     )
     const served: string[] = []
@@ -400,9 +421,16 @@ describe('transfer 数据面回环', () => {
     await delay(20)
     expect(served).toEqual([]) // 未授权拉取过的 finish 不能伪造送达。
     goodSocket.destroy()
-    await pullTransfer({ host: '127.0.0.1', port, selfId: 'receiver',
-      transferId: 'valid-transfer', files: [{ fileId: 'f1', relPath: 'copy.txt', size: 5 }],
-      saveDir: dir, cancelRef: { canceled: false, socket: null }, onProgress: () => undefined })
+    await pullTransfer({
+      host: '127.0.0.1',
+      port,
+      selfId: 'receiver',
+      transferId: 'valid-transfer',
+      files: [{ fileId: 'f1', relPath: 'copy.txt', size: 5 }],
+      saveDir: dir,
+      cancelRef: { canceled: false, socket: null },
+      onProgress: () => undefined
+    })
     await waitFor(() => served.length > 0)
 
     expect(served).toEqual(['valid-transfer'])
@@ -419,7 +447,14 @@ describe('transfer 数据面回环', () => {
 
     const outgoing = new Map<string, OutgoingFile>([
       ['f1', { fileId: 'f1', absPath: join(src, 'big.bin'), size: big.length }],
-      ['f2', { fileId: 'f2', absPath: join(src, 'docs', '说明.txt'), size: Buffer.byteLength('你好，茶话间') }],
+      [
+        'f2',
+        {
+          fileId: 'f2',
+          absPath: join(src, 'docs', '说明.txt'),
+          size: Buffer.byteLength('你好，茶话间')
+        }
+      ],
       ['f3', { fileId: 'f3', absPath: join(src, 'empty.dat'), size: 0 }]
     ])
     const port = await startServer(new Map([['t1', outgoing]]))
@@ -545,7 +580,10 @@ describe('transfer 数据面回环', () => {
     writeFileSync(join(src, 'payload.bin'), 'payload')
     writeFileSync(join(dst, 'x'), 'not-a-dir')
     const outgoing = new Map<string, OutgoingFile>([
-      ['f1', { fileId: 'f1', absPath: join(src, 'payload.bin'), size: Buffer.byteLength('payload') }]
+      [
+        'f1',
+        { fileId: 'f1', absPath: join(src, 'payload.bin'), size: Buffer.byteLength('payload') }
+      ]
     ])
     const port = await startServer(new Map([['t-write-error', outgoing]]))
 
@@ -572,7 +610,8 @@ describe('transfer 数据面回环', () => {
     const body = randomBytes(256 * 1024)
     const half = Math.floor(body.length / 2)
     writeFileSync(join(src, 'resume.bin'), body)
-    const partial = kind === 'partial' ? body.subarray(0, half) : Buffer.concat([body, Buffer.from('old tail')])
+    const partial =
+      kind === 'partial' ? body.subarray(0, half) : Buffer.concat([body, Buffer.from('old tail')])
     writeFileSync(join(dst, 'resume.bin.part'), partial)
     const outgoing = new Map<string, OutgoingFile>([
       ['f1', { fileId: 'f1', absPath: join(src, 'resume.bin'), size: body.length }]
@@ -644,7 +683,11 @@ describe('transfer 数据面回环', () => {
     writeFileSync(join(src, 'b.bin'), b)
     writeFileSync(join(src, 'c.empty'), '')
     const openWriteStream: WriteStreamFactory = (path, options) => {
-      return new SlowFileWritable(path, options?.flags ?? 'w', 1) as unknown as ReturnType<WriteStreamFactory>
+      return new SlowFileWritable(
+        path,
+        options?.flags ?? 'w',
+        1
+      ) as unknown as ReturnType<WriteStreamFactory>
     }
     const outgoing = new Map<string, OutgoingFile>([
       ['f1', { fileId: 'f1', absPath: join(src, 'a.bin'), size: a.length }],
@@ -736,7 +779,12 @@ describe('transfer 数据面回环', () => {
             onProgress: () => undefined,
             // 1 字节水位：每个入站 chunk 的 write 都返回 false，逼出末尾 pause
             openWriteStream: (path, options) =>
-              new SlowFileWritable(path, options?.flags ?? 'w', 1, 1) as unknown as ReturnType<WriteStreamFactory>
+              new SlowFileWritable(
+                path,
+                options?.flags ?? 'w',
+                1,
+                1
+              ) as unknown as ReturnType<WriteStreamFactory>
           }),
           new Promise((_resolve, reject) =>
             setTimeout(() => reject(new Error('deadlock-timeout')), 5_000)
@@ -938,16 +986,24 @@ describe('transfer 数据面回环', () => {
   })
 })
 
-
 it('诊断保留真实回环连接拒绝的阶段和系统错误码，不附带文件名', async () => {
   const server = createServer()
-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as import('node:net').AddressInfo).port
-  await new Promise<void>(resolve => server.close(() => resolve()))
+  await new Promise<void>((resolve) => server.close(() => resolve()))
   const phases: string[] = []
-  await expect(pullTransfer({ host: '127.0.0.1', port, selfId: 'test', transferId: 'diagnostic-test',
-    files: [], saveDir: tmpdir(), cancelRef: { canceled: false, socket: null },
-    onProgress: () => undefined, onPhase: phase => phases.push(phase)
-  })).rejects.toMatchObject({ message: 'socket-error', stage: 'connect', code: 'ECONNREFUSED' })
+  await expect(
+    pullTransfer({
+      host: '127.0.0.1',
+      port,
+      selfId: 'test',
+      transferId: 'diagnostic-test',
+      files: [],
+      saveDir: tmpdir(),
+      cancelRef: { canceled: false, socket: null },
+      onProgress: () => undefined,
+      onPhase: (phase) => phases.push(phase)
+    })
+  ).rejects.toMatchObject({ message: 'socket-error', stage: 'connect', code: 'ECONNREFUSED' })
   expect(phases).toEqual(['connect'])
 })

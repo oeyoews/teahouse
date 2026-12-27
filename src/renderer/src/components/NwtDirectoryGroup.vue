@@ -9,28 +9,59 @@ import DirectoryContact from './DirectoryContact.vue'
 import MoreContacts from './MoreContacts.vue'
 import PantryIcon from './PantryIcon.vue'
 
-const props = defineProps<{ canCreate: boolean; peers: NwtPeer[]; identities: ContactIdentities; groups: NwtGroup[]; online: number; mode?: NwtMode; expanded: boolean; managing: boolean }>()
+const props = defineProps<{
+  canCreate: boolean
+  peers: NwtPeer[]
+  identities: ContactIdentities
+  groups: NwtGroup[]
+  online: number
+  mode?: NwtMode
+  expanded: boolean
+  managing: boolean
+}>()
 const emit = defineEmits<{ open: [key: string]; manage: []; toggle: []; create: [] }>()
-const { list, rows, remaining, showMore } = useContactBatch(() => props.peers, () => props.expanded)
+const { list, rows, remaining, showMore } = useContactBatch(
+  () => props.peers,
+  () => props.expanded
+)
 const NwtPeerRow = defineAsyncComponent(() => import('./NwtPeerRow.vue'))
 </script>
 
 <template>
   <div class="compat-directory">
-    <button type="button" class="tree-row group directory-toggle" :aria-expanded="expanded"
-      aria-controls="compat-directory-members" @click="emit('toggle')">
+    <button
+      type="button"
+      class="tree-row group directory-toggle"
+      :aria-expanded="expanded"
+      aria-controls="compat-directory-members"
+      @click="emit('toggle')"
+    >
       <PantryIcon class="arrow" name="chevron-right" size="inline" />
       <NwtMark decorative />
-      <span class="g-label" :title="mode === 'ipmsg' ? tr('内网通与飞鸽联系人') : tr('内网通联系人')">
+      <span
+        class="g-label"
+        :title="mode === 'ipmsg' ? tr('内网通与飞鸽联系人') : tr('内网通联系人')"
+      >
         {{ mode === 'ipmsg' ? tr('内网通与飞鸽') : tr('内网通') }}
       </span>
-      <span class="g-count" :title="tr('{0} / {1} 在线', { 0: online, 1: peers.length })"
-        :aria-label="tr('{0} / {1} 在线', { 0: online, 1: peers.length })">{{ online }}/{{ peers.length }}</span>
+      <span
+        class="g-count"
+        :title="tr('{0} / {1} 在线', { 0: online, 1: peers.length })"
+        :aria-label="tr('{0} / {1} 在线', { 0: online, 1: peers.length })"
+        >{{ online }}/{{ peers.length }}</span
+      >
     </button>
     <div v-show="expanded" id="compat-directory-members">
       <template v-if="expanded">
         <div class="directory-actions">
-          <button type="button" class="manage" :title="tr('发现与管理联系人')" :aria-label="tr('发现与管理联系人')" :aria-pressed="managing" @click="emit('manage')">
+          <button
+            type="button"
+            class="manage"
+            :title="tr('发现与管理联系人')"
+            :aria-label="tr('发现与管理联系人')"
+            :aria-pressed="managing"
+            @click="emit('manage')"
+          >
             <PantryIcon name="settings" :size="15" />{{ tr('管理') }}
           </button>
           <button v-if="canCreate" type="button" class="manage create" @click="emit('create')">
@@ -41,14 +72,18 @@ const NwtPeerRow = defineAsyncComponent(() => import('./NwtPeerRow.vue'))
           <h3>{{ tr('群聊（{0}）', { 0: groups.length }) }}</h3>
           <ul class="members">
             <li v-for="group in groups" :key="group.id">
-              <NwtPeerRow :peer="group" @open="key => emit('open', key)" />
+              <NwtPeerRow :peer="group" @open="(key) => emit('open', key)" />
             </li>
           </ul>
         </template>
         <h3 v-if="groups.length && peers.length">{{ tr('联系人') }}</h3>
         <ul v-if="peers.length" ref="list" class="members">
           <li v-for="peer in rows" :key="nwtKey(peer)">
-            <DirectoryContact :peer="peer" :duplicate="identities.has(peer)" @click="emit('open', nwtKey(peer))" />
+            <DirectoryContact
+              :peer="peer"
+              :duplicate="identities.has(peer)"
+              @click="emit('open', nwtKey(peer))"
+            />
           </li>
         </ul>
         <p v-else-if="!groups.length" class="empty">{{ tr('暂未发现兼容联系人') }}</p>
@@ -59,10 +94,24 @@ const NwtPeerRow = defineAsyncComponent(() => import('./NwtPeerRow.vue'))
 </template>
 
 <style scoped>
-.directory-toggle { gap: 6px; }
-.members { list-style: none; }
-.empty, h3 { font-size: var(--font-xs); color: var(--text-2); margin: 0; padding: 8px 12px; }
-.directory-actions { display: flex; gap: 8px; padding: 0 0 4px 16px; }
+.directory-toggle {
+  gap: 6px;
+}
+.members {
+  list-style: none;
+}
+.empty,
+h3 {
+  font-size: var(--font-xs);
+  color: var(--text-2);
+  margin: 0;
+  padding: 8px 12px;
+}
+.directory-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 0 4px 16px;
+}
 .manage {
   display: inline-flex;
   align-items: center;
@@ -77,6 +126,11 @@ const NwtPeerRow = defineAsyncComponent(() => import('./NwtPeerRow.vue'))
   color: var(--text-2);
   cursor: pointer;
 }
-.manage:hover { background: var(--surface-hover); }
-.manage[aria-pressed="true"] { color: var(--primary-hover); background: var(--surface-selected); }
+.manage:hover {
+  background: var(--surface-hover);
+}
+.manage[aria-pressed='true'] {
+  color: var(--primary-hover);
+  background: var(--surface-selected);
+}
 </style>

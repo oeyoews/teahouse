@@ -17,7 +17,10 @@ const props = defineProps<{
   hint?: string
 }>()
 const emit = defineEmits<{ send: []; tools: []; cancelAttachments: [] }>()
-const { inputShell, inputShellHeight, lineHeight, multiline, focusEditor } = useChatInputResize(toRef(props, 'draft'), chatFontSize)
+const { inputShell, inputShellHeight, lineHeight, multiline, focusEditor } = useChatInputResize(
+  toRef(props, 'draft'),
+  chatFontSize
+)
 const { items, busy: sending, failed, selecting } = props.attachments
 const showSend = computed(() => sending.value || items.value.length > 0 || !!props.draft.trim())
 const sendLabel = computed(() => {
@@ -31,7 +34,8 @@ const toolbar = ref<HTMLElement | null>(null)
 useMenuDismiss(scope, open)
 
 function focusFromBackground(event: MouseEvent): void {
-  if (!(event.target as Element).closest('button, input, label, dialog, .input-shell')) focusEditor()
+  if (!(event.target as Element).closest('button, input, label, dialog, .input-shell'))
+    focusEditor()
 }
 
 function close(): void {
@@ -43,7 +47,8 @@ function toggle(event: MouseEvent): void {
   if (open.value) return close()
   emit('tools')
   open.value = true
-  if (event.detail === 0) void nextTick(() => toolbar.value?.querySelector<HTMLButtonElement>('button:enabled')?.focus())
+  if (event.detail === 0)
+    void nextTick(() => toolbar.value?.querySelector<HTMLButtonElement>('button:enabled')?.focus())
 }
 
 function navigate(event: KeyboardEvent): void {
@@ -55,7 +60,9 @@ function navigate(event: KeyboardEvent): void {
     return
   }
   if (event.isComposing || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-  const buttons = Array.from(toolbar.value?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])
+  const buttons = Array.from(
+    toolbar.value?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? []
+  )
   if (!buttons.length) return
   event.preventDefault()
   const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
@@ -67,34 +74,74 @@ function navigate(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="input-bar" :class="{ multiline: multiline || items.length }"
-    :style="{ '--composer-row': INPUT_MIN_H + 'px', '--composer-line': lineHeight + 'px' }">
+  <div
+    class="input-bar"
+    :class="{ multiline: multiline || items.length }"
+    :style="{ '--composer-row': INPUT_MIN_H + 'px', '--composer-line': lineHeight + 'px' }"
+  >
     <slot name="assistant" :toolsOpen="open" />
     <div v-if="$slots.tools" ref="scope" class="tool-scope" @keydown="navigate">
-      <button ref="trigger" type="button" class="icon-control composer-action composer-plus"
-        :title="tr('消息工具')" :aria-label="tr('消息工具')" :aria-expanded="open"
-        aria-controls="composer-tools" @click="toggle">
+      <button
+        ref="trigger"
+        type="button"
+        class="icon-control composer-action composer-plus"
+        :title="tr('消息工具')"
+        :aria-label="tr('消息工具')"
+        :aria-expanded="open"
+        aria-controls="composer-tools"
+        @click="toggle"
+      >
         <PantryIcon name="plus" size="action" />
       </button>
       <!-- 收起时保留窗口震动的倒计时，避免重复触发。 -->
-      <div id="composer-tools" v-show="open" ref="toolbar" class="toolbar" role="toolbar"
-        aria-orientation="vertical" :aria-label="tr('消息工具')"
-        @click="($event.target as Element).closest('button:enabled') && close()">
+      <div
+        id="composer-tools"
+        v-show="open"
+        ref="toolbar"
+        class="toolbar"
+        role="toolbar"
+        aria-orientation="vertical"
+        :aria-label="tr('消息工具')"
+        @click="($event.target as Element).closest('button:enabled') && close()"
+      >
         <slot name="tools" />
       </div>
     </div>
     <div class="input-well" @click="focusFromBackground">
-      <PendingAttachments v-if="items.length" v-model:selecting="selecting"
-        :items="items" :busy="sending" :failed="failed"
+      <PendingAttachments
+        v-if="items.length"
+        v-model:selecting="selecting"
+        :items="items"
+        :busy="sending"
+        :failed="failed"
         @remove-many="attachments.removeMany"
-        @remove="attachments.remove($event); focusEditor()"
-        @cancel="emit('cancelAttachments')" />
-      <div ref="inputShell" class="input-shell" :style="{ height: inputShellHeight + 'px' }"><slot /></div>
+        @remove="
+          attachments.remove($event);
+          focusEditor()
+        "
+        @cancel="emit('cancelAttachments')"
+      />
+      <div ref="inputShell" class="input-shell" :style="{ height: inputShellHeight + 'px' }">
+        <slot />
+      </div>
       <span v-if="hint" id="composer-send-hint" hidden>{{ hint }}</span>
-      <span class="send-wrap" :class="{ 'tool-wrap': hint, 'is-empty': !showSend }" :data-tip="sending ? sendLabel : hint">
-        <button type="button" class="icon-control send" :aria-label="sendLabel" :aria-busy="sending"
+      <span
+        class="send-wrap"
+        :class="{ 'tool-wrap': hint, 'is-empty': !showSend }"
+        :data-tip="sending ? sendLabel : hint"
+      >
+        <button
+          type="button"
+          class="icon-control send"
+          :aria-label="sendLabel"
+          :aria-busy="sending"
           :aria-describedby="hint ? 'composer-send-hint' : undefined"
-          :disabled="disabled" @click="focusEditor(); emit('send')">
+          :disabled="disabled"
+          @click="
+            focusEditor();
+            emit('send')
+          "
+        >
           <PantryIcon :name="sending ? 'loader' : 'send'" :class="{ spin: sending }" :size="20" />
         </button>
       </span>
@@ -115,13 +162,20 @@ function navigate(event: KeyboardEvent): void {
   min-height: var(--composer-row);
 }
 /* 间隙可以直接滚动和选取下面的消息，只有控件和弹层接收指针事件。 */
-.input-bar > * { pointer-events: auto; }
-.input-bar .composer-action, .input-bar .input-well {
+.input-bar > * {
+  pointer-events: auto;
+}
+.input-bar .composer-action,
+.input-bar .input-well {
   background: var(--bubble-peer);
-  box-shadow: 0 0 0 1px var(--bg-chat), var(--shadow-soft);
+  box-shadow:
+    0 0 0 1px var(--bg-chat),
+    var(--shadow-soft);
 }
 /* 小窗口里展开面板时，给表情列表预留两排空间。 */
-.input-bar:has(button[aria-expanded="true"]) { max-height: calc(100vh - 304px); }
+.input-bar:has(button[aria-expanded='true']) {
+  max-height: calc(100vh - 304px);
+}
 .input-bar .input-well {
   position: relative;
   display: flex;
@@ -132,29 +186,57 @@ function navigate(event: KeyboardEvent): void {
   border-radius: var(--radius-pill);
   cursor: text;
 }
-.input-bar.multiline .input-well { border-radius: var(--radius-overlay); }
-.input-bar .input-well:focus-within { background: var(--primary-weak); }
-.input-bar .input-shell { position: relative; min-height: var(--composer-row); margin: 0 calc(6px + var(--composer-row)) 0 14px; }
+.input-bar.multiline .input-well {
+  border-radius: var(--radius-overlay);
+}
+.input-bar .input-well:focus-within {
+  background: var(--primary-weak);
+}
+.input-bar .input-shell {
+  position: relative;
+  min-height: var(--composer-row);
+  margin: 0 calc(6px + var(--composer-row)) 0 14px;
+}
 .input-bar :is(.tool-scope, .send-wrap, .emoji-scope) {
   display: grid;
   place-items: center;
   flex: none;
   height: var(--composer-row);
 }
-.input-bar .send-wrap { position: absolute; bottom: 0; right: 0; width: var(--composer-row); }
+.input-bar .send-wrap {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: var(--composer-row);
+}
 /* 保留编辑器宽度，避免中文上屏或清空草稿时重新折行。 */
-.input-bar .send-wrap.is-empty { visibility: hidden; }
-.input-bar .composer-action { width: var(--composer-row); height: var(--composer-row); }
-.input-bar :is(.composer-action, .send) { position: relative; border-radius: 50%; }
+.input-bar .send-wrap.is-empty {
+  visibility: hidden;
+}
+.input-bar .composer-action {
+  width: var(--composer-row);
+  height: var(--composer-row);
+}
+.input-bar :is(.composer-action, .send) {
+  position: relative;
+  border-radius: 50%;
+}
 /* 两侧按钮和内嵌发送箭头均保留 44px 点击范围。 */
-.input-bar :is(.composer-action, .send)::before { content: ''; position: absolute; inset: -4px; }
-.input-bar .send::before { inset: -8px; }
-.input-bar .composer-action:is(:enabled:hover, [aria-expanded="true"]) {
+.input-bar :is(.composer-action, .send)::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.input-bar .send::before {
+  inset: -8px;
+}
+.input-bar .composer-action:is(:enabled:hover, [aria-expanded='true']) {
   background: var(--surface-selected);
   color: var(--primary-hover);
 }
 /* 面板锚定在整行输入区上方，预留标题栏、底部外距和面板间距。 */
-.input-bar .toolbar, .input-bar .emoji-scope .panel {
+.input-bar .toolbar,
+.input-bar .emoji-scope .panel {
   position: absolute;
   bottom: calc(100% + 12px);
   max-height: calc(100vh - 100% - 108px);
@@ -188,12 +270,28 @@ function navigate(event: KeyboardEvent): void {
   text-align: start;
   cursor: pointer;
 }
-.input-bar .toolbar button:enabled:hover { background: var(--surface-hover); }
-.input-bar .toolbar button:focus-visible { outline-offset: -2px; }
-.input-bar .toolbar button:disabled { color: var(--text-3); cursor: default; opacity: .75; }
-.input-bar .send-wrap::after { left: auto; right: 0; transform: none; max-width: min(310px, 44vw); }
+.input-bar .toolbar button:enabled:hover {
+  background: var(--surface-hover);
+}
+.input-bar .toolbar button:focus-visible {
+  outline-offset: -2px;
+}
+.input-bar .toolbar button:disabled {
+  color: var(--text-3);
+  cursor: default;
+  opacity: 0.75;
+}
+.input-bar .send-wrap::after {
+  left: auto;
+  right: 0;
+  transform: none;
+  max-width: min(310px, 44vw);
+}
 .input-bar .send-wrap:not(:has(:focus-visible)):not(:hover)::before,
-.input-bar .send-wrap:not(:has(:focus-visible)):not(:hover)::after { opacity: 0; transition-delay: 0s; }
+.input-bar .send-wrap:not(:has(:focus-visible)):not(:hover)::after {
+  opacity: 0;
+  transition-delay: 0s;
+}
 .input-bar .send {
   width: 28px;
   height: 28px;
@@ -204,13 +302,21 @@ function navigate(event: KeyboardEvent): void {
   background: var(--bubble-mine);
   color: var(--bubble-mine-text);
 }
-html[data-theme="dark"] .input-bar .send:enabled:is(:hover, :focus-visible, :active) {
+html[data-theme='dark'] .input-bar .send:enabled:is(:hover, :focus-visible, :active) {
   background: var(--primary);
   color: var(--on-primary);
 }
-.input-bar .send:enabled:active { transform: scale(.96); }
+.input-bar .send:enabled:active {
+  transform: scale(0.96);
+}
 @media (forced-colors: active) {
-  .input-bar .input-well { outline: 1px solid CanvasText; outline-offset: -1px; }
-  .input-bar .input-well:focus-within { outline: 2px solid Highlight; outline-offset: -2px; }
+  .input-bar .input-well {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .input-bar .input-well:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 </style>

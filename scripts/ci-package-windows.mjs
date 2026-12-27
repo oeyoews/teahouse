@@ -31,15 +31,34 @@ function run(script, ...args) {
 // The Win32 job runs on x64, so only the native target can reuse npm's checked distribution.
 const runtime = process.arch === arch ? ['--config.electronDist=node_modules/electron/dist'] : []
 await run(builder, '--win', '--dir', `--${arch}`, '--publish', 'never', ...runtime)
-checkNativeWinArch(join(bundle, 'resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'), arch)
+checkNativeWinArch(
+  join(
+    bundle,
+    'resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
+  ),
+  arch
+)
 
 // NSIS may add resources/elevate.exe. Finish copying before it modifies the directory.
 const copy = await mkdtemp(join(tmpdir(), 'teahouse-win-'))
 try {
   await cp(bundle, copy, { recursive: true })
   const results = await Promise.allSettled([
-    run(builder, '--win', `nsis:${arch}`, `portable:${arch}`, '--prepackaged', bundle, '--publish', 'never'),
-    run('scripts/test-nwt-desktop-images.mjs', join(copy, 'Teahouse.exe'), join(copy, 'resources', 'nwt'))
+    run(
+      builder,
+      '--win',
+      `nsis:${arch}`,
+      `portable:${arch}`,
+      '--prepackaged',
+      bundle,
+      '--publish',
+      'never'
+    ),
+    run(
+      'scripts/test-nwt-desktop-images.mjs',
+      join(copy, 'Teahouse.exe'),
+      join(copy, 'resources', 'nwt')
+    )
   ])
   for (const result of results) {
     if (result.status === 'rejected') {

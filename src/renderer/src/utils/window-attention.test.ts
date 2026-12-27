@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cancelWindowResume, flushWindowResume, isWindowAttended, scheduleWindowResume } from './window-attention'
+import {
+  cancelWindowResume,
+  flushWindowResume,
+  isWindowAttended,
+  scheduleWindowResume
+} from './window-attention'
 
 function doc(visibilityState: DocumentVisibilityState, focused: boolean) {
   return { visibilityState, hasFocus: () => focused }
@@ -26,7 +31,9 @@ describe('窗口恢复时合并展示更新', () => {
     const request = vi.fn<(callback: () => void) => void>()
     vi.stubGlobal('window', { requestAnimationFrame: request })
     vi.stubGlobal('document', { hidden: false })
-    const contacts = vi.fn(), messages = vi.fn(), closed = vi.fn()
+    const contacts = vi.fn(),
+      messages = vi.fn(),
+      closed = vi.fn()
     scheduleWindowResume(contacts)
     scheduleWindowResume(messages)
     scheduleWindowResume(messages)

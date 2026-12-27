@@ -15,7 +15,8 @@ describe('个人资料入口交互', () => {
   it('头像与资料卡形成连续悬停范围并快速显示', () => {
     const bridgeRule = appSource.match(/\.avatar-wrap::after \{[\s\S]*?\n\}/)?.[0] ?? ''
     const bridgeHoverRule = appSource.match(/\.avatar-wrap:hover::after \{[\s\S]*?\n\}/)?.[0] ?? ''
-    const cardHoverRule = appSource.match(/\.avatar-wrap:hover \.self-card \{[\s\S]*?\n\}/)?.[0] ?? ''
+    const cardHoverRule =
+      appSource.match(/\.avatar-wrap:hover \.self-card \{[\s\S]*?\n\}/)?.[0] ?? ''
 
     expect(bridgeRule).toContain('pointer-events: none')
     expect(bridgeRule).toContain('left: 38px')

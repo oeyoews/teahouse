@@ -4,10 +4,18 @@ import type { AssistantApi, AssistantMemory } from '../../../shared/assistant'
 import { useAssistantStore } from './assistant'
 import { useAssistantMemoriesStore } from './assistant-memories'
 
-const source = { convId: 'group:team', msgId: 'q', seq: 12, ts: 88, text: '清单用第二版。', sender: '顾明' }
+const source = {
+  convId: 'group:team',
+  msgId: 'q',
+  seq: 12,
+  ts: 88,
+  text: '清单用第二版。',
+  sender: '顾明'
+}
 const memory: AssistantMemory = { source, createdAt: 90 }
 const other: AssistantMemory = {
-  source: { ...source, convId: 'single:lin', msgId: 'r', text: '周五联调。', sender: '小林' }, createdAt: 89
+  source: { ...source, convId: 'single:lin', msgId: 'r', text: '周五联调。', sender: '小林' },
+  createdAt: 89
 }
 
 async function setup() {
@@ -15,8 +23,12 @@ async function setup() {
   const assistant = useAssistantStore()
   const subscribe = (_fn: (e: object) => void) => vi.fn()
   const api = {
-    assistantMemories: vi.fn<AssistantApi['assistantMemories']>().mockResolvedValue({ ok: true, value: [memory, other] }),
-    onMsgStatus: vi.fn(subscribe), onMsgUpdated: vi.fn(subscribe), onConvsUpdated: vi.fn(subscribe)
+    assistantMemories: vi
+      .fn<AssistantApi['assistantMemories']>()
+      .mockResolvedValue({ ok: true, value: [memory, other] }),
+    onMsgStatus: vi.fn(subscribe),
+    onMsgUpdated: vi.fn(subscribe),
+    onConvsUpdated: vi.fn(subscribe)
   }
   vi.stubGlobal('window', { pantry: api })
   const store = useAssistantMemoriesStore()
@@ -31,7 +43,8 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('忘记只提交原消息定位，写入失败可重试，成功后保留其他记忆', async () => {
   const { store, api } = await setup()
-  api.assistantMemories.mockResolvedValueOnce({ ok: false, error: 'storage' })
+  api.assistantMemories
+    .mockResolvedValueOnce({ ok: false, error: 'storage' })
     .mockResolvedValueOnce({ ok: true, value: [other] })
   const first = store.act('forget', source)
   const duplicate = store.act('forget', source)
@@ -39,7 +52,8 @@ it('忘记只提交原消息定位，写入失败可重试，成功后保留其�
   expect(await duplicate).toBe(false)
   expect(api.assistantMemories).toHaveBeenCalledTimes(2)
   expect(api.assistantMemories).toHaveBeenLastCalledWith({
-    action: 'forget', source: { convId: 'group:team', msgId: 'q', seq: 12, ts: 88 }
+    action: 'forget',
+    source: { convId: 'group:team', msgId: 'q', seq: 12, ts: 88 }
   })
   expect(store.items).toEqual([memory, other])
   expect(store.error).toContain('记忆保存失败')
@@ -76,23 +90,30 @@ it('同一消息 ID 的来源定位变化后不再匹配，忘记时发现来源
   expect(store.error).toContain('原消息已失效')
 })
 
-it.each(['正文更新', '撤回'])('原消息%s后立即清空并重新核对，迟到的旧清单不能覆盖新结果', async change => {
-  const { store, api } = await setup()
-  let finish!: () => void
-  api.assistantMemories.mockReturnValueOnce(new Promise(resolve => {
-    finish = () => resolve({ ok: true, value: [memory, other] })
-  })).mockResolvedValueOnce({ ok: true, value: [other] })
-  const old = store.load()
-  const message = { id: source.msgId, convId: source.convId }
-  if (change === '撤回') api.onMsgStatus.mock.calls[0][0]({ ...message, status: 'recalled' })
-  else api.onMsgUpdated.mock.calls[0][0]({ ...message, kind: 'text', text: '改用第三版。' })
-  expect(store.items).toEqual([])
-  expect(api.assistantMemories).toHaveBeenCalledTimes(3)
-  expect(api.assistantMemories).toHaveBeenLastCalledWith({ action: 'list' })
-  await Promise.resolve()
-  expect(store.items).toEqual([other])
-  finish()
-  await old
-  expect(store.items).toEqual([other])
-  expect(store.busy).toBe(false)
-})
+it.each(['正文更新', '撤回'])(
+  '原消息%s后立即清空并重新核对，迟到的旧清单不能覆盖新结果',
+  async (change) => {
+    const { store, api } = await setup()
+    let finish!: () => void
+    api.assistantMemories
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true, value: [memory, other] })
+        })
+      )
+      .mockResolvedValueOnce({ ok: true, value: [other] })
+    const old = store.load()
+    const message = { id: source.msgId, convId: source.convId }
+    if (change === '撤回') api.onMsgStatus.mock.calls[0][0]({ ...message, status: 'recalled' })
+    else api.onMsgUpdated.mock.calls[0][0]({ ...message, kind: 'text', text: '改用第三版。' })
+    expect(store.items).toEqual([])
+    expect(api.assistantMemories).toHaveBeenCalledTimes(3)
+    expect(api.assistantMemories).toHaveBeenLastCalledWith({ action: 'list' })
+    await Promise.resolve()
+    expect(store.items).toEqual([other])
+    finish()
+    await old
+    expect(store.items).toEqual([other])
+    expect(store.busy).toBe(false)
+  }
+)

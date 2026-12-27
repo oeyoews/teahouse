@@ -96,14 +96,14 @@ The Debian x64 package was tested with two official 3.4.3055 clients running und
 
 In the historical 0.67.0-nwt.4 test, the Linux x64 package used native Neiwangtong on first launch; that sentence describes the test setup at the time. Classic 3.4.3055 shows Teahouse as a regular native contact with its own persistent ID and display name. The official group picker can select that contact. Each machine runs its own client. Only one compatibility transport runs at a time. Users can select IP Messenger / FeiQ manually in settings. The app remembers their choice across restarts.
 
-| Operation | Behavior |
-| --- | --- |
-| Discovery and identity | UDP 9011 discovers local contacts. A reliable UDP 9012 session exchanges profiles and confirms the contact ID. Contact lists, search, recent conversations and chat show a Neiwangtong or group badge. |
-| Private chat and nudges | Both clients can send Chinese, English, line breaks, Unicode and window nudges. Delivery acknowledgments and requested read receipts are separate. Opening and viewing a conversation triggers its read receipt. |
-| Emoticons | The receiver recognizes 84 classic original faces. The composer sends 😀 😍 👍 🍎 as classic emoticons. Teahouse renders local assets and the official client renders its own artwork. Other Unicode characters use the recipient's fonts. |
-| Files and images | Users can offer a regular file or image attachment in private chat, choose a destination, decline an offer or cancel an outgoing one. Teahouse uses only the basename of a Windows path. Inline images and custom stickers can be resent as files. |
-| Official groups | Either client can create a group. In Teahouse, open Contacts → Neiwangtong contacts → New group. Invited contacts become members when they accept. Incoming invitations can be accepted or declined. Group text and the four stock emoticons work in both directions. Accepted membership survives a restart. With some members offline, Teahouse sends to those online and reports partial delivery. |
-| Other operations | Group file and image attachments remain open. The group composer displays text and emoticons. Unsupported rich messages preserve recognized text and generate a private fallback notice. Folder offers receive a native refusal. |
+| Operation               | Behavior                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Discovery and identity  | UDP 9011 discovers local contacts. A reliable UDP 9012 session exchanges profiles and confirms the contact ID. Contact lists, search, recent conversations and chat show a Neiwangtong or group badge.                                                                                                                                                                                                |
+| Private chat and nudges | Both clients can send Chinese, English, line breaks, Unicode and window nudges. Delivery acknowledgments and requested read receipts are separate. Opening and viewing a conversation triggers its read receipt.                                                                                                                                                                                      |
+| Emoticons               | The receiver recognizes 84 classic original faces. The composer sends 😀 😍 👍 🍎 as classic emoticons. Teahouse renders local assets and the official client renders its own artwork. Other Unicode characters use the recipient's fonts.                                                                                                                                                            |
+| Files and images        | Users can offer a regular file or image attachment in private chat, choose a destination, decline an offer or cancel an outgoing one. Teahouse uses only the basename of a Windows path. Inline images and custom stickers can be resent as files.                                                                                                                                                    |
+| Official groups         | Either client can create a group. In Teahouse, open Contacts → Neiwangtong contacts → New group. Invited contacts become members when they accept. Incoming invitations can be accepted or declined. Group text and the four stock emoticons work in both directions. Accepted membership survives a restart. With some members offline, Teahouse sends to those online and reports partial delivery. |
+| Other operations        | Group file and image attachments remain open. The group composer displays text and emoticons. Unsupported rich messages preserve recognized text and generate a private fallback notice. Folder offers receive a native refusal.                                                                                                                                                                      |
 
 Two isolated Wine 11.23 VMs ran official 3.4.3055 clients alongside a Debian x64 Teahouse node. Tests covered the official group picker and member list, text in both directions in private and group chat, nudges, stock emoticons and the official read-receipt display. A 91,111-byte file with a Chinese filename from the official client and a PNG from Teahouse matched their source SHA-256 digests at the recipient. With IP Messenger / FeiQ disabled, official client B acknowledged a private message and created a three-person group with client A and Teahouse. After a full application restart, Teahouse recovered the three-member roster from the owner, sent to the same group and received group replies from both A and B. In the other direction, Teahouse created a new group and both official clients accepted. The official group windows displayed all three members and exchanged messages in that group. With A powered down, Teahouse reported partial delivery and B displayed the message in the same group. A separate test blocked TCP/UDP 2425 on the Teahouse node. Physical UOS and other official client versions still need field testing.
 
@@ -113,17 +113,17 @@ Run `npm run test:nwt:native` for the two-client ENet transport, transfer, refus
 
 Version `0.67.0-nwt.3` on `codex/nwt-compat-lab` interoperates directly with the classic Neiwangtong 3.4.3055 client. Two isolated Wine 11.23 VMs ran official clients and a third Debian amd64 node ran Teahouse on the same virtual switch. Physical UOS systems and other Neiwangtong versions still need validation.
 
-| Case | Teahouse to Neiwangtong | Neiwangtong to Teahouse |
-| --- | --- | --- |
-| LAN presence | Starting with no manual addresses, Teahouse appears in the official IP Messenger/FeiQ roster | Both official peers appear under Contacts. Their Neiwangtong badges also appear in recent chats, search and the conversation header |
-| Direct text | Chinese, English and ASCII emoticons arrive intact. A GBK encoding warning preserves an unrepresentable draft | Normal text receives a receipt. The official client already replaces `🙂👍` with `????` on the wire |
-| Files and PNG attachments | Select File or Image attachment. The official recipient accepts the file. Compare the saved SHA-256 | Use the official file button, then Save as in Teahouse. Invitations and disk transfers have separate states |
-| Decline | An official rejection closes access to the offered file and updates the Teahouse sender | Declining an offer updates the official sender’s transfer to cancelled by recipient, with a Resend link. Cancelling the Save as dialog keeps the offer available |
-| Sender cancellation | Cancelling an outstanding offer updates the official recipient | Cancelling from the official transfer UI removes Save as for the corresponding offer in Teahouse |
-| Folders | Send a compressed archive as a regular file | The official folder action sends a compatibility notice. The sender receives instructions to send a compressed archive |
-| Inline images and graphical faces | Images can be sent as ordinary attachments | The official client sends a compatibility notice without the original media. The official chat receives a visible explanation and how to resend |
-| Window nudge | Both tested FeiQ/IP Messenger extensions left the official window stationary. The send control is hidden | The official nudge button sends a fixed compatibility notice. Teahouse shows a nudge, moves its window, and sends the official chat an acknowledgement |
-| Native mixed groups | Teahouse could not join the official group in this test, so mixed group messaging could not be exercised | Two official peers can create a group and exchange group text. Teahouse is absent from both the creation and invitation pickers |
+| Case                              | Teahouse to Neiwangtong                                                                                       | Neiwangtong to Teahouse                                                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LAN presence                      | Starting with no manual addresses, Teahouse appears in the official IP Messenger/FeiQ roster                  | Both official peers appear under Contacts. Their Neiwangtong badges also appear in recent chats, search and the conversation header                              |
+| Direct text                       | Chinese, English and ASCII emoticons arrive intact. A GBK encoding warning preserves an unrepresentable draft | Normal text receives a receipt. The official client already replaces `🙂👍` with `????` on the wire                                                              |
+| Files and PNG attachments         | Select File or Image attachment. The official recipient accepts the file. Compare the saved SHA-256           | Use the official file button, then Save as in Teahouse. Invitations and disk transfers have separate states                                                      |
+| Decline                           | An official rejection closes access to the offered file and updates the Teahouse sender                       | Declining an offer updates the official sender’s transfer to cancelled by recipient, with a Resend link. Cancelling the Save as dialog keeps the offer available |
+| Sender cancellation               | Cancelling an outstanding offer updates the official recipient                                                | Cancelling from the official transfer UI removes Save as for the corresponding offer in Teahouse                                                                 |
+| Folders                           | Send a compressed archive as a regular file                                                                   | The official folder action sends a compatibility notice. The sender receives instructions to send a compressed archive                                           |
+| Inline images and graphical faces | Images can be sent as ordinary attachments                                                                    | The official client sends a compatibility notice without the original media. The official chat receives a visible explanation and how to resend                  |
+| Window nudge                      | Both tested FeiQ/IP Messenger extensions left the official window stationary. The send control is hidden      | The official nudge button sends a fixed compatibility notice. Teahouse shows a nudge, moves its window, and sends the official chat an acknowledgement           |
+| Native mixed groups               | Teahouse could not join the official group in this test, so mixed group messaging could not be exercised      | Two official peers can create a group and exchange group text. Teahouse is absent from both the creation and invitation pickers                                  |
 
 Teahouse also identifies the classic client from UDP 9011 discovery on the local subnet. A peer with only native discovery appears by IP until its name is known. A shared device identifier links new native announcements to the last known name. When the official peer disables IP Messenger interoperability, the conversation explains the setting and hides its composer and attachment controls. Re-enabling it on official client B restored the controls in the same open conversation, and B acknowledged the next bilingual message. Manually added generic IP Messenger peers have their own label. Since 0.72.1, compatibility contacts, messages and saved pictures persist in the profile database and are included in full migration backups.
 
@@ -244,15 +244,15 @@ All numeric fields are parsed as bounded integers. User/host/body lengths are ca
 
 The initial allowlist maps these IP Messenger concepts:
 
-| Concept | Compatibility behavior |
-|---|---|
-| Entry (`BR_ENTRY`) | Add/probe an online compatibility peer |
-| Answer entry (`ANSENTRY`) | Return bounded local compatibility identity |
-| Exit (`BR_EXIT`) | Mark compatibility peer offline |
-| Send message (`SENDMSG`) | Plain private text only |
-| Send check / receive message | Acknowledgement when requested |
-| UTF-8 option | Prefer UTF-8 when the peer advertises it |
-| Absence / nickname-related fields | Project only evidence-backed display state |
+| Concept                           | Compatibility behavior                      |
+| --------------------------------- | ------------------------------------------- |
+| Entry (`BR_ENTRY`)                | Add/probe an online compatibility peer      |
+| Answer entry (`ANSENTRY`)         | Return bounded local compatibility identity |
+| Exit (`BR_EXIT`)                  | Mark compatibility peer offline             |
+| Send message (`SENDMSG`)          | Plain private text only                     |
+| Send check / receive message      | Acknowledgement when requested              |
+| UTF-8 option                      | Prefer UTF-8 when the peer advertises it    |
+| Absence / nickname-related fields | Project only evidence-backed display state  |
 
 Unknown commands and unsupported options are ignored without an error reply. Compatibility messages never enter the Teahouse envelope/ACK path.
 
@@ -266,15 +266,15 @@ The standard TCP `GETFILEDATA` request/response must be completed and tested aga
 
 Every conversation receives an explicit capability object. A compatibility conversation starts with:
 
-| Capability | Value |
-|---|---|
-| Private text | Enabled after handshake |
-| Reliable send status | Only if the selected command/options support acknowledgement |
-| Offline queue | Disabled |
-| Image/file | Disabled until verified attachment phase |
-| Group/mention/roles | Disabled |
-| Recall/forward/sticker/PK/nudge | Disabled unless separately mapped and approved |
-| Cabinet/update/avatar | Disabled |
+| Capability                      | Value                                                        |
+| ------------------------------- | ------------------------------------------------------------ |
+| Private text                    | Enabled after handshake                                      |
+| Reliable send status            | Only if the selected command/options support acknowledgement |
+| Offline queue                   | Disabled                                                     |
+| Image/file                      | Disabled until verified attachment phase                     |
+| Group/mention/roles             | Disabled                                                     |
+| Recall/forward/sticker/PK/nudge | Disabled unless separately mapped and approved               |
+| Cabinet/update/avatar           | Disabled                                                     |
 
 Renderer actions derive from this object instead of checking peer type throughout the component tree.
 
@@ -410,13 +410,13 @@ Required before release:
 
 ## 14. Delivery phases
 
-| Phase | Delivery gate |
-|---|---|
-| A | Isolated codec/socket with evidence-backed unit and loopback tests |
-| B | Settings, configured scan, registry, distinct contact projection |
-| C | Capability-limited private text and acknowledgements |
-| D | Experimental file/image only after verified TCP retrieval and user approval |
-| E | Further private commands only after packet evidence and product review |
+| Phase | Delivery gate                                                               |
+| ----- | --------------------------------------------------------------------------- |
+| A     | Isolated codec/socket with evidence-backed unit and loopback tests          |
+| B     | Settings, configured scan, registry, distinct contact projection            |
+| C     | Capability-limited private text and acknowledgements                        |
+| D     | Experimental file/image only after verified TCP retrieval and user approval |
+| E     | Further private commands only after packet evidence and product review      |
 
 Each phase requires canonical document updates, a new decision, tests, the repository version increment, and the standard five checks.
 

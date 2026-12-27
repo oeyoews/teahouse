@@ -21,7 +21,7 @@ function contentHeight(editor: HTMLElement, lineHeight: number): number {
 /** 单行与两侧按钮等高，超过六行在编辑器内部滚动。 */
 export function useChatInputResize(draft: Ref<string>, fontSize: Ref<number>) {
   // 1.5 倍行高向上取偶数，单行时上下留白始终是整数像素。
-  const lineHeight = computed(() => Math.ceil(fontSize.value * 1.5 / 2) * 2)
+  const lineHeight = computed(() => Math.ceil((fontSize.value * 1.5) / 2) * 2)
   const inputShell = shallowRef<HTMLElement | null>(null)
   const inputShellHeight = ref(INPUT_MIN_H)
   const multiline = computed(() => inputShellHeight.value > INPUT_MIN_H)
@@ -34,49 +34,58 @@ export function useChatInputResize(draft: Ref<string>, fontSize: Ref<number>) {
     getEditor()?.focus()
   }
 
-  watch(inputShell, (shell, _, cleanup) => {
-    inputShellHeight.value = INPUT_MIN_H
-    if (!shell) return
-    let frame: number | undefined
-    let width = 0
-    let composing = false
+  watch(
+    inputShell,
+    (shell, _, cleanup) => {
+      inputShellHeight.value = INPUT_MIN_H
+      if (!shell) return
+      let frame: number | undefined
+      let width = 0
+      let composing = false
 
-    function measure(): void {
-      if (!draft.value && !composing) {
-        inputShellHeight.value = INPUT_MIN_H
-        return
+      function measure(): void {
+        if (!draft.value && !composing) {
+          inputShellHeight.value = INPUT_MIN_H
+          return
+        }
+        if (frame !== undefined) return
+        frame = requestAnimationFrame(() => {
+          frame = undefined
+          if (!draft.value && !composing) return
+          const editor = getEditor()
+          if (editor) inputShellHeight.value = contentHeight(editor, lineHeight.value)
+        })
       }
-      if (frame !== undefined) return
-      frame = requestAnimationFrame(() => {
-        frame = undefined
-        if (!draft.value && !composing) return
-        const editor = getEditor()
-        if (editor) inputShellHeight.value = contentHeight(editor, lineHeight.value)
-      })
-    }
 
-    // 合成期间 v-model 尚未更新，直接按编辑器内正在组词的内容计算。
-    const start = () => { composing = true }
-    const end = () => { composing = false; measure() }
-    shell.addEventListener('compositionstart', start)
-    shell.addEventListener('compositionend', end)
-    shell.addEventListener('input', measure)
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width === width) return
-      width = entry.contentRect.width
-      measure()
-    })
-    observer.observe(shell)
-    const stop = watch([draft, fontSize], measure, { immediate: true, flush: 'post' })
-    cleanup(() => {
-      stop()
-      observer.disconnect()
-      shell.removeEventListener('compositionstart', start)
-      shell.removeEventListener('compositionend', end)
-      shell.removeEventListener('input', measure)
-      if (frame !== undefined) cancelAnimationFrame(frame)
-    })
-  }, { flush: 'post' })
+      // 合成期间 v-model 尚未更新，直接按编辑器内正在组词的内容计算。
+      const start = () => {
+        composing = true
+      }
+      const end = () => {
+        composing = false
+        measure()
+      }
+      shell.addEventListener('compositionstart', start)
+      shell.addEventListener('compositionend', end)
+      shell.addEventListener('input', measure)
+      const observer = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === width) return
+        width = entry.contentRect.width
+        measure()
+      })
+      observer.observe(shell)
+      const stop = watch([draft, fontSize], measure, { immediate: true, flush: 'post' })
+      cleanup(() => {
+        stop()
+        observer.disconnect()
+        shell.removeEventListener('compositionstart', start)
+        shell.removeEventListener('compositionend', end)
+        shell.removeEventListener('input', measure)
+        if (frame !== undefined) cancelAnimationFrame(frame)
+      })
+    },
+    { flush: 'post' }
+  )
 
   return { inputShellHeight, inputShell, lineHeight, multiline, focusEditor }
 }

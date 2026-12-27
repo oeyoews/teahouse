@@ -54,8 +54,10 @@ export class AssistantEmbeddingCache {
 
   invalidate(convId: string): void {
     const conversation = digest(convId)
-    for (const request of this.pending) if (request.conversations.has(conversation)) this.pending.delete(request)
-    for (const [key, entry] of this.entries) if (entry.conversation === conversation) this.remove(key)
+    for (const request of this.pending)
+      if (request.conversations.has(conversation)) this.pending.delete(request)
+    for (const [key, entry] of this.entries)
+      if (entry.conversation === conversation) this.remove(key)
   }
 
   private remove(key: string): void {
@@ -85,51 +87,74 @@ export class AssistantEmbeddingCache {
     const timer = setTimeout(() => this.remove(key), lifetime).unref()
     this.entries.set(key, { conversation, vector, timer, expires: Date.now() + lifetime })
     this.bytes += vector.byteLength
-    while (this.entries.size > maxEntries || this.bytes > maxBytes) this.remove(this.entries.keys().next().value!)
+    while (this.entries.size > maxEntries || this.bytes > maxBytes)
+      this.remove(this.entries.keys().next().value!)
   }
 
-  async vectors(opts: ModelOptions, selfId: string, question: string, candidates: Evidence[]): Promise<number[][]> {
+  async vectors(
+    opts: ModelOptions,
+    selfId: string,
+    question: string,
+    candidates: Evidence[]
+  ): Promise<number[][]> {
     if (opts.signal.aborted) throw new Error('cancelled')
     const { protocol, baseUrl, model } = opts.endpoint
     const scope = digest(selfId, protocol, baseUrl, model, opts.adapterAddress)
-    const order = candidates.map(row => {
+    const order = candidates.map((row) => {
       const key = digest(scope, row.convId, row.msgId, row.seq, row.ts, row.text)
-      return { key, conversation: digest(row.convId), text: excerpt(row.text), vector: this.read(key) ?? [] }
+      return {
+        key,
+        conversation: digest(row.convId),
+        text: excerpt(row.text),
+        vector: this.read(key) ?? []
+      }
     })
-    const unique = new Map(order.map(row => [row.key, row]))
+    const unique = new Map(order.map((row) => [row.key, row]))
     const rows = [...unique.values()]
-    const pending = { conversations: new Set(rows.map(row => row.conversation)), superseded: false }
+    const pending = {
+      conversations: new Set(rows.map((row) => row.conversation)),
+      superseded: false
+    }
     const check = () => {
       if (opts.signal.aborted || !this.pending.has(pending)) throw new Error('cancelled')
     }
     // 同会话的旧请求仍可使用自己的结果，但不能再回填。其他会话的并发查询不受影响。
     for (const prior of this.pending) {
-      if (rows.some(row => prior.conversations.has(row.conversation))) prior.superseded = true
+      if (rows.some((row) => prior.conversations.has(row.conversation))) prior.superseded = true
     }
     this.pending.add(pending)
     try {
-      const missing = rows.filter(row => !row.vector.length)
+      const missing = rows.filter((row) => !row.vector.length)
       const start = Date.now()
-      const batch = await embedTexts(opts, [excerpt(question), ...missing.map(row => row.text)])
+      const batch = await embedTexts(opts, [excerpt(question), ...missing.map((row) => row.text)])
       check()
       validate(batch, missing.length + 1)
       const query = batch[0]
-      missing.forEach((row, i) => { row.vector = batch[i + 1] })
+      missing.forEach((row, i) => {
+        row.vector = batch[i + 1]
+      })
 
       // 网关可在同一地址和模型名下切换维度。仅补发失配的命中项一次，不重发问题。
-      const changed = rows.filter(row => row.vector.length !== query.length)
+      const changed = rows.filter((row) => row.vector.length !== query.length)
       if (changed.length) {
-        const timeoutMs = opts.timeoutMs === undefined ? undefined : opts.timeoutMs - (Date.now() - start)
+        const timeoutMs =
+          opts.timeoutMs === undefined ? undefined : opts.timeoutMs - (Date.now() - start)
         if (timeoutMs !== undefined && timeoutMs <= 0) throw new Error('timeout')
-        const refreshed = await embedTexts({ ...opts, timeoutMs }, changed.map(row => row.text))
+        const refreshed = await embedTexts(
+          { ...opts, timeoutMs },
+          changed.map((row) => row.text)
+        )
         check()
         validate(refreshed, changed.length, query.length)
-        changed.forEach((row, i) => { row.vector = refreshed[i] })
+        changed.forEach((row, i) => {
+          row.vector = refreshed[i]
+        })
       }
       if (!pending.superseded) {
-        for (const row of [...missing, ...changed]) this.store(row.key, row.conversation, row.vector)
+        for (const row of [...missing, ...changed])
+          this.store(row.key, row.conversation, row.vector)
       }
-      return [query, ...order.map(row => unique.get(row.key)!.vector)]
+      return [query, ...order.map((row) => unique.get(row.key)!.vector)]
     } finally {
       this.pending.delete(pending)
     }

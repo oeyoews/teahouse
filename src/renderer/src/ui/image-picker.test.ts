@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const chatPaneSource = readFileSync(new URL('../components/ChatPane.vue', import.meta.url), 'utf8')
-const emojiPanelSource = readFileSync(new URL('../components/EmojiPanel.vue', import.meta.url), 'utf8')
+const emojiPanelSource = readFileSync(
+  new URL('../components/EmojiPanel.vue', import.meta.url),
+  'utf8'
+)
 const stickerStoreSource = readFileSync(new URL('../stores/stickers.ts', import.meta.url), 'utf8')
 const preloadSource = readFileSync(new URL('../../../preload/index.ts', import.meta.url), 'utf8')
 const mainSource = readFileSync(new URL('../../../main/index.ts', import.meta.url), 'utf8')

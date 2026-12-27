@@ -30,8 +30,11 @@ export function useShareBrowser(getPeerId: () => string | null) {
   const knownEntries = shallowReactive(new Map<string, ShareEntry>())
   const cursorName = ref('')
   const cursor = computed({
-    get: () => cursorName.value ? entries.value.findIndex(e => e.name === cursorName.value) : -1,
-    set: (index: number) => { cursorName.value = entries.value[index]?.name ?? '' }
+    get: () =>
+      cursorName.value ? entries.value.findIndex((e) => e.name === cursorName.value) : -1,
+    set: (index: number) => {
+      cursorName.value = entries.value[index]?.name ?? ''
+    }
   })
   const downloading = ref(false)
   const uploading = ref(false)
@@ -45,7 +48,9 @@ export function useShareBrowser(getPeerId: () => string | null) {
   const hasMore = computed(() => entries.value.length < total.value)
   const partialSort = computed(() => !!sortOrder.value && hasMore.value && !canSort.value)
   const failText = computed(() => (failReason.value ? tr(SHARE_FAIL_TEXT[failReason.value]) : ''))
-  const moreFailText = computed(() => (moreFailReason.value ? tr(SHARE_FAIL_TEXT[moreFailReason.value]) : ''))
+  const moreFailText = computed(() =>
+    moreFailReason.value ? tr(SHARE_FAIL_TEXT[moreFailReason.value]) : ''
+  )
   const pickedCount = computed(() => picked.value.size)
   const pickedSize = computed(() => {
     let bytes = 0
@@ -55,9 +60,11 @@ export function useShareBrowser(getPeerId: () => string | null) {
     }
     return bytes
   })
-  const allLoadedPicked = computed(() => entries.value.length > 0 && entries.value.every((e) => picked.value.has(e.name)))
+  const allLoadedPicked = computed(
+    () => entries.value.length > 0 && entries.value.every((e) => picked.value.has(e.name))
+  )
   // 全选只覆盖已加载条目，不能让用户误认为选中了尚未取回的页。
-  const pickAllLabel = computed(() => hasMore.value ? tr('选择已加载') : tr('全选'))
+  const pickAllLabel = computed(() => (hasMore.value ? tr('选择已加载') : tr('全选')))
   const crumbs = computed(() => {
     const list = [{ name: tr('文件柜'), path: '' }]
     let acc = ''
@@ -72,7 +79,9 @@ export function useShareBrowser(getPeerId: () => string | null) {
     if (!t || t.totalSize <= 0) return 0
     return Math.min(100, Math.round((t.bytesDone / t.totalSize) * 100))
   })
-  const transferActive = computed(() => transfer.value?.status === 'accepted' || transfer.value?.status === 'offering')
+  const transferActive = computed(
+    () => transfer.value?.status === 'accepted' || transfer.value?.status === 'offering'
+  )
 
   function childPath(name: string): string {
     return path.value ? `${path.value}/${name}` : name
@@ -121,7 +130,8 @@ export function useShareBrowser(getPeerId: () => string | null) {
       entries.value = sortShareEntries([...knownEntries.values()], sortOrder.value)
     } else {
       // 旧版共享端只能按原序翻页，收到新页后将所有已加载项一起重排。
-      entries.value = sortOrder.value && !canSort.value ? sortShareEntries(rows, sortOrder.value) : rows
+      entries.value =
+        sortOrder.value && !canSort.value ? sortShareEntries(rows, sortOrder.value) : rows
     }
   }
 
@@ -172,7 +182,9 @@ export function useShareBrowser(getPeerId: () => string | null) {
     knownEntries.clear()
     showEntries(result.entries, false)
     if (keepPick) {
-      picked.value = new Set(result.entries.filter((entry) => picked.value.has(entry.name)).map((entry) => entry.name))
+      picked.value = new Set(
+        result.entries.filter((entry) => picked.value.has(entry.name)).map((entry) => entry.name)
+      )
       cursor.value = -1
     }
     truncated.value = result.truncated
@@ -186,9 +198,16 @@ export function useShareBrowser(getPeerId: () => string | null) {
     loadingMore.value = true
     moreFailReason.value = null
     const offset = reordering.value ? 0 : entries.value.length
-    const result = canSort.value && sortOrder.value
-      ? await window.pantry.browseShare(peerId, path.value, offset, snapshotId.value, sortOrder.value)
-      : await window.pantry.browseShare(peerId, path.value, offset, snapshotId.value)
+    const result =
+      canSort.value && sortOrder.value
+        ? await window.pantry.browseShare(
+            peerId,
+            path.value,
+            offset,
+            snapshotId.value,
+            sortOrder.value
+          )
+        : await window.pantry.browseShare(peerId, path.value, offset, snapshotId.value)
     if (revision !== browseRevision || getPeerId() !== peerId) return
     loadingMore.value = false
     if (!result.ok) {
@@ -309,7 +328,8 @@ export function useShareBrowser(getPeerId: () => string | null) {
       note.value = tr(SHARE_UPLOAD_FAIL_TEXT[result.reason])
       return
     }
-    if (!result.canceled && !transfer.value) note.value = tr('正在上传 {0} 个文件', { 0: result.fileCount })
+    if (!result.canceled && !transfer.value)
+      note.value = tr('正在上传 {0} 个文件', { 0: result.fileCount })
   }
 
   async function uploadDropped(localPaths: string[]): Promise<void> {
@@ -329,7 +349,8 @@ export function useShareBrowser(getPeerId: () => string | null) {
       note.value = tr(SHARE_UPLOAD_FAIL_TEXT[result.reason])
       return
     }
-    if (!result.canceled && !transfer.value) note.value = tr('正在上传 {0} 个文件', { 0: result.fileCount })
+    if (!result.canceled && !transfer.value)
+      note.value = tr('正在上传 {0} 个文件', { 0: result.fileCount })
   }
 
   function cancelTransfer(): void {
@@ -345,18 +366,59 @@ export function useShareBrowser(getPeerId: () => string | null) {
     transfer.value = view
     const up = view.direction === 'out'
     if (view.status === 'done') note.value = up ? tr('上传完成') : tr('下载完成')
-    else if (view.status === 'failed') note.value = up ? tr('上传失败，可重试') : tr('下载失败，可重试')
+    else if (view.status === 'failed')
+      note.value = up ? tr('上传失败，可重试') : tr('下载失败，可重试')
     else if (view.status === 'canceled') note.value = tr('已取消')
   }
 
   return {
-    entries, path, perm, snapshotId, total, truncated, sortOrder, sortBy, partialSort, reordering,
-    loading, loadingMore, failReason, moreFailReason, picked, cursor,
-    downloading, uploading, note, transfer, canUpload, hasMore,
-    failText, moreFailText, pickedCount, pickedSize, allLoadedPicked, pickAllLabel,
-    crumbs, progressPercent, transferActive, childPath, resetBrowse, load,
-    loadMore, goUp, clickRow, openRow, togglePick, pickRange,
-    toggleAll, moveCursor, download, upload, uploadDropped, cancelTransfer,
-    revealTransfer, updateTransfer
+    entries,
+    path,
+    perm,
+    snapshotId,
+    total,
+    truncated,
+    sortOrder,
+    sortBy,
+    partialSort,
+    reordering,
+    loading,
+    loadingMore,
+    failReason,
+    moreFailReason,
+    picked,
+    cursor,
+    downloading,
+    uploading,
+    note,
+    transfer,
+    canUpload,
+    hasMore,
+    failText,
+    moreFailText,
+    pickedCount,
+    pickedSize,
+    allLoadedPicked,
+    pickAllLabel,
+    crumbs,
+    progressPercent,
+    transferActive,
+    childPath,
+    resetBrowse,
+    load,
+    loadMore,
+    goUp,
+    clickRow,
+    openRow,
+    togglePick,
+    pickRange,
+    toggleAll,
+    moveCursor,
+    download,
+    upload,
+    uploadDropped,
+    cancelTransfer,
+    revealTransfer,
+    updateTransfer
   }
 }

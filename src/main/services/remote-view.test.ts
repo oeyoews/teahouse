@@ -12,21 +12,35 @@ const services: RemoteViewService[] = []
 const servers: TransferServer[] = []
 const sockets: Socket[] = []
 afterEach(async () => {
-  services.splice(0).forEach(service => service.stopAll('app-exit'))
-  sockets.splice(0).forEach(socket => socket.destroy())
-  await Promise.all(servers.splice(0).map(server => server.stop()))
+  services.splice(0).forEach((service) => service.stopAll('app-exit'))
+  sockets.splice(0).forEach((socket) => socket.destroy())
+  await Promise.all(servers.splice(0).map((server) => server.stop()))
   vi.useRealTimers()
 })
 function setup(overrides: Partial<RemoteViewDeps> = {}, now?: () => number) {
   const sent: ScreenPayload[] = []
-  const peer: ScreenPeer = { ip: '127.0.0.1', tcpPort: 17879, online: true, name: '同事', caps: [CAPS.remoteView, CAPS.remoteShare] }
+  const peer: ScreenPeer = {
+    ip: '127.0.0.1',
+    tcpPort: 17879,
+    online: true,
+    name: '同事',
+    caps: [CAPS.remoteView, CAPS.remoteShare]
+  }
   const available = { view: true, share: true, reason: '' }
   const deps: RemoteViewDeps = {
-    selfId: 'self', peer: id => id === 'peer' ? peer : null, available: () => available,
-    send: async (_peer, payload) => { sent.push(payload); return true },
-    sample: async () => new Uint8Array(), display: async () => undefined, ...overrides
+    selfId: 'self',
+    peer: (id) => (id === 'peer' ? peer : null),
+    available: () => available,
+    send: async (_peer, payload) => {
+      sent.push(payload)
+      return true
+    },
+    sample: async () => new Uint8Array(),
+    display: async () => undefined,
+    ...overrides
   }
-  const service = new RemoteViewService(deps, now); services.push(service)
+  const service = new RemoteViewService(deps, now)
+  services.push(service)
   return { service, sent, peer, available }
 }
 function invite(service: RemoteViewService, id = randomUUID()) {
@@ -41,7 +55,14 @@ describe('屏幕会话授权与终止', () => {
     expect(service.getState()?.phase).toBe('awaiting-consent')
     expect(service.captureReady(id)).toBe(false)
     expect(sent).toHaveLength(0)
-    expect(service.open({ remoteAddress: '127.0.0.1' } as Socket, { type: 'screen-open', from: 'peer', sessionId: id, token: 'a'.repeat(32) })).toBeNull()
+    expect(
+      service.open({ remoteAddress: '127.0.0.1' } as Socket, {
+        type: 'screen-open',
+        from: 'peer',
+        sessionId: id,
+        token: 'a'.repeat(32)
+      })
+    ).toBeNull()
     expect(service.respond(id, false)).toBe(true)
     expect(service.getState()?.reason).toBe('declined')
     expect(sent).toEqual([{ op: 'reject', sessionId: id, reason: 'declined' }])
@@ -83,7 +104,8 @@ describe('屏幕会话授权与终止', () => {
     const { service, peer, available, sent } = setup()
     peer.online = false
     expect(service.request('peer').reason).toBe('offline')
-    peer.online = true; peer.caps = [CAPS.remoteView]
+    peer.online = true
+    peer.caps = [CAPS.remoteView]
     expect(service.request('peer').reason).toBe('unsupported')
     const id = invite(service)
     available.share = false
@@ -107,7 +129,12 @@ describe('屏幕会话授权与终止', () => {
   it('准备仍受原请求期限限制；取消立即中止可靠发送', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     let signal: AbortSignal | undefined
-    const outgoing = setup({ send: async (_peer, payload, _best, abort) => { if (payload.op === 'request') signal = abort; return true } })
+    const outgoing = setup({
+      send: async (_peer, payload, _best, abort) => {
+        if (payload.op === 'request') signal = abort
+        return true
+      }
+    })
     outgoing.service.request('peer')
     outgoing.service.stopAll('canceled')
     expect(signal?.aborted).toBe(true)
@@ -136,25 +163,42 @@ describe('屏幕会话授权与终止', () => {
       await vi.advanceTimersByTimeAsync(20_001)
     }
     invite(service)
-    peer.ip = '127.0.0.2'; service.checkPeer()
+    peer.ip = '127.0.0.2'
+    service.checkPeer()
     expect(service.getState()?.phase).toBe('ended')
   })
   it('握手绑定真实 IP、nodeId、会话和一次性 token；时长排除等待且不随系统时钟漂移', async () => {
     let now = 0
     const { service, sent } = setup({}, () => now)
     const id = invite(service)
-    service.respond(id, true); service.captureReady(id)
-    const accepted = sent.find(value => value.op === 'accept')!
+    service.respond(id, true)
+    service.captureReady(id)
+    const accepted = sent.find((value) => value.op === 'accept')!
     if (accepted.op !== 'accept') throw new Error('缺少授权')
-    const open = { type: 'screen-open' as const, sessionId: id, from: 'peer', token: accepted.token }
+    const open = {
+      type: 'screen-open' as const,
+      sessionId: id,
+      from: 'peer',
+      token: accepted.token
+    }
     expect(service.open({ remoteAddress: '127.0.0.2' } as Socket, open)).toBeNull()
-    expect(service.open({ remoteAddress: '127.0.0.1' } as Socket, { ...open, from: 'other' })).toBeNull()
-    expect(service.open({ remoteAddress: '127.0.0.1' } as Socket, { ...open, token: 'c'.repeat(32) })).toBeNull()
-    const server = new TransferServer(0, { resolve: () => null, openScreen: (socket, frame) => service.open(socket, frame) }, '127.0.0.1')
-    servers.push(server); await server.start()
+    expect(
+      service.open({ remoteAddress: '127.0.0.1' } as Socket, { ...open, from: 'other' })
+    ).toBeNull()
+    expect(
+      service.open({ remoteAddress: '127.0.0.1' } as Socket, { ...open, token: 'c'.repeat(32) })
+    ).toBeNull()
+    const server = new TransferServer(
+      0,
+      { resolve: () => null, openScreen: (socket, frame) => service.open(socket, frame) },
+      '127.0.0.1'
+    )
+    servers.push(server)
+    await server.start()
     const port = ((server as unknown as { server: Server }).server.address() as AddressInfo).port
-    const socket = createConnection({ host: '127.0.0.1', port }); sockets.push(socket)
-    await new Promise<void>(resolve => socket.once('connect', resolve))
+    const socket = createConnection({ host: '127.0.0.1', port })
+    sockets.push(socket)
+    await new Promise<void>((resolve) => socket.once('connect', resolve))
     now = 30000
     socket.write(encodeFrame(open))
     await expect.poll(() => service.getState()?.phase).toBe('active')
@@ -173,27 +217,36 @@ describe('屏幕会话授权与终止', () => {
 it('邀请等待期间最小化在收到同意后仍保持低帧率', async () => {
   const { service, peer } = setup()
   const server = new TransferServer(0, { resolve: () => null }, '127.0.0.1')
-  servers.push(server); await server.start()
+  servers.push(server)
+  await server.start()
   peer.tcpPort = ((server as unknown as { server: Server }).server.address() as AddressInfo).port
   const minimized = vi.spyOn(ScreenReceiver.prototype, 'setMinimized')
   try {
     service.request('peer')
     service.setMinimized(true)
-    service.receive('peer', '127.0.0.1', { op: 'accept', sessionId: service.getState()!.sessionId, token: 'a'.repeat(32) })
+    service.receive('peer', '127.0.0.1', {
+      op: 'accept',
+      sessionId: service.getState()!.sessionId,
+      token: 'a'.repeat(32)
+    })
     expect(minimized).toHaveBeenLastCalledWith(true)
     expect(service.getState()?.targetFps).toBe(3)
     service.setMinimized(false)
     expect(service.getState()?.targetFps).toBe(10)
-  } finally { minimized.mockRestore() }
+  } finally {
+    minimized.mockRestore()
+  }
 })
-
 
 it('历史事件只跟生命周期变化；拒绝与忙碌保留，定位旧窗口不会绕过发送确认', () => {
   const { service, sent } = setup()
   const records: Array<{ state: ScreenState; initial: boolean }> = []
   const order: string[] = []
   service.on('state', () => order.push('state'))
-  service.on('history', (state, initial) => { order.push('history'); records.push({ state, initial }) })
+  service.on('history', (state, initial) => {
+    order.push('history')
+    records.push({ state, initial })
+  })
   expect(service.request('peer', true).ok).toBe(false)
   expect(sent).toEqual([])
   service.request('peer')
@@ -202,9 +255,19 @@ it('历史事件只跟生命周期变化；拒绝与忙碌保留，定位旧窗�
   service.setMode(service.getState()!.sessionId, 'economy')
   expect(records).toHaveLength(1)
   invite(service)
-  expect(records[1]).toMatchObject({ initial: true, state: { role: 'sharer', phase: 'ended', reason: 'busy' } })
-  service.receive('peer', '127.0.0.1', { op: 'reject', sessionId: service.getState()!.sessionId, reason: 'declined' })
-  expect(records[2]).toMatchObject({ initial: false, state: { role: 'viewer', phase: 'ended', reason: 'declined' } })
+  expect(records[1]).toMatchObject({
+    initial: true,
+    state: { role: 'sharer', phase: 'ended', reason: 'busy' }
+  })
+  service.receive('peer', '127.0.0.1', {
+    op: 'reject',
+    sessionId: service.getState()!.sessionId,
+    reason: 'declined'
+  })
+  expect(records[2]).toMatchObject({
+    initial: false,
+    state: { role: 'viewer', phase: 'ended', reason: 'declined' }
+  })
   expect(records[2].state.startedAt).toBeUndefined()
   expect(records[2].state.durationMs).toBeUndefined()
   expect(order.slice(-2)).toEqual(['state', 'history'])

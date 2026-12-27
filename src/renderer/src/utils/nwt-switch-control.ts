@@ -24,12 +24,21 @@ export interface NwtSwitchControl {
 }
 
 const issueResults = new Set<NwtEnableIssue>([
-  'client-running', 'udp-9011-busy', 'udp-9012-busy', 'udp-2425-busy', 'tcp-2425-busy',
-  'native-ports-busy', 'check-unavailable', 'compat-start-failed', 'compat-save-failed'
+  'client-running',
+  'udp-9011-busy',
+  'udp-9012-busy',
+  'udp-2425-busy',
+  'tcp-2425-busy',
+  'native-ports-busy',
+  'check-unavailable',
+  'compat-start-failed',
+  'compat-save-failed'
 ])
 
 function asIssue(result: NwtResult): NwtEnableIssue {
-  return issueResults.has(result as NwtEnableIssue) ? result as NwtEnableIssue : 'compat-start-failed'
+  return issueResults.has(result as NwtEnableIssue)
+    ? (result as NwtEnableIssue)
+    : 'compat-start-failed'
 }
 
 export function createNwtSwitchControl(
@@ -127,7 +136,13 @@ export function createNwtSwitchControl(
   }
 
   async function setEnabled(value: boolean): Promise<void> {
-    if (!active || busy.value || value === state.value.running || (!state.value.running && blocked.value && value)) return
+    if (
+      !active ||
+      busy.value ||
+      value === state.value.running ||
+      (!state.value.running && blocked.value && value)
+    )
+      return
     const action = ++actionId
     mutating.value = true
     onBusy(true)
@@ -147,5 +162,18 @@ export function createNwtSwitchControl(
     await refresh()
   }
 
-  return { state, checking, mutating, blocked, failure, busy, switchDisabled, start, stop, refresh: () => refresh(), preflight, setEnabled }
+  return {
+    state,
+    checking,
+    mutating,
+    blocked,
+    failure,
+    busy,
+    switchDisabled,
+    start,
+    stop,
+    refresh: () => refresh(),
+    preflight,
+    setEnabled
+  }
 }

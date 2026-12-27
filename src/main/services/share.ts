@@ -50,8 +50,7 @@ function canonical(path: string, caseInsensitive: boolean): string {
   // 去掉结尾分隔符，避免 "/a/b" 与 "/a/b/" 被判成不同目录；根目录本身保留其分隔符
   const resolved = resolve(path)
   const root = parse(resolved).root
-  const trimmed =
-    resolved.length > root.length ? resolved.replace(/[\\/]+$/, '') || root : resolved
+  const trimmed = resolved.length > root.length ? resolved.replace(/[\\/]+$/, '') || root : resolved
   return caseInsensitive ? trimmed.toLowerCase() : trimmed
 }
 
@@ -122,7 +121,10 @@ function resolveUnderRealRoot(realRoot: string, rel: string): string | null {
   } catch {
     return null
   }
-  if (realTarget !== realRoot && !realTarget.startsWith(realRoot.endsWith(sep) ? realRoot : realRoot + sep)) {
+  if (
+    realTarget !== realRoot &&
+    !realTarget.startsWith(realRoot.endsWith(sep) ? realRoot : realRoot + sep)
+  ) {
     return null
   }
   return realTarget
@@ -345,11 +347,7 @@ export class ShareService {
    * 列目录请求。先限流、再判权限、最后才碰文件系统——顺序不能换，
    * 否则未授权的人也能靠请求节奏探出目录是否存在。
    */
-  handleList(
-    peerId: string,
-    req: Omit<ShareListRequest, 'op'>,
-    now = Date.now()
-  ): SharePayload {
+  handleList(peerId: string, req: Omit<ShareListRequest, 'op'>, now = Date.now()): SharePayload {
     const deny = (reason: ShareDenyReason): SharePayload => ({
       op: 'deny',
       reqId: req.reqId,
@@ -366,7 +364,8 @@ export class ShareService {
     if (req.snapshotId) {
       const cached = this.snapshots.get(req.snapshotId)
       // 快照过期或不是本人、本目录的，让对端从第 0 页重来，别返回错位的一页
-      if (!cached || cached.root !== root || cached.peerId !== peerId || cached.path !== rel) return deny('gone')
+      if (!cached || cached.root !== root || cached.peerId !== peerId || cached.path !== rel)
+        return deny('gone')
       if (now - cached.createdAt > SHARE_SNAPSHOT_TTL) {
         this.snapshots.delete(req.snapshotId)
         return deny('gone')
@@ -440,9 +439,7 @@ export class ShareService {
 
   /** 同一对端 10 秒最多 5 次列目录（决议 #276），防止有人拿它反复扫盘。 */
   private allowListRequest(peerId: string, now: number): boolean {
-    const hits = (this.listHits.get(peerId) ?? []).filter(
-      (at) => now - at < SHARE_LIST_RATE_WINDOW
-    )
+    const hits = (this.listHits.get(peerId) ?? []).filter((at) => now - at < SHARE_LIST_RATE_WINDOW)
     if (hits.length >= SHARE_LIST_RATE_MAX) {
       this.listHits.set(peerId, hits)
       return false

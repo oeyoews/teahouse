@@ -12,16 +12,16 @@ Teahouse is a serverless, IP-based LAN messenger and file-transfer application. 
 
 ## Technology stack
 
-| Area | Technology | Notes |
-|---|---|---|
-| Desktop runtime | **Electron 22.3.27** | Exact pin; final major version supporting Windows 7 |
-| Renderer | **Vue 3** and **Pinia** | Compiled for Chrome 108 |
-| Language | **TypeScript 5.6**, strict mode | Shared across main, preload, and renderer code |
-| Storage | **better-sqlite3 9.6**, WAL | The only native dependency |
-| Build | **electron-vite 2** and **Vite 5** | Separate main, preload, and renderer bundles |
-| Tests | **Vitest 2** | Pure units plus loopback network integration |
-| Packaging | **electron-builder 24** | NSIS, portable, deb, AppImage, dmg, and zip |
-| Local OCR | **PaddleOCR PP-OCRv6 tiny** and **onnxruntime-web 1.20.1** | Model and WASM assets are bundled locally |
+| Area            | Technology                                                 | Notes                                               |
+| --------------- | ---------------------------------------------------------- | --------------------------------------------------- |
+| Desktop runtime | **Electron 22.3.27**                                       | Exact pin; final major version supporting Windows 7 |
+| Renderer        | **Vue 3** and **Pinia**                                    | Compiled for Chrome 108                             |
+| Language        | **TypeScript 5.6**, strict mode                            | Shared across main, preload, and renderer code      |
+| Storage         | **better-sqlite3 9.6**, WAL                                | The only native dependency                          |
+| Build           | **electron-vite 2** and **Vite 5**                         | Separate main, preload, and renderer bundles        |
+| Tests           | **Vitest 2**                                               | Pure units plus loopback network integration        |
+| Packaging       | **electron-builder 24**                                    | NSIS, portable, deb, AppImage, dmg, and zip         |
+| Local OCR       | **PaddleOCR PP-OCRv6 tiny** and **onnxruntime-web 1.20.1** | Model and WASM assets are bundled locally           |
 
 ## Runtime baselines
 
@@ -152,14 +152,14 @@ The message ID is also the envelope and deduplication key. Group delivery reuses
 
 ## Common extension paths
 
-| Goal | Change order |
-|---|---|
-| Add a wire message type | `docs/protocol.md` → `shared/protocol.ts` → `net/codec.ts` validator → network/service handling → renderer → tests |
-| Add a renderer component | Add under `renderer/src/components/`; use `window.pantry`; use variables from `styles/tokens.css` |
-| Add a setting | `shared/ipc.ts` → preload bridge → validated main handler → `store/app-state.ts` → Settings UI |
-| Add a table or column | Append a migration in `store/migrations.ts` → repository update → `npm run test:db` |
-| Add an auxiliary window | Add a module under `main/windows/` and route a renderer root through `main.ts` |
-| Expose a main-process capability | `shared/ipc.ts` → preload → validated handler → service implementation |
+| Goal                             | Change order                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Add a wire message type          | `docs/protocol.md` → `shared/protocol.ts` → `net/codec.ts` validator → network/service handling → renderer → tests |
+| Add a renderer component         | Add under `renderer/src/components/`; use `window.pantry`; use variables from `styles/tokens.css`                  |
+| Add a setting                    | `shared/ipc.ts` → preload bridge → validated main handler → `store/app-state.ts` → Settings UI                     |
+| Add a table or column            | Append a migration in `store/migrations.ts` → repository update → `npm run test:db`                                |
+| Add an auxiliary window          | Add a module under `main/windows/` and route a renderer root through `main.ts`                                     |
+| Expose a main-process capability | `shared/ipc.ts` → preload → validated handler → service implementation                                             |
 
 Protocol changes begin in the canonical protocol document and retain strict inbound allowlists. Unknown types are ignored to allow newer peers to coexist with older clients.
 

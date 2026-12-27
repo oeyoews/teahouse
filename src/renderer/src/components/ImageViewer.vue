@@ -72,7 +72,9 @@ let windowFitted = false
 
 const canUseImage = computed(() => !loading.value && !broken.value)
 const zoomLabel = computed(() => `${Math.round(zoom.value * 100)}%`)
-const isOcrBusy = computed(() => ocrStatus.value === 'loading-source' || ocrStatus.value === 'recognizing')
+const isOcrBusy = computed(
+  () => ocrStatus.value === 'loading-source' || ocrStatus.value === 'recognizing'
+)
 const canStartOcr = computed(() => canUseImage.value && !isOcrBusy.value)
 const canCopyAllOcr = computed(() => ocrStatus.value === 'ready' && ocrText.value.trim().length > 0)
 const imageOcrCacheKey = computed(() => {
@@ -81,7 +83,8 @@ const imageOcrCacheKey = computed(() => {
 })
 const ocrLabel = computed(() => {
   if (ocrStatus.value === 'loading-source') return tr('准备识别')
-  if (ocrStatus.value === 'recognizing') return tr('识别中 {0}%', { 0: Math.round(ocrProgress.value * 100) })
+  if (ocrStatus.value === 'recognizing')
+    return tr('识别中 {0}%', { 0: Math.round(ocrProgress.value * 100) })
   if (ocrStatus.value === 'ready') return ocrMessage.value
   if (ocrStatus.value === 'error') return ocrMessage.value || tr('识别失败')
   return ''
@@ -449,7 +452,11 @@ function panBy(dx: number, dy: number): void {
 function isEditableTarget(target: EventTarget | null): boolean {
   const element = target instanceof HTMLElement ? target : null
   if (!element) return false
-  return element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement || element.isContentEditable
+  return (
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLInputElement ||
+    element.isContentEditable
+  )
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -466,7 +473,8 @@ function onKey(event: KeyboardEvent): void {
   }
   if (isEditableTarget(event.target) || event.isComposing) return
   if (key === 'PageUp' || key === 'PageDown') {
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || hasTextSelection.value) return
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || hasTextSelection.value)
+      return
     event.preventDefault()
     if (props.navigating || event.repeat || isSelectingText.value || isDragging.value) return
     if (key === 'PageUp' && props.hasPrevious) emit('navigate', 'previous')
@@ -585,7 +593,12 @@ onBeforeUnmount(() => {
       </div>
     </main>
 
-    <nav v-if="hasPrevious || hasNext" class="viewer-navigation" :aria-label="tr('聊天图片切换')" :aria-busy="navigating">
+    <nav
+      v-if="hasPrevious || hasNext"
+      class="viewer-navigation"
+      :aria-label="tr('聊天图片切换')"
+      :aria-busy="navigating"
+    >
       <button
         v-if="hasPrevious"
         class="navigate previous"
@@ -615,37 +628,78 @@ onBeforeUnmount(() => {
     </div>
     <div v-else-if="navigationError" class="navigation-error" role="status">
       {{ navigationError }}
-      <button type="button" :disabled="navigating" @click="emit('retryNavigation')">{{ tr('重试') }}</button>
+      <button type="button" :disabled="navigating" @click="emit('retryNavigation')">
+        {{ tr('重试') }}
+      </button>
     </div>
 
-    <footer v-if="canUseImage" class="viewer-menu" :class="{ reporting: feedback || ocrLabel }"
-      role="toolbar" :aria-label="tr('图片查看工具')" @click.stop>
-      <span v-if="feedback || ocrLabel" class="viewer-feedback" role="status">{{ feedback || ocrLabel }}</span>
+    <footer
+      v-if="canUseImage"
+      class="viewer-menu"
+      :class="{ reporting: feedback || ocrLabel }"
+      role="toolbar"
+      :aria-label="tr('图片查看工具')"
+      @click.stop
+    >
+      <span v-if="feedback || ocrLabel" class="viewer-feedback" role="status">{{
+        feedback || ocrLabel
+      }}</span>
       <span class="zoom-readout">{{ zoomLabel }}</span>
-      <button class="tool" type="button" :aria-label="tr('缩小')" aria-keyshortcuts="-" @click="zoomOut">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('缩小')"
+        aria-keyshortcuts="-"
+        @click="zoomOut"
+      >
         <PantryIcon name="zoom-out" size="compact" />
       </button>
-      <button class="tool" type="button" :aria-label="tr('放大')" aria-keyshortcuts="+" @click="zoomIn">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('放大')"
+        aria-keyshortcuts="+"
+        @click="zoomIn"
+      >
         <PantryIcon name="zoom-in" size="compact" />
       </button>
       <button
         class="tool"
         :class="{ active: viewMode === 'fit' }"
         type="button"
-        :aria-label="tr('适应窗口')" aria-keyshortcuts="F"
+        :aria-label="tr('适应窗口')"
+        aria-keyshortcuts="F"
         :aria-pressed="viewMode === 'fit'"
         @click="applyFit"
       >
         <PantryIcon name="fit-screen" size="compact" />
       </button>
-      <button class="tool" type="button" :aria-label="tr('原始大小')" aria-keyshortcuts="0" @click="applyActualSize">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('原始大小')"
+        aria-keyshortcuts="0"
+        @click="applyActualSize"
+      >
         <PantryIcon name="actual-size" size="compact" />
       </button>
       <span class="tool-divider" aria-hidden="true"></span>
-      <button class="tool" type="button" :aria-label="tr('向左旋转')" aria-keyshortcuts="Shift+R" @click="rotateImage(-90)">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('向左旋转')"
+        aria-keyshortcuts="Shift+R"
+        @click="rotateImage(-90)"
+      >
         <PantryIcon name="rotate-left" size="compact" />
       </button>
-      <button class="tool" type="button" :aria-label="tr('向右旋转')" aria-keyshortcuts="R" @click="rotateImage(90)">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('向右旋转')"
+        aria-keyshortcuts="R"
+        @click="rotateImage(90)"
+      >
         <PantryIcon name="rotate-right" size="compact" />
       </button>
       <span class="tool-divider" aria-hidden="true"></span>
@@ -666,12 +720,29 @@ onBeforeUnmount(() => {
         :aria-label="tr('复制所选文字')"
         @pointerdown.prevent
         @click="copyOcr(true)"
-      >{{ tr('复制所选') }}</button>
-      <button v-if="canCopyAllOcr" class="tool" type="button" :aria-label="tr('复制全部文字')" @pointerdown.prevent @click="copyOcr(false)">
+      >
+        {{ tr('复制所选') }}
+      </button>
+      <button
+        v-if="canCopyAllOcr"
+        class="tool"
+        type="button"
+        :aria-label="tr('复制全部文字')"
+        @pointerdown.prevent
+        @click="copyOcr(false)"
+      >
         <PantryIcon name="copy" size="compact" />
       </button>
       <span class="tool-divider" aria-hidden="true"></span>
-      <button class="tool" type="button" :aria-label="tr('另存为')" aria-keyshortcuts="Control+S" :disabled="saving" :class="{ busy: saving }" @click="saveAs">
+      <button
+        class="tool"
+        type="button"
+        :aria-label="tr('另存为')"
+        aria-keyshortcuts="Control+S"
+        :disabled="saving"
+        :class="{ busy: saving }"
+        @click="saveAs"
+      >
         <PantryIcon :name="saving ? 'loader' : 'save'" size="compact" />
       </button>
     </footer>
@@ -701,10 +772,19 @@ onBeforeUnmount(() => {
   cursor: pointer;
   z-index: 2;
 }
-.navigate.previous { left: 14px; }
-.navigate.next { right: 14px; }
-.navigate:hover:not(:disabled) { background: var(--primary); }
-.tool:focus-visible { outline: 2px solid var(--media-focus); outline-offset: -2px; }
+.navigate.previous {
+  left: 14px;
+}
+.navigate.next {
+  right: 14px;
+}
+.navigate:hover:not(:disabled) {
+  background: var(--primary);
+}
+.tool:focus-visible {
+  outline: 2px solid var(--media-focus);
+  outline-offset: -2px;
+}
 .navigate:focus-visible,
 .viewer-state button:focus-visible,
 .navigation-error button:focus-visible {
@@ -788,7 +868,8 @@ onBeforeUnmount(() => {
   color: var(--media-ink);
   background: var(--media-tool-hover);
 }
-.tool.active, .tool.active:hover:not(:disabled) {
+.tool.active,
+.tool.active:hover:not(:disabled) {
   color: var(--media-tool-selected-ink);
   background: var(--media-tool-selected);
   box-shadow: inset 0 0 0 1px var(--media-tool-edge);
@@ -835,17 +916,21 @@ onBeforeUnmount(() => {
   transform: translateX(-50%);
 }
 .viewer-menu:not(.reporting) .tool:is(:hover, :focus-visible)::after {
-  content: attr(aria-label) "  " attr(aria-keyshortcuts);
+  content: attr(aria-label) '  ' attr(aria-keyshortcuts);
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
 }
 .navigate:is(:hover, :focus-visible)::after {
-  content: attr(aria-label) "  " attr(aria-keyshortcuts);
+  content: attr(aria-label) '  ' attr(aria-keyshortcuts);
   top: calc(100% + 8px);
 }
-.navigate.previous::after { left: 0; }
-.navigate.next::after { right: 0; }
+.navigate.previous::after {
+  left: 0;
+}
+.navigate.next::after {
+  right: 0;
+}
 .viewer-stage {
   position: absolute;
   inset: 0;
@@ -921,18 +1006,39 @@ onBeforeUnmount(() => {
     gap: 2px;
     padding: 4px;
   }
-  .tool-divider { margin: 0 1px; }
-  .zoom-readout { min-width: 42px; padding: 0 3px; }
-  .copy-selection { padding: 0 4px; }
-  .navigate { width: 32px; height: 32px; }
-  .navigate.previous { left: 8px; }
-  .navigate.next { right: 8px; }
+  .tool-divider {
+    margin: 0 1px;
+  }
+  .zoom-readout {
+    min-width: 42px;
+    padding: 0 3px;
+  }
+  .copy-selection {
+    padding: 0 4px;
+  }
+  .navigate {
+    width: 32px;
+    height: 32px;
+  }
+  .navigate.previous {
+    left: 8px;
+  }
+  .navigate.next {
+    right: 8px;
+  }
 }
 
 @media (max-width: 500px) {
-  .viewer-menu:has(.copy-selection) { gap: 0; padding-inline: 2px; }
-  .viewer-menu:has(.copy-selection) .tool-divider { display: none; }
-  .copy-selection { padding-inline: 2px; }
+  .viewer-menu:has(.copy-selection) {
+    gap: 0;
+    padding-inline: 2px;
+  }
+  .viewer-menu:has(.copy-selection) .tool-divider {
+    display: none;
+  }
+  .copy-selection {
+    padding-inline: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

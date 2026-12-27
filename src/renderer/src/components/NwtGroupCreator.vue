@@ -17,17 +17,25 @@ const selected = ref<string[]>([])
 const limit = 32
 const busy = ref(false)
 const error = ref('')
-const candidates = computed(() => props.peers.filter((p): p is NwtPeer & { uid: string } =>
-  !!p.uid && p.online && p.supportsGroup === true))
+const candidates = computed(() =>
+  props.peers.filter(
+    (p): p is NwtPeer & { uid: string } => !!p.uid && p.online && p.supportsGroup === true
+  )
+)
 const canSend = computed(() => !busy.value && !!name.value.trim() && selected.value.length > 0)
 
-onMounted(() => { dialog.value?.showModal(); nameInput.value?.focus() })
+onMounted(() => {
+  dialog.value?.showModal()
+  nameInput.value?.focus()
+})
 
 function updateSelection(ids: string[]): void {
   selected.value = ids
   error.value = ''
 }
-function close(): void { if (!busy.value) emit('close') }
+function close(): void {
+  if (!busy.value) emit('close')
+}
 async function create(): Promise<void> {
   if (!canSend.value) return
   busy.value = true
@@ -37,23 +45,52 @@ async function create(): Promise<void> {
     const result = await window.pantry.createNwtGroup(name.value.trim(), [...selected.value], id)
     if (result === 'ok') emit('created', id)
     else error.value = nwtErrors[result]
-  } catch { error.value = nwtErrors.network }
-  finally { busy.value = false }
+  } catch {
+    error.value = nwtErrors.network
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="nwt-create" aria-modal="true" aria-labelledby="nwt-create-title"
-      @cancel.prevent="close" @click="event => { if (event.target === dialog) close() }">
-      <form class="sheet dialog-panel recipient-panel" @submit.prevent="create" @keydown.tab="containTab">
+    <dialog
+      ref="dialog"
+      class="nwt-create"
+      aria-modal="true"
+      aria-labelledby="nwt-create-title"
+      @cancel.prevent="close"
+      @click="
+        (event) => {
+          if (event.target === dialog) close()
+        }
+      "
+    >
+      <form
+        class="sheet dialog-panel recipient-panel"
+        @submit.prevent="create"
+        @keydown.tab="containTab"
+      >
         <header class="head">
           <h3 id="nwt-create-title">{{ tr('新建内网通群') }}</h3>
-          <button type="button" class="icon-control" :disabled="busy" :aria-label="tr('关闭')" @click="close">
+          <button
+            type="button"
+            class="icon-control"
+            :disabled="busy"
+            :aria-label="tr('关闭')"
+            @click="close"
+          >
             <PantryIcon name="x" />
           </button>
         </header>
-        <NInput ref="nameInput" v-model:value="name" :input-props="{ id: 'nwt-create-name', 'aria-label': tr('群名称') }"
-          maxlength="64" :disabled="busy" :placeholder="tr('输入群名称')" />
+        <NInput
+          ref="nameInput"
+          v-model:value="name"
+          :input-props="{ id: 'nwt-create-name', 'aria-label': tr('群名称') }"
+          maxlength="64"
+          :disabled="busy"
+          :placeholder="tr('输入群名称')"
+        />
         <RecipientPicker
           :people="candidates"
           :selected-ids="selected"
@@ -69,7 +106,9 @@ async function create(): Promise<void> {
         <footer class="foot">
           <span class="status error" role="alert">{{ tr(error) }}</span>
           <NButton secondary :disabled="busy" @click="close">{{ tr('取消') }}</NButton>
-          <NButton attr-type="submit" type="primary" :loading="busy" :disabled="!canSend">{{ tr('发送群邀请') }}</NButton>
+          <NButton attr-type="submit" type="primary" :loading="busy" :disabled="!canSend">{{
+            tr('发送群邀请')
+          }}</NButton>
         </footer>
       </form>
     </dialog>
@@ -77,8 +116,22 @@ async function create(): Promise<void> {
 </template>
 
 <style scoped>
-.nwt-create { position: fixed; inset: 0; margin: auto; padding: 0; overflow: visible; border: 0; background: transparent; }
-.nwt-create::backdrop { background: var(--scrim); }
-.sheet { margin: 0; }
-.sheet > .n-input { flex: none; }
+.nwt-create {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.nwt-create::backdrop {
+  background: var(--scrim);
+}
+.sheet {
+  margin: 0;
+}
+.sheet > .n-input {
+  flex: none;
+}
 </style>

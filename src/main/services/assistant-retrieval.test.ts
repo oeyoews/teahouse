@@ -4,8 +4,15 @@ import { literalScore, retrievalHints, searchLimits } from './assistant-retrieva
 
 function source(text: string): Evidence {
   return {
-    convId: 'group:1', msgId: '1', sender: '周宁', mine: false, ts: 0, seq: 1,
-    kind: 'text', conversation: '产品验收组', text
+    convId: 'group:1',
+    msgId: '1',
+    sender: '周宁',
+    mine: false,
+    ts: 0,
+    seq: 1,
+    kind: 'text',
+    conversation: '产品验收组',
+    text
   }
 }
 

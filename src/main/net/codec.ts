@@ -121,15 +121,20 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       const keys = Object.keys(payload)
       if (payload.op === 'request') return keys.length === 2
       if (payload.op === 'accept') return keys.length === 3 && isScreenToken(payload.token)
-      if (payload.op === 'reject') return keys.length === 3 && SCREEN_REJECT_REASONS.some(r => r === payload.reason)
-      if (payload.op === 'end') return keys.length === 3 && SCREEN_END_REASONS.some(r => r === payload.reason)
+      if (payload.op === 'reject')
+        return keys.length === 3 && SCREEN_REJECT_REASONS.some((r) => r === payload.reason)
+      if (payload.op === 'end')
+        return keys.length === 3 && SCREEN_END_REASONS.some((r) => r === payload.reason)
       return false
     }
     case MSG_TYPES.entry:
     case MSG_TYPES.alive:
     case MSG_TYPES.profile: {
-      return isRecord(payload) && validateProfile((payload as Partial<ProfilePayload>).profile) &&
+      return (
+        isRecord(payload) &&
+        validateProfile((payload as Partial<ProfilePayload>).profile) &&
         (payload.probeId === undefined || isStr(payload.probeId, LIMITS.id))
+      )
     }
     case MSG_TYPES.presence: {
       if (!isRecord(payload)) return false
@@ -150,8 +155,11 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       }
       const resend = (m as { resend?: unknown }).resend
       if (resend !== undefined && typeof resend !== 'boolean') return false
-      if (payload.format !== undefined &&
-          (payload.format !== 'markdown' || (m.kind !== 'text' && m.kind !== 'group-text'))) return false
+      if (
+        payload.format !== undefined &&
+        (payload.format !== 'markdown' || (m.kind !== 'text' && m.kind !== 'group-text'))
+      )
+        return false
       if (m.kind === 'nudge') return resend === undefined
       if (m.kind === 'pk') {
         if (resend !== undefined) return false
@@ -178,7 +186,8 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       const { text, replyTo } = payload
       if (typeof text !== 'string' || text.length === 0) return false
       if (Buffer.byteLength(text, 'utf8') > textLimit) return false
-      if (replyTo !== undefined && (typeof replyTo !== 'string' || replyTo.length > LIMITS.id)) return false
+      if (replyTo !== undefined && (typeof replyTo !== 'string' || replyTo.length > LIMITS.id))
+        return false
       if (m.kind === 'group-text') {
         if (!isStr(m.groupId, LIMITS.id)) return false
         if (!isInt(m.groupRev) || m.groupRev! < 0) return false
@@ -186,9 +195,16 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
           if (!Array.isArray(m.mentions) || m.mentions.length > GROUP_MAX_MEMBERS) return false
           if (!m.mentions.every((id) => isStr(id, LIMITS.from))) return false
         }
-        return Object.keys(payload).every((key) =>
-          key === 'kind' || key === 'text' || key === 'groupId' || key === 'groupRev' ||
-          key === 'mentions' || key === 'resend' || key === 'replyTo' || key === 'format'
+        return Object.keys(payload).every(
+          (key) =>
+            key === 'kind' ||
+            key === 'text' ||
+            key === 'groupId' ||
+            key === 'groupRev' ||
+            key === 'mentions' ||
+            key === 'resend' ||
+            key === 'replyTo' ||
+            key === 'format'
         )
       }
       // 单聊不接受群聊专属字段；其他未知扩展沿用 v1 兼容规则。
@@ -214,7 +230,8 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       if (!isStr(meta.updatedBy, LIMITS.from)) return false
       if (!isInt(meta.updatedTs) || meta.updatedTs <= 0) return false
       if (meta.creatorIp !== undefined && !isStrAllowEmpty(meta.creatorIp, LIMITS.ip)) return false
-      if (meta.creatorId !== undefined && !isStrAllowEmpty(meta.creatorId, LIMITS.from)) return false
+      if (meta.creatorId !== undefined && !isStrAllowEmpty(meta.creatorId, LIMITS.from))
+        return false
       const hasOwnerId = meta.ownerId !== undefined
       const hasAdminIds = meta.adminIds !== undefined
       if (hasOwnerId !== hasAdminIds) return false
@@ -244,16 +261,18 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       ) {
         return false
       }
-      if (
-        meta.adminHint !== undefined &&
-        !isStrAllowEmpty(meta.adminHint, LIMITS.groupAdminHint)
-      ) {
+      if (meta.adminHint !== undefined && !isStrAllowEmpty(meta.adminHint, LIMITS.groupAdminHint)) {
         return false
       }
       // v0.54 新字段对旧端保持向前兼容：字段缺省交给服务层按本地值补齐；
       // 显式提供时仍必须是合法字符串，空串用于清空。
-      if (meta.description !== undefined && !isStrAllowEmpty(meta.description, LIMITS.groupDescription)) return false
-      if (meta.announce !== undefined && !isStrAllowEmpty(meta.announce, LIMITS.groupAnnounce)) return false
+      if (
+        meta.description !== undefined &&
+        !isStrAllowEmpty(meta.description, LIMITS.groupDescription)
+      )
+        return false
+      if (meta.announce !== undefined && !isStrAllowEmpty(meta.announce, LIMITS.groupAnnounce))
+        return false
       return true
     }
     case MSG_TYPES.avatar: {
@@ -262,12 +281,16 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       if (!isAvatarHash(avatar.hash)) return false
       if (avatar.groupId !== undefined && !isStr(avatar.groupId, LIMITS.id)) return false
       if (avatar.op === 'get' || avatar.op === 'miss') {
-        return Object.keys(payload).every((key) => key === 'op' || key === 'hash' || key === 'groupId')
+        return Object.keys(payload).every(
+          (key) => key === 'op' || key === 'hash' || key === 'groupId'
+        )
       }
       if (avatar.op !== 'data' || typeof avatar.bytesBase64 !== 'string') return false
-      if (!Object.keys(payload).every((key) =>
-        key === 'op' || key === 'hash' || key === 'bytesBase64' || key === 'groupId'
-      )) {
+      if (
+        !Object.keys(payload).every(
+          (key) => key === 'op' || key === 'hash' || key === 'bytesBase64' || key === 'groupId'
+        )
+      ) {
         return false
       }
       if (!isStrictBase64(avatar.bytesBase64)) return false
@@ -284,8 +307,9 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       if (!isStr(f.transferId, LIMITS.id)) return false
       if (f.op === 'result') {
         if (f.status === 'delivered') return !('reason' in f)
-        return f.status === 'failed' &&
-          TRANSFER_FAILURE_REASONS.some((reason) => reason === f.reason)
+        return (
+          f.status === 'failed' && TRANSFER_FAILURE_REASONS.some((reason) => reason === f.reason)
+        )
       }
       if (f.op === 'accept' || f.op === 'decline' || f.op === 'cancel' || f.op === 'direct') {
         return true
@@ -317,10 +341,7 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       ) {
         return false
       }
-      if (
-        o.expiresAt !== undefined &&
-        (!Number.isSafeInteger(o.expiresAt) || o.expiresAt <= 0)
-      ) {
+      if (o.expiresAt !== undefined && (!Number.isSafeInteger(o.expiresAt) || o.expiresAt <= 0)) {
         return false
       }
       if (o.purpose !== undefined && o.expiresAt !== undefined) return false
@@ -336,12 +357,20 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
       if (o.groupId !== undefined) {
         if (!isStr(o.groupId, LIMITS.id)) return false
         if (!isInt(o.groupRev) || o.groupRev < 0) return false
-        if (o.purpose !== undefined && o.purpose !== 'update' && o.totalSize! > GROUP_IMG_AUTO_ACCEPT)
+        if (
+          o.purpose !== undefined &&
+          o.purpose !== 'update' &&
+          o.totalSize! > GROUP_IMG_AUTO_ACCEPT
+        )
           return false
       } else if (o.groupRev !== undefined) {
         return false
       }
-      if (!Array.isArray(o.files) || o.files.length === 0 || o.files.length > OFFER_FILES_PER_PACKET)
+      if (
+        !Array.isArray(o.files) ||
+        o.files.length === 0 ||
+        o.files.length > OFFER_FILES_PER_PACKET
+      )
         return false
       if (
         o.tableText !== undefined ||
@@ -360,7 +389,12 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
         ) {
           return false
         }
-        if (o.purpose !== 'image' || o.fileCount !== 1 || o.files.length !== 1 || o.files[0].isDir) {
+        if (
+          o.purpose !== 'image' ||
+          o.fileCount !== 1 ||
+          o.files.length !== 1 ||
+          o.files[0].isDir
+        ) {
           return false
         }
       }
@@ -405,11 +439,7 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
         return false
       }
       return p.ranges.every(
-        (r) =>
-          isRecord(r) &&
-          isCidr(r.cidr) &&
-          isInt(r.addedAt) &&
-          r.addedAt > 0
+        (r) => isRecord(r) && isCidr(r.cidr) && isInt(r.addedAt) && r.addedAt > 0
       )
     }
     case MSG_TYPES.share: {
@@ -424,7 +454,13 @@ function validatePayload(type: string, payload: unknown, textLimit = TEXT_UDP_LI
         if (sh.snapshotId !== undefined && !isStr(sh.snapshotId, LIMITS.id)) return false
         if (sh.sort !== undefined && !isShareSort(sh.sort)) return false
         return Object.keys(payload).every(
-          (key) => key === 'op' || key === 'reqId' || key === 'path' || key === 'offset' || key === 'snapshotId' || key === 'sort'
+          (key) =>
+            key === 'op' ||
+            key === 'reqId' ||
+            key === 'path' ||
+            key === 'offset' ||
+            key === 'snapshotId' ||
+            key === 'sort'
         )
       }
       if (sh.op === 'list-ok') {
@@ -480,7 +516,9 @@ function isSharePath(value: unknown): value is string {
   if (/^[a-zA-Z]:/.test(value)) return false
   if (value.includes('\\') || value.includes('\u0000')) return false
   const segments = value.split('/')
-  return segments.every((seg) => seg.length > 0 && seg !== '.' && seg !== '..' && seg.length <= SHARE_NAME_MAX)
+  return segments.every(
+    (seg) => seg.length > 0 && seg !== '.' && seg !== '..' && seg.length <= SHARE_NAME_MAX
+  )
 }
 
 /** 目录条目名：非空、不含路径分隔符、不是 . / .. */

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { conversationFilters, nextConversationFilter, type ConversationFilter } from '../utils/conversation-list'
+import {
+  conversationFilters,
+  nextConversationFilter,
+  type ConversationFilter
+} from '../utils/conversation-list'
 import { isPlainEscape } from '../utils/escape'
 import { tr } from '../utils/i18n'
 import { isImeCompositionKey } from '../utils/ime'
@@ -48,7 +52,14 @@ function toggleMenu(): void {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isImeCompositionKey(event, false)) return
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    isImeCompositionKey(event, false)
+  )
+    return
   if (event.key === 'Tab') {
     open.value = false
     return
@@ -78,25 +89,47 @@ function onKey(event: KeyboardEvent): void {
 
 <template>
   <div ref="root" class="conversation-filters" @keydown="onKey">
-    <button ref="trigger" type="button" class="icon-control filter-trigger" :class="{ filtered: filter !== 'all' }"
-      aria-haspopup="menu" :aria-expanded="open" :aria-label="title" :title="title" @click="toggleMenu">
+    <button
+      ref="trigger"
+      type="button"
+      class="icon-control filter-trigger"
+      :class="{ filtered: filter !== 'all' }"
+      aria-haspopup="menu"
+      :aria-expanded="open"
+      :aria-label="title"
+      :title="title"
+      @click="toggleMenu"
+    >
       <PantryIcon name="filter" :size="filter === 'all' ? 20 : 16" />
       <span v-if="filter !== 'all'">{{ choices[filter].label }}</span>
     </button>
     <div v-if="open" class="filter-menu" role="menu" :aria-label="tr('会话筛选')">
-      <button v-for="key in conversationFilters" :key="key" :data-filter="key"
-        type="button" role="menuitemradio" tabindex="-1" :aria-checked="filter === key"
-        :aria-label="choices[key].title" @click="choose(key)">
+      <button
+        v-for="key in conversationFilters"
+        :key="key"
+        :data-filter="key"
+        type="button"
+        role="menuitemradio"
+        tabindex="-1"
+        :aria-checked="filter === key"
+        :aria-label="choices[key].title"
+        @click="choose(key)"
+      >
         <PantryIcon v-if="filter === key" name="check" :size="16" />
         <span>{{ choices[key].label }}</span>
-        <small v-if="choices[key].count">{{ choices[key].count > 99 ? '99+' : choices[key].count }}</small>
+        <small v-if="choices[key].count">{{
+          choices[key].count > 99 ? '99+' : choices[key].count
+        }}</small>
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.conversation-filters { position: relative; display: flex; }
+.conversation-filters {
+  position: relative;
+  display: flex;
+}
 .filter-trigger.filtered {
   display: inline-flex;
   align-items: center;
@@ -136,8 +169,18 @@ function onKey(event: KeyboardEvent): void {
   border-radius: var(--radius-control);
   cursor: pointer;
 }
-.filter-menu span { grid-column: 2; }
-.filter-menu small { font-size: var(--font-xs); font-variant-numeric: tabular-nums; }
-.filter-menu [aria-checked="true"] { color: var(--primary-hover); font-weight: 600; }
-.filter-menu button:hover { background: var(--surface-hover); }
+.filter-menu span {
+  grid-column: 2;
+}
+.filter-menu small {
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+}
+.filter-menu [aria-checked='true'] {
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+.filter-menu button:hover {
+  background: var(--surface-hover);
+}
 </style>

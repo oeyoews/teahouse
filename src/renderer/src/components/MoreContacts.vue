@@ -6,7 +6,11 @@ defineProps<{ remaining: number; mixed?: boolean }>()
 
 <template>
   <button type="button" class="more-contacts recipient-option">
-    {{ mixed ? tr('显示更多（还有 {0} 项）', { 0: remaining }) : tr('显示更多联系人（还有 {0} 人）', { 0: remaining }) }}
+    {{
+      mixed
+        ? tr('显示更多（还有 {0} 项）', { 0: remaining })
+        : tr('显示更多联系人（还有 {0} 人）', { 0: remaining })
+    }}
   </button>
 </template>
 

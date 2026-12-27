@@ -3,7 +3,14 @@ import type { ScreenRecord, ScreenState } from '../../shared/remote-view'
 import { screenRecordText } from '../../i18n/messages'
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { CAPS, LEGACY_TEXT_LIMIT, TEXT_TCP_LIMIT, type Envelope, type GroupMeta, type MsgPayload } from '../../shared/protocol'
+import {
+  CAPS,
+  LEGACY_TEXT_LIMIT,
+  TEXT_TCP_LIMIT,
+  type Envelope,
+  type GroupMeta,
+  type MsgPayload
+} from '../../shared/protocol'
 import type { ConversationView } from '../../shared/ipc'
 import { ChatService } from './chat'
 import type { Messenger, SendOutcome } from '../net/messenger'
@@ -172,7 +179,10 @@ describe('ChatService 会话设置', () => {
       messenger: new FakeMessenger() as unknown as Messenger
     })
     const events: Set<string>[] = []
-    chat.on('conversation-changed', batchConversationChanges(ids => events.push(ids)))
+    chat.on(
+      'conversation-changed',
+      batchConversationChanges((ids) => events.push(ids))
+    )
 
     chat.sendText('node-a', '第一条')
     chat.sendText('node-b', '第二条')
@@ -225,7 +235,7 @@ describe('ChatService 文本补发', () => {
     const messenger = new FakeMessenger()
     const states = ['queued', 'sent', 'sending', 'recalled', 'unconfirmed']
     for (const status of states) msgRepo.rows.set(status, makeRow({ id: status, status }))
-    messenger.prune = () => states.map(msgId => ({ msgId, peerId: 'node-peer' }))
+    messenger.prune = () => states.map((msgId) => ({ msgId, peerId: 'node-peer' }))
     const chat = new ChatService({
       selfId: 'node-self',
       convRepo: new FakeConvRepo() as unknown as ConvRepo,
@@ -233,7 +243,13 @@ describe('ChatService 文本补发', () => {
       messenger: messenger as unknown as Messenger
     })
     chat.prune()
-    expect(states.map(id => msgRepo.get(id)?.status)).toEqual(['failed', 'sent', 'sending', 'recalled', 'unconfirmed'])
+    expect(states.map((id) => msgRepo.get(id)?.status)).toEqual([
+      'failed',
+      'sent',
+      'sending',
+      'recalled',
+      'unconfirmed'
+    ])
   })
 })
 
@@ -556,7 +572,11 @@ describe('ChatService PK', () => {
 })
 
 describe('ChatService 单聊文本和引用回复', () => {
-  function setup(caps?: string[]): { chat: ChatService; msgRepo: FakeMsgRepo; messenger: FakeMessenger } {
+  function setup(caps?: string[]): {
+    chat: ChatService
+    msgRepo: FakeMsgRepo
+    messenger: FakeMessenger
+  } {
     const msgRepo = new FakeMsgRepo()
     const messenger = new FakeMessenger()
     const chat = new ChatService({
@@ -610,7 +630,12 @@ describe('ChatService 单聊文本和引用回复', () => {
     const text = '    代码  \n'
     const sent = chat.sendText('node-peer', text, 'source', 'markdown')!
     expect(sent).toMatchObject({ text, format: 'markdown', replyTo: 'source' })
-    expect(messenger.sent[0].env.payload).toEqual({ kind: 'text', text, format: 'markdown', replyTo: 'source' })
+    expect(messenger.sent[0].env.payload).toEqual({
+      kind: 'text',
+      text,
+      format: 'markdown',
+      replyTo: 'source'
+    })
     const row = msgRepo.rows.get(sent.id)!
     row.status = 'failed'
     expect(chat.resend(sent.id)).toBe(true)
@@ -618,8 +643,16 @@ describe('ChatService 单聊文本和引用回复', () => {
     caps.pop()
     row.status = 'queued'
     expect(chat.resend(sent.id)).toBe(true)
-    expect(messenger.sent[2].env.payload).toEqual({ kind: 'text', text, replyTo: 'source', resend: true })
-    expect(chat.sendText('node-peer', text, undefined, 'markdown')).toMatchObject({ format: 'markdown', text })
+    expect(messenger.sent[2].env.payload).toEqual({
+      kind: 'text',
+      text,
+      replyTo: 'source',
+      resend: true
+    })
+    expect(chat.sendText('node-peer', text, undefined, 'markdown')).toMatchObject({
+      format: 'markdown',
+      text
+    })
     expect(messenger.sent[3].env.payload).toEqual({ kind: 'text', text })
     expect(chat.sendText('node-peer', text)?.text).toBe('代码')
   })
@@ -627,10 +660,14 @@ describe('ChatService 单聊文本和引用回复', () => {
   it('仅收到显式标记的消息在历史视图中带上 Markdown 格式', () => {
     const { chat, messenger } = setup()
     const messages: unknown[] = []
-    chat.on('message', msg => messages.push(msg))
+    chat.on('message', (msg) => messages.push(msg))
     for (const format of ['markdown', undefined]) {
       messenger.emit('incoming', {
-        v: 1, type: 'msg', id: String(format), from: 'peer', ts: Date.now(),
+        v: 1,
+        type: 'msg',
+        id: String(format),
+        from: 'peer',
+        ts: Date.now(),
         payload: { kind: 'text', text: '**原文**', format }
       })
     }
@@ -693,18 +730,42 @@ describe('ChatService 单聊文本和引用回复', () => {
 })
 
 it('屏幕协助每场一张本地卡片：原位更新、重复幂等，不计未读且删除后不复活', async () => {
-  const msgRepo = new FakeMsgRepo(), convRepo = new FakeConvRepo(), messenger = new FakeMessenger()
-  const chat = new ChatService({ selfId: 'self', msgRepo: msgRepo as unknown as MsgRepo,
-    convRepo: convRepo as unknown as ConvRepo, messenger: messenger as unknown as Messenger })
-  const messages: unknown[] = [], updates: unknown[] = []
-  chat.on('message', msg => messages.push(msg))
-  chat.on('message-updated', msg => updates.push(msg))
-  const state: ScreenState = { revision: 1, sessionId: 'session', peerId: 'peer', peerName: '同事', peerIp: '127.0.0.1',
-    role: 'viewer', phase: 'requesting', mode: 'auto', targetFps: 10, requestedAt: 1000 }
+  const msgRepo = new FakeMsgRepo(),
+    convRepo = new FakeConvRepo(),
+    messenger = new FakeMessenger()
+  const chat = new ChatService({
+    selfId: 'self',
+    msgRepo: msgRepo as unknown as MsgRepo,
+    convRepo: convRepo as unknown as ConvRepo,
+    messenger: messenger as unknown as Messenger
+  })
+  const messages: unknown[] = [],
+    updates: unknown[] = []
+  chat.on('message', (msg) => messages.push(msg))
+  chat.on('message-updated', (msg) => updates.push(msg))
+  const state: ScreenState = {
+    revision: 1,
+    sessionId: 'session',
+    peerId: 'peer',
+    peerName: '同事',
+    peerIp: '127.0.0.1',
+    role: 'viewer',
+    phase: 'requesting',
+    mode: 'auto',
+    targetFps: 10,
+    requestedAt: 1000
+  }
   chat.recordScreen(state, true)
   chat.recordScreen(state, true)
   chat.recordScreen({ ...state, phase: 'active', startedAt: 3000 }, false)
-  const end = { ...state, phase: 'ended' as const, startedAt: 3000, endedAt: 5500, durationMs: 2500, reason: 'user' as const }
+  const end = {
+    ...state,
+    phase: 'ended' as const,
+    startedAt: 3000,
+    endedAt: 5500,
+    durationMs: 2500,
+    reason: 'user' as const
+  }
   chat.recordScreen(end, false)
   chat.recordScreen(end, false)
   chat.recordScreen(state, true)
@@ -718,7 +779,17 @@ it('屏幕协助每场一张本地卡片：原位更新、重复幂等，不计�
   msgRepo.rows.clear()
   chat.recordScreen({ ...end, reason: 'unsupported' }, false)
   expect(msgRepo.rows.size).toBe(0)
-  chat.recordScreen({ ...state, sessionId: 'inbound', role: 'sharer', phase: 'ended', endedAt: 1000, reason: 'busy' }, true)
+  chat.recordScreen(
+    {
+      ...state,
+      sessionId: 'inbound',
+      role: 'sharer',
+      phase: 'ended',
+      endedAt: 1000,
+      reason: 'busy'
+    },
+    true
+  )
   expect(messages).toHaveLength(2)
   expect([...msgRepo.rows.values()][0].is_mine).toBe(0)
   await Promise.resolve()

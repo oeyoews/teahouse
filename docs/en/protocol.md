@@ -2,12 +2,12 @@
 
 > [简体中文](../protocol.md) · **English**
 
-| Field | Value                                                               |
-|---|---------------------------------------------------------------------|
+| Field            | Value                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------ |
 | Current protocol | Custom JSON with envelope `v:1`; application v0.58.0 adds view-only screen sessions (#310) |
-| Updated | 2026-09-16, #310 screen control, capabilities and demand-driven JPEG transport implemented |
-| Transport | IPv4 UDP control/message plane and TCP data/control fallback        |
-| Authority | [protocol.md](../protocol.md) is the canonical wire-protocol record |
+| Updated          | 2026-09-16, #310 screen control, capabilities and demand-driven JPEG transport implemented |
+| Transport        | IPv4 UDP control/message plane and TCP data/control fallback                               |
+| Authority        | [protocol.md](../protocol.md) is the canonical wire-protocol record                        |
 
 ## 1. Principles
 
@@ -20,10 +20,10 @@
 
 ## 2. Transport overview
 
-| Plane | Transport | Default port | Content |
-|---|---|---|---|
-| Control and messages | UDP broadcast/unicast | 17878 | Discovery, heartbeat, profile, gossip, short messages, ACK, transfer control |
-| Data and fallback control | TCP | 17879 | File/image bytes, avatar responses, long messages, large control frames |
+| Plane                     | Transport             | Default port | Content                                                                      |
+| ------------------------- | --------------------- | ------------ | ---------------------------------------------------------------------------- |
+| Control and messages      | UDP broadcast/unicast | 17878        | Discovery, heartbeat, profile, gossip, short messages, ACK, transfer control |
+| Data and fallback control | TCP                   | 17879        | File/image bytes, avatar responses, long messages, large control frames      |
 
 UDP payload is capped at **1,200 bytes** to avoid IP fragmentation. Oversized content uses the framed TCP control path. Both ports are configurable, and all peers on one deployment must agree on them.
 
@@ -63,21 +63,21 @@ Sharing `profile.mac` is off by default. When enabled, the profile may include t
 
 Known capability tokens:
 
-| Capability | Meaning |
-|---|---|
-| `grp1` | Discussion groups |
-| `img1` | Image messages |
-| `av1` | Content-addressed custom avatar fetch |
-| `mrec1` | Media recall through `offer.msgId` |
-| `tbl1` | TSV metadata and image/text view for pasted tables |
-| `lt1` | Receives text over 4 KiB, subject to the limits in §7.1 |
-| `md1` | Renders explicitly marked Markdown messages |
-| `fd1` | Private-chat direct file send |
-| `tw1` | Transfer `wait` frames and recoverable receiver cancellation |
-| `ta1` | Receiver delivery/failure results via reliable `file-ctl` (`CAPS.transferAck`, issue #48) |
-| `shr1` | Shared file-cabinet control and transfer purposes |
-| `shrs1` | Sort a file cabinet snapshot before pagination |
-| `upd1` | This installed instance can provide a matching local update package |
+| Capability | Meaning                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| `grp1`     | Discussion groups                                                                         |
+| `img1`     | Image messages                                                                            |
+| `av1`      | Content-addressed custom avatar fetch                                                     |
+| `mrec1`    | Media recall through `offer.msgId`                                                        |
+| `tbl1`     | TSV metadata and image/text view for pasted tables                                        |
+| `lt1`      | Receives text over 4 KiB, subject to the limits in §7.1                                   |
+| `md1`      | Renders explicitly marked Markdown messages                                               |
+| `fd1`      | Private-chat direct file send                                                             |
+| `tw1`      | Transfer `wait` frames and recoverable receiver cancellation                              |
+| `ta1`      | Receiver delivery/failure results via reliable `file-ctl` (`CAPS.transferAck`, issue #48) |
+| `shr1`     | Shared file-cabinet control and transfer purposes                                         |
+| `shrs1`    | Sort a file cabinet snapshot before pagination                                            |
+| `upd1`     | This installed instance can provide a matching local update package                       |
 
 Unknown tokens are ignored. `shr1` describes protocol support and does not grant access; the sharing peer evaluates its local permissions for every operation.
 
@@ -105,22 +105,22 @@ UDP messages and framed TCP control messages use one envelope:
 
 ## 5. Message types
 
-| Type | Direction | Plane | Purpose |
-|---|---|---|---|
-| `entry` | broadcast/unicast | UDP | Online announcement with profile |
-| `alive` | unicast | UDP | Random-delayed entry response with profile |
-| `exit` | broadcast | UDP | Graceful shutdown |
-| `presence` | broadcast and routed-peer unicast | UDP | Heartbeat with sequence/profile revision |
-| `profile` | broadcast/unicast | UDP | Profile change |
-| `peers` | unicast | UDP | Known-peer gossip summary |
-| `scan-ranges` | unicast | UDP | Low-rate CIDR configuration candidates |
-| `msg` | unicast | UDP/TCP | User message kinds |
-| `ack` | unicast | UDP/TCP | Reliable-control acknowledgement |
-| `file-ctl` | unicast | UDP | Transfer offer/accept/decline/cancel/direct |
-| `update` | unicast | UDP/TCP | Reliable peer-update request |
-| `share` | unicast | UDP/TCP | File-cabinet list/get/deny control |
-| `group` | unicast | UDP | Group metadata info/need |
-| `avatar` | unicast | UDP/TCP | Content-addressed avatar request/data/miss |
+| Type          | Direction                         | Plane   | Purpose                                     |
+| ------------- | --------------------------------- | ------- | ------------------------------------------- |
+| `entry`       | broadcast/unicast                 | UDP     | Online announcement with profile            |
+| `alive`       | unicast                           | UDP     | Random-delayed entry response with profile  |
+| `exit`        | broadcast                         | UDP     | Graceful shutdown                           |
+| `presence`    | broadcast and routed-peer unicast | UDP     | Heartbeat with sequence/profile revision    |
+| `profile`     | broadcast/unicast                 | UDP     | Profile change                              |
+| `peers`       | unicast                           | UDP     | Known-peer gossip summary                   |
+| `scan-ranges` | unicast                           | UDP     | Low-rate CIDR configuration candidates      |
+| `msg`         | unicast                           | UDP/TCP | User message kinds                          |
+| `ack`         | unicast                           | UDP/TCP | Reliable-control acknowledgement            |
+| `file-ctl`    | unicast                           | UDP     | Transfer offer/accept/decline/cancel/direct |
+| `update`      | unicast                           | UDP/TCP | Reliable peer-update request                |
+| `share`       | unicast                           | UDP/TCP | File-cabinet list/get/deny control          |
+| `group`       | unicast                           | UDP     | Group metadata info/need                    |
+| `avatar`      | unicast                           | UDP/TCP | Content-addressed avatar request/data/miss  |
 
 Reliable control types use the same ACK/retry behavior. Large `msg`, `share`, and other eligible envelopes use the existing TCP control-frame fallback.
 
@@ -253,15 +253,15 @@ If the local TCP listener is unavailable, block file/image/folder offers before 
 
 The data plane uses length-prefixed UTF-8 JSON control frames followed by raw bytes after `pull-ok`:
 
-| Frame | Purpose |
-|---|---|
+| Frame             | Purpose                                                |
+| ----------------- | ------------------------------------------------------ |
 | `msg` / `msg-ack` | Oversized message/control envelope and acknowledgement |
-| `pull` | Receiver requests a transfer/file and offset |
-| `pull-ok` | Sender authorizes and declares byte length |
-| `done` | Sender provides full-file SHA-256 |
-| `finish` | Receiver completed all files |
-| `err` | Bounded reason such as `not-found` or `busy` |
-| `wait` | `tw1` sender queue/hash heartbeat |
+| `pull`            | Receiver requests a transfer/file and offset           |
+| `pull-ok`         | Sender authorizes and declares byte length             |
+| `done`            | Sender provides full-file SHA-256                      |
+| `finish`          | Receiver completed all files                           |
+| `err`             | Bounded reason such as `not-found` or `busy`           |
+| `wait`            | `tw1` sender queue/hash heartbeat                      |
 
 Every frame type has an exact field allowlist. IDs are bounded non-empty strings, offsets and lengths are non-negative safe integers, and SHA-256 is lowercase 64-character hexadecimal. A malformed frame terminates parsing and destroys only its socket.
 
@@ -338,12 +338,12 @@ JPEG/TCP stays plaintext with no TLS, STUN/TURN, WebRTC media transport, or remo
 
 Each row describes the entire payload, validated by an exact per-operation allowlist. `sessionId` is a new viewer-generated UUID v4. Validate both envelope sender and actual inbound IP against the peer/session; a self-reported `from` alone is insufficient.
 
-| op | Fields | Semantics |
-|---|---|---|
-| request | `op, sessionId` | Request only when online, role-compatible, and locally idle. |
-| accept | `op, sessionId, token` | Sent after explicit local consent, screen selection, and capture readiness. Main generates 16 random bytes encoded as 32 lowercase hex characters; bind to session/viewer/IP and one connection. |
-| reject | `op, sessionId, reason` | Reasons: `declined/busy/unsupported/permission-denied/capture-failed/timeout`. |
-| end | `op, sessionId, reason` | Reasons: `user/canceled/timeout/locked/suspended/disconnected/capture-ended/protocol-error/app-exit`. No automatic recovery. |
+| op      | Fields                  | Semantics                                                                                                                                                                                        |
+| ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| request | `op, sessionId`         | Request only when online, role-compatible, and locally idle.                                                                                                                                     |
+| accept  | `op, sessionId, token`  | Sent after explicit local consent, screen selection, and capture readiness. Main generates 16 random bytes encoded as 32 lowercase hex characters; bind to session/viewer/IP and one connection. |
+| reject  | `op, sessionId, reason` | Reasons: `declined/busy/unsupported/permission-denied/capture-failed/timeout`.                                                                                                                   |
+| end     | `op, sessionId, reason` | Reasons: `user/canceled/timeout/locked/suspended/disconnected/capture-ended/protocol-error/app-exit`. No automatic recovery.                                                                     |
 
 Only a matching pending request may consume accept. Ignore late accepts and send best-effort end; never resurrect a window/connection. Duplicate requests never prompt/capture twice. Simultaneous opposing invitations reject the incoming request as busy instead of changing roles. Local monotonic deadlines avoid comparing wall clocks between machines. Cancel/reject/timeout records bounded `(peerId, sessionId)` tombstones so an end arriving before request cannot resurrect it. Only valid, rate-limited known-peer traffic may populate this cache; replay cannot extend expiry. Every asynchronous callback checks session generation.
 
@@ -353,12 +353,12 @@ Request → consent/select/capture ready → accept → connect existing port �
 
 Reuse 4-byte big-endian length-prefixed JSON control frames and raw byte segments; retain the existing **64 KiB JSON limit**. Exact frame fields:
 
-| type | Other fields | Rule |
-|---|---|---|
-| screen-open | `from, sessionId, token` | First screen frame only. Validate and consume the grant, then bind the socket before ready. |
-| screen-ready | `sessionId` | Once only, after authorization. |
-| screen-next | `sessionId, seq` | Positive safe integer, starting at 1 and increasing by one. No pipelining before the previous frame is fully consumed. |
-| screen-frame | `sessionId, seq, width, height, len` | Echo the outstanding seq; validate metadata, then consume exactly len raw JPEG bytes without base64. |
+| type         | Other fields                         | Rule                                                                                                                   |
+| ------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| screen-open  | `from, sessionId, token`             | First screen frame only. Validate and consume the grant, then bind the socket before ready.                            |
+| screen-ready | `sessionId`                          | Once only, after authorization.                                                                                        |
+| screen-next  | `sessionId, seq`                     | Positive safe integer, starting at 1 and increasing by one. No pipelining before the previous frame is fully consumed. |
+| screen-frame | `sessionId, seq, width, height, len` | Echo the outstanding seq; validate metadata, then consume exactly len raw JPEG bytes without base64.                   |
 
 Only role/state-appropriate frames for the bound session are accepted; no file/message multiplexing inside this connection. A bad handshake may use existing `err` before raw bytes begin. During a partial JPEG, destroy the socket on failure/stop; never insert end/err JSON into raw data. End reason travels separately and best effort; EOF/deadlines work even when it is lost.
 
@@ -366,19 +366,19 @@ Sample only on demand, with one encode/write at a time and bounded backpressure.
 
 #### 8.3.4 Budgets and validation
 
-| Limit | Value | Purpose |
-|---|---|---|
-| Concurrent sessions | 1 per node | Pending + active, either role; enforced by the single-session state |
-| SCREEN_REQUEST_TIMEOUT_MS | 60,000 | From local request creation/receipt; includes picker/system permission time |
-| SCREEN_CONNECT_TIMEOUT_MS | 15,000 | Grant deadline after sending accept; viewer connect/ready deadline after receiving it |
-| SCREEN_FRAME_TIMEOUT_MS | 5,000 | From next to complete consumption; fragments cannot extend it |
-| SCREEN_IDLE_TIMEOUT_MS | 10,000 | Bound socket waiting for next valid next; junk/replay does not renew it |
-| SCREEN_MAX_FRAME_BYTES | 524,288 (512 KiB) | Check before allocation |
-| SCREEN_MAX_EDGE / SCREEN_MAX_PIXELS | 1920 / 2,073,600 | Positive integer dimensions, each ≤1920; portrait allowed |
-| SCREEN_MIN_FRAME_INTERVAL_MS | 100 | Auto initial target and hard ceiling of 10 fps (#310), measured between sampling starts |
-| SCREEN_MAX_BYTES_PER_SECOND | 5,242,880 (5 MiB) | JPEG budget matching 512 KiB × 10 frames; at most one frame of credit, consumed on demand |
-| SCREEN_REQUEST_INTERVAL_MS | 20,000 per peer | Limit new incoming/outgoing requests; existing global ingress limits remain |
-| SCREEN_TERMINAL_TTL_MS / SCREEN_TERMINAL_MAX | 120,000 / 64 | In-memory terminal cache; evict oldest at capacity |
+| Limit                                        | Value             | Purpose                                                                                   |
+| -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------- |
+| Concurrent sessions                          | 1 per node        | Pending + active, either role; enforced by the single-session state                       |
+| SCREEN_REQUEST_TIMEOUT_MS                    | 60,000            | From local request creation/receipt; includes picker/system permission time               |
+| SCREEN_CONNECT_TIMEOUT_MS                    | 15,000            | Grant deadline after sending accept; viewer connect/ready deadline after receiving it     |
+| SCREEN_FRAME_TIMEOUT_MS                      | 5,000             | From next to complete consumption; fragments cannot extend it                             |
+| SCREEN_IDLE_TIMEOUT_MS                       | 10,000            | Bound socket waiting for next valid next; junk/replay does not renew it                   |
+| SCREEN_MAX_FRAME_BYTES                       | 524,288 (512 KiB) | Check before allocation                                                                   |
+| SCREEN_MAX_EDGE / SCREEN_MAX_PIXELS          | 1920 / 2,073,600  | Positive integer dimensions, each ≤1920; portrait allowed                                 |
+| SCREEN_MIN_FRAME_INTERVAL_MS                 | 100               | Auto initial target and hard ceiling of 10 fps (#310), measured between sampling starts   |
+| SCREEN_MAX_BYTES_PER_SECOND                  | 5,242,880 (5 MiB) | JPEG budget matching 512 KiB × 10 frames; at most one frame of credit, consumed on demand |
+| SCREEN_REQUEST_INTERVAL_MS                   | 20,000 per peer   | Limit new incoming/outgoing requests; existing global ingress limits remain               |
+| SCREEN_TERMINAL_TTL_MS / SCREEN_TERMINAL_MAX | 120,000 / 64      | In-memory terminal cache; evict oldest at capacity                                        |
 
 After metadata checks, reuse `shared/image-metadata.ts` `inspectImageMetadata` and require actual JPEG dimensions to match the header and pixel limits. Full decode failure ends the session. Apply the same byte/metadata checks to renderer-to-main output. Keep global TCP connection/first-frame budgets; screen sessions have their own single-session limit and consume no file stream slot. Pass actual `remoteAddress` through TCP control fallback as well as stream authorization; the callback now carries the source and validates it before screen deduplication or peer-address refresh. Address changes/restarts require a new session/grant.
 
@@ -386,33 +386,33 @@ Measure 100ms between sampling starts. After consuming a frame, wait only the re
 
 ## 9. Key constants
 
-| Constant | Value |
-|---|---|
-| UDP/TCP ports | 17878 / 17879 |
-| UDP maximum payload | 1,200 B |
-| UDP text threshold | 800 B |
-| Text without / with `lt1` | 4,096 B / 57,344 B (56 KiB) |
-| TCP control frame JSON | 65,536 B (64 KiB) |
-| Table image `tableText` | 4,096 B |
-| ACK retry | 1s / 2s / 4s |
-| Presence/offline | 30s / 90s |
-| Scan rates | 128 addresses/s manual; about 16 addresses/s background |
-| Peer cache / dedup | 7 days / 24 hours |
-| Recall window | 5 minutes |
-| Private/group inline image | 20 MiB / 10 MiB |
-| Group members | 200 |
-| Group description | ≤ 200 characters; clearable and optional on legacy packets |
-| Group announce | ≤ 1,024 characters; clearable and optional on legacy packets |
-| Avatar source/output | 20 MiB, 8,192px / 32 KiB WebP |
-| Active transfer streams | 3 |
-| Pull wait/idle | 20s / 60s |
-| Ordinary file offer lifetime | 24 hours |
-| Update package maximum | 512 MiB |
-| Cabinet page/frame/directory | 200 / 32 KiB / 5,000 |
-| Cabinet depth/path/name | 16 / 1,024 B / 255 B |
-| Cabinet get selections | 64 |
-| Cabinet request/auth timeout | 8s / 60s |
-| Cabinet upload maximum | 2 GiB |
+| Constant                     | Value                                                        |
+| ---------------------------- | ------------------------------------------------------------ |
+| UDP/TCP ports                | 17878 / 17879                                                |
+| UDP maximum payload          | 1,200 B                                                      |
+| UDP text threshold           | 800 B                                                        |
+| Text without / with `lt1`    | 4,096 B / 57,344 B (56 KiB)                                  |
+| TCP control frame JSON       | 65,536 B (64 KiB)                                            |
+| Table image `tableText`      | 4,096 B                                                      |
+| ACK retry                    | 1s / 2s / 4s                                                 |
+| Presence/offline             | 30s / 90s                                                    |
+| Scan rates                   | 128 addresses/s manual; about 16 addresses/s background      |
+| Peer cache / dedup           | 7 days / 24 hours                                            |
+| Recall window                | 5 minutes                                                    |
+| Private/group inline image   | 20 MiB / 10 MiB                                              |
+| Group members                | 200                                                          |
+| Group description            | ≤ 200 characters; clearable and optional on legacy packets   |
+| Group announce               | ≤ 1,024 characters; clearable and optional on legacy packets |
+| Avatar source/output         | 20 MiB, 8,192px / 32 KiB WebP                                |
+| Active transfer streams      | 3                                                            |
+| Pull wait/idle               | 20s / 60s                                                    |
+| Ordinary file offer lifetime | 24 hours                                                     |
+| Update package maximum       | 512 MiB                                                      |
+| Cabinet page/frame/directory | 200 / 32 KiB / 5,000                                         |
+| Cabinet depth/path/name      | 16 / 1,024 B / 255 B                                         |
+| Cabinet get selections       | 64                                                           |
+| Cabinet request/auth timeout | 8s / 60s                                                     |
+| Cabinet upload maximum       | 2 GiB                                                        |
 
 ## 10. Security and evolution checklist
 
@@ -448,7 +448,6 @@ Decision #312 (2026-09-17, v0.59.0): screen control packets remain transient and
 Unknown heartbeats trigger throttled full-profile handshakes. Optional `probeId` in entry/alive and capability `dp1` correlate fresh replies; directed replies bypass discovery jitter with a one-second per-peer limit. Active probes use a two-second deadline with one retry for dp1 peers, or twenty seconds with a retry at ten seconds for legacy peers. Equal profile revisions use sender timestamps to reject delayed data; a matching fresh reply resolves clock rollback/ties. Legacy peers without correlation retain best-effort timestamp ordering.
 
 Global, single-range and background scans share one queue: manual work takes priority while background progress is retained. Minimum address delays remain 8ms/62ms. Completion records the scan time and schedules the next round after twelve hours plus thirty-to-ninety-minute jitter; restart, deletion, eligibility and shutdown are checked. Range advertisements require an online peer and matching source IP/UDP port. Gossip sends at most one packet per target per 50ms and coalesces duplicate requests. Bridges distribute addresses; endpoints still require direct UDP/TCP reachability. No dependencies or database migrations are added.
-
 
 ### PR #42 integration (decision #318, v0.61.0)
 

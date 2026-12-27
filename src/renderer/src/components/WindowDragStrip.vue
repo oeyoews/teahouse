@@ -12,7 +12,7 @@ const cssDrag = ref(false)
 let dragPointer: number | undefined
 
 onMounted(async () => {
-  const info = props.info ?? await window.pantry.getAppInfo()
+  const info = props.info ?? (await window.pantry.getAppInfo())
   jsDrag.value = info.platform === 'linux'
   cssDrag.value = !jsDrag.value
 })
@@ -58,7 +58,9 @@ function onDoubleClick(event: MouseEvent): void {
 </template>
 
 <style scoped>
-.window-drag { display: contents; }
+.window-drag {
+  display: contents;
+}
 .drag-strip {
   position: fixed;
   top: 0;

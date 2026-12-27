@@ -13,8 +13,8 @@ function selectedTable(text: string): string | undefined {
   if (!isTsvTableText(raw)) return
   const rows = raw.replace(/\n$/, '').split('\n')
   const cols = rows[0].split('\t').length
-  if (rows.some(row => row.split('\t').length !== cols)) return
-  const lines = rows.map(row => '| ' + row.split('\t').map(tableCell).join(' | ') + ' |')
+  if (rows.some((row) => row.split('\t').length !== cols)) return
+  const lines = rows.map((row) => '| ' + row.split('\t').map(tableCell).join(' | ') + ' |')
   lines.splice(1, 0, '| ' + Array(cols).fill('---').join(' | ') + ' |')
   return lines.join('\n')
 }
@@ -27,7 +27,12 @@ export function markdownEdit(value: string, start: number, end: number, action: 
   let suffix = ''
   switch (action) {
     case 'bold':
-      if (selected && start >= 2 && value.slice(start - 2, start) === '**' && value.slice(end, end + 2) === '**') {
+      if (
+        selected &&
+        start >= 2 &&
+        value.slice(start - 2, start) === '**' &&
+        value.slice(end, end + 2) === '**'
+      ) {
         start -= 2
         end += 2
         break
@@ -46,12 +51,18 @@ export function markdownEdit(value: string, start: number, end: number, action: 
     case 'quote':
     case 'list':
       prefix = action === 'quote' ? '> ' : '- '
-      body = (selected || (action === 'quote' ? tr('引用文字') : tr('列表项'))).replaceAll('\n', '\n' + prefix)
+      body = (selected || (action === 'quote' ? tr('引用文字') : tr('列表项'))).replaceAll(
+        '\n',
+        '\n' + prefix
+      )
       break
     case 'code': {
       body ||= tr('代码块')
       // 已包含围栏的示例也能按原文展示。
-      const length = (body.match(/`{3,}/g) ?? []).reduce((max, run) => Math.max(max, run.length + 1), 3)
+      const length = (body.match(/`{3,}/g) ?? []).reduce(
+        (max, run) => Math.max(max, run.length + 1),
+        3
+      )
       const fence = '`'.repeat(length)
       prefix = fence + '\n'
       suffix = '\n' + fence
@@ -75,7 +86,9 @@ export function markdownEdit(value: string, start: number, end: number, action: 
     if (end < value.length && value[end] !== '\n' && !suffix.endsWith('\n')) suffix += '\n'
   }
   return {
-    from: start, to: end, replacement: prefix + body + suffix,
+    from: start,
+    to: end,
+    replacement: prefix + body + suffix,
     start: start + prefix.length,
     end: start + prefix.length + body.length
   }

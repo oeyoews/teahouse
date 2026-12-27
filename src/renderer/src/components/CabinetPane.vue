@@ -22,7 +22,9 @@ const menuEl = ref<HTMLElement | null>(null)
 const rows = ref<HTMLElement | null>(null)
 const available = computed(() => !!cabinet.snapshotId && !cabinet.loading && !cabinet.failReason)
 const uploadHint = computed(() => tr('上传的文件会按你的名字归入对方文件柜。'))
-const downloadHint = computed(() => tr('下载默认落到「文件保存位置」下的「文件柜-对方名称」，也可以「另存为」自选目录。'))
+const downloadHint = computed(() =>
+  tr('下载默认落到「文件保存位置」下的「文件柜-对方名称」，也可以「另存为」自选目录。')
+)
 const browseHint = computed(() => tr('单击选中，双击进文件夹'))
 
 const peerTitle = computed(() =>
@@ -88,7 +90,17 @@ async function openMenu(index: number, event: MouseEvent): Promise<void> {
   await nextTick()
   if (menuEl.value) {
     const { width, height } = menuEl.value.getBoundingClientRect()
-    Object.assign(menu.value, clampMenuPosition(event.clientX, event.clientY, width, height, window.innerWidth, window.innerHeight))
+    Object.assign(
+      menu.value,
+      clampMenuPosition(
+        event.clientX,
+        event.clientY,
+        width,
+        height,
+        window.innerWidth,
+        window.innerHeight
+      )
+    )
   }
 }
 
@@ -140,19 +152,28 @@ function onMenuEscape(event: KeyboardEvent): void {
   closeMenu()
 }
 
-watch(() => cabinet.target, () => {
-  closeMenu()
-  dragActive.value = false
-})
+watch(
+  () => cabinet.target,
+  () => {
+    closeMenu()
+    dragActive.value = false
+  }
+)
 
-watch(() => cabinet.sortOrder, () => {
-  closeMenu()
-  if (rows.value) rows.value.scrollTop = 0
-})
+watch(
+  () => cabinet.sortOrder,
+  () => {
+    closeMenu()
+    if (rows.value) rows.value.scrollTop = 0
+  }
+)
 
-watch([() => cabinet.activePeer?.nodeId, () => cabinet.activePeer?.online], ([id, online], [previousId, previousOnline]) => {
-  if (id && id === previousId && online !== previousOnline) void cabinet.load(cabinet.path)
-})
+watch(
+  [() => cabinet.activePeer?.nodeId, () => cabinet.activePeer?.online],
+  ([id, online], [previousId, previousOnline]) => {
+    if (id && id === previousId && online !== previousOnline) void cabinet.load(cabinet.path)
+  }
+)
 
 onMounted(() => {
   void cabinet.init()
@@ -170,8 +191,13 @@ onUnmounted(() => {
 <template>
   <section
     class="cabinet-pane"
-    :class="{ 'drag-active': dragActive && cabinet.canUpload, 'drag-deny': dragActive && !cabinet.canUpload }"
-    :data-drop-hint="cabinet.canUpload ? tr('松开以上传文件') + '\n' + uploadHint : tr('对方没有开放上传')"
+    :class="{
+      'drag-active': dragActive && cabinet.canUpload,
+      'drag-deny': dragActive && !cabinet.canUpload
+    }"
+    :data-drop-hint="
+      cabinet.canUpload ? tr('松开以上传文件') + '\n' + uploadHint : tr('对方没有开放上传')
+    "
     @dragover="onDragOver"
     @dragleave="onDragLeave"
     @drop.prevent="onDrop"
@@ -180,8 +206,12 @@ onUnmounted(() => {
       <header class="head" data-window-drag>
         <span class="head-icon"><PantryIcon name="cabinet" size="action" /></span>
         <span class="head-txt" data-window-drag>
-          <span class="head-title pane-title truncate" data-window-drag>{{ tr('我的文件柜') }}</span>
-          <span v-if="cabinet.settings" class="head-sub truncate" data-window-drag>{{ cabinet.shareAudience }}</span>
+          <span class="head-title pane-title truncate" data-window-drag>{{
+            tr('我的文件柜')
+          }}</span>
+          <span v-if="cabinet.settings" class="head-sub truncate" data-window-drag>{{
+            cabinet.shareAudience
+          }}</span>
         </span>
       </header>
       <CabinetMine />
@@ -196,7 +226,11 @@ onUnmounted(() => {
           :name="cabinetPeerName(cabinet.activePeer)"
           :presence="cabinet.activePeer.online ? 'online' : 'offline'"
         />
-        <span class="head-txt" :title="[peerTitle, peerSubtitle].filter(Boolean).join(' · ')" data-window-drag>
+        <span
+          class="head-txt"
+          :title="[peerTitle, peerSubtitle].filter(Boolean).join(' · ')"
+          data-window-drag
+        >
           <span class="head-title pane-title truncate" data-window-drag>{{ peerTitle }}</span>
           <span class="head-sub truncate" data-window-drag>{{ peerSubtitle }}</span>
           <span v-if="available" class="perm" :class="cabinet.perm" data-window-drag>
@@ -257,15 +291,40 @@ onUnmounted(() => {
               {{ c.name }}
             </button>
           </template>
-          <span v-if="available && cabinet.partialSort" class="item-count" :title="tr('对方版本较旧，仅对已加载的文件排序。')">
+          <span
+            v-if="available && cabinet.partialSort"
+            class="item-count"
+            :title="tr('对方版本较旧，仅对已加载的文件排序。')"
+          >
             {{ tr('· 已排序 {0}/{1} 项', { 0: cabinet.entries.length, 1: cabinet.total }) }}
           </span>
-          <span v-else-if="cabinet.reordering && cabinet.loadingMore" class="item-count" role="status">{{ tr('正在读取…') }}</span>
-          <span v-else-if="available" class="item-count">{{ tr('· 共 {0} 项', { 0: cabinet.total }) }}</span>
+          <span
+            v-else-if="cabinet.reordering && cabinet.loadingMore"
+            class="item-count"
+            role="status"
+            >{{ tr('正在读取…') }}</span
+          >
+          <span v-else-if="available" class="item-count">{{
+            tr('· 共 {0} 项', { 0: cabinet.total })
+          }}</span>
         </div>
         <div v-if="cabinet.canUpload" class="actions tool-wrap" :data-tip="uploadHint">
-          <NButton size="small" quaternary :aria-description="uploadHint" :disabled="cabinet.uploading" @click="cabinet.upload(true)">{{ tr('上传文件夹') }}</NButton>
-          <NButton size="small" secondary :aria-description="uploadHint" :disabled="cabinet.uploading" @click="cabinet.upload(false)">{{ tr('上传文件') }}</NButton>
+          <NButton
+            size="small"
+            quaternary
+            :aria-description="uploadHint"
+            :disabled="cabinet.uploading"
+            @click="cabinet.upload(true)"
+            >{{ tr('上传文件夹') }}</NButton
+          >
+          <NButton
+            size="small"
+            secondary
+            :aria-description="uploadHint"
+            :disabled="cabinet.uploading"
+            @click="cabinet.upload(false)"
+            >{{ tr('上传文件') }}</NButton
+          >
         </div>
       </div>
 
@@ -273,9 +332,18 @@ onUnmounted(() => {
       <div v-else-if="cabinet.failReason" class="state">
         <span class="state-icon"><PantryIcon name="info" :size="21" /></span>
         <strong>{{ cabinet.failText }}</strong>
-        <small v-if="cabinet.failReason === 'off' || cabinet.failReason === 'no-perm'">{{ tr('请对方在「谁能访问」中给你下载权限，然后刷新。') }}</small>
-        <NButton v-if="cabinet.activePeer && ['off', 'no-perm', 'offline'].includes(cabinet.failReason)" size="small" @click="emit('chat', cabinet.activePeer.nodeId)">{{ tr('联系对方') }}</NButton>
-        <button type="button" class="link" @click="cabinet.load(cabinet.path)">{{ tr('重试') }}</button>
+        <small v-if="cabinet.failReason === 'off' || cabinet.failReason === 'no-perm'">{{
+          tr('请对方在「谁能访问」中给你下载权限，然后刷新。')
+        }}</small>
+        <NButton
+          v-if="cabinet.activePeer && ['off', 'no-perm', 'offline'].includes(cabinet.failReason)"
+          size="small"
+          @click="emit('chat', cabinet.activePeer.nodeId)"
+          >{{ tr('联系对方') }}</NButton
+        >
+        <button type="button" class="link" @click="cabinet.load(cabinet.path)">
+          {{ tr('重试') }}
+        </button>
       </div>
       <div v-else-if="cabinet.entries.length === 0" class="state">
         <span class="state-icon"><PantryIcon name="folder" :size="21" /></span>
@@ -284,7 +352,12 @@ onUnmounted(() => {
       <template v-else>
         <CabinetSortHeader v-if="cabinet.viewMode === 'list'" class="cols">
           <label class="pick-all" :title="cabinet.pickAllLabel">
-            <input type="checkbox" :aria-label="cabinet.pickAllLabel" :checked="cabinet.allLoadedPicked" @change="cabinet.toggleAll()" />
+            <input
+              type="checkbox"
+              :aria-label="cabinet.pickAllLabel"
+              :checked="cabinet.allLoadedPicked"
+              @change="cabinet.toggleAll()"
+            />
           </label>
         </CabinetSortHeader>
         <div v-if="cabinet.reordering && cabinet.moreFailReason" class="tail fail" role="status">
@@ -323,16 +396,24 @@ onUnmounted(() => {
               @change="cabinet.togglePick(entry.name)"
             />
             <FileTypeIcon class="row-icon" :name="entry.name" :dir="entry.isDir" :size="24" />
-            <span class="row-name" :title="entry.isDir ? entry.name + '\n' + browseHint : entry.name">{{ entry.name }}</span>
+            <span
+              class="row-name"
+              :title="entry.isDir ? entry.name + '\n' + browseHint : entry.name"
+              >{{ entry.name }}</span
+            >
             <span class="row-size">{{ entry.isDir ? '—' : formatBytes(entry.size) }}</span>
             <span class="row-time">{{ formatCabinetTime(entry.mtime) }}</span>
           </div>
-          <div v-if="cabinet.loadingMore && !cabinet.reordering" class="tail">{{ tr('正在加载更多…') }}</div>
+          <div v-if="cabinet.loadingMore && !cabinet.reordering" class="tail">
+            {{ tr('正在加载更多…') }}
+          </div>
           <div v-else-if="cabinet.moreFailReason && !cabinet.reordering" class="tail fail">
             <span>{{ cabinet.moreFailText }}</span>
             <button type="button" class="link" @click="cabinet.loadMore()">{{ tr('重试') }}</button>
           </div>
-          <div v-else-if="cabinet.truncated" class="tail">{{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}</div>
+          <div v-else-if="cabinet.truncated" class="tail">
+            {{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}
+          </div>
         </div>
 
         <div
@@ -361,12 +442,19 @@ onUnmounted(() => {
             <FileTypeIcon class="card-icon" :name="entry.name" :dir="entry.isDir" :size="42" />
             <span class="card-name">{{ entry.name }}</span>
           </div>
-          <div v-if="cabinet.loadingMore && !cabinet.reordering" class="tail grid-tail">{{ tr('正在加载更多…') }}</div>
-          <div v-else-if="cabinet.moreFailReason && !cabinet.reordering" class="tail fail grid-tail">
+          <div v-if="cabinet.loadingMore && !cabinet.reordering" class="tail grid-tail">
+            {{ tr('正在加载更多…') }}
+          </div>
+          <div
+            v-else-if="cabinet.moreFailReason && !cabinet.reordering"
+            class="tail fail grid-tail"
+          >
             <span>{{ cabinet.moreFailText }}</span>
             <button type="button" class="link" @click="cabinet.loadMore()">{{ tr('重试') }}</button>
           </div>
-          <div v-else-if="cabinet.truncated" class="tail grid-tail">{{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}</div>
+          <div v-else-if="cabinet.truncated" class="tail grid-tail">
+            {{ tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES }) }}
+          </div>
         </div>
       </template>
 
@@ -381,27 +469,56 @@ onUnmounted(() => {
           <span v-if="cabinet.transferActive" class="progress-num">
             {{ cabinet.progressPercent }}%
           </span>
-          <button v-if="cabinet.transferActive" type="button" class="link" @click="cabinet.cancelTransfer()">{{ tr('取消') }}</button>
+          <button
+            v-if="cabinet.transferActive"
+            type="button"
+            class="link"
+            @click="cabinet.cancelTransfer()"
+          >
+            {{ tr('取消') }}
+          </button>
           <button
             v-else-if="cabinet.transfer?.status === 'done' && cabinet.transfer.direction === 'in'"
             type="button"
             class="link"
             @click="cabinet.revealTransfer()"
-          >{{ tr('打开位置') }}</button>
+          >
+            {{ tr('打开位置') }}
+          </button>
         </div>
         <div v-if="cabinet.transferActive" class="bar">
           <span class="bar-fill" :style="{ width: `${cabinet.progressPercent}%` }"></span>
         </div>
       </div>
 
-      <footer v-if="available && cabinet.entries.length" class="foot" :class="{ idle: !cabinet.pickedCount }">
+      <footer
+        v-if="available && cabinet.entries.length"
+        class="foot"
+        :class="{ idle: !cabinet.pickedCount }"
+      >
         <span class="foot-sum" role="status">
           {{ tr('已选 {0} 项', { 0: cabinet.pickedCount }) }}
-          <template v-if="cabinet.pickedSize > 0"> · {{ formatBytes(cabinet.pickedSize) }}</template>
+          <template v-if="cabinet.pickedSize > 0">
+            · {{ formatBytes(cabinet.pickedSize) }}</template
+          >
         </span>
         <span class="actions tool-wrap" :data-tip="downloadHint">
-          <NButton size="small" secondary :aria-description="downloadHint" :disabled="cabinet.downloading" @click="cabinet.download(true)">{{ tr('另存为…') }}</NButton>
-          <NButton size="small" type="primary" :aria-description="downloadHint" :disabled="cabinet.downloading" @click="cabinet.download(false)">{{ tr('下载 {0} 项', { 0: cabinet.pickedCount }) }}</NButton>
+          <NButton
+            size="small"
+            secondary
+            :aria-description="downloadHint"
+            :disabled="cabinet.downloading"
+            @click="cabinet.download(true)"
+            >{{ tr('另存为…') }}</NButton
+          >
+          <NButton
+            size="small"
+            type="primary"
+            :aria-description="downloadHint"
+            :disabled="cabinet.downloading"
+            @click="cabinet.download(false)"
+            >{{ tr('下载 {0} 项', { 0: cabinet.pickedCount }) }}</NButton
+          >
         </span>
       </footer>
 
@@ -414,10 +531,11 @@ onUnmounted(() => {
         role="menu"
       >
         <button type="button" role="menuitem" @click="menuDownload(false)">{{ tr('下载') }}</button>
-        <button type="button" role="menuitem" @click="menuDownload(true)">{{ tr('另存为…') }}</button>
+        <button type="button" role="menuitem" @click="menuDownload(true)">
+          {{ tr('另存为…') }}
+        </button>
         <button type="button" role="menuitem" @click="copyName">{{ tr('复制文件名') }}</button>
       </div>
-
     </template>
     <Transition name="notice">
       <div v-if="cabinet.toast" class="toast" role="status" aria-live="polite">
@@ -483,11 +601,16 @@ onUnmounted(() => {
   line-height: 1.25;
 }
 @media (max-width: 900px) {
-  .inline-titlebar .head { gap: 6px; }
-  .inline-titlebar .head-title { font-size: 17px; }
+  .inline-titlebar .head {
+    gap: 6px;
+  }
+  .inline-titlebar .head-title {
+    font-size: 17px;
+  }
 }
 
-.head-avatar, .head-icon {
+.head-avatar,
+.head-icon {
   flex: none;
   width: var(--avatar-heading);
   height: var(--avatar-heading);
@@ -533,7 +656,9 @@ onUnmounted(() => {
 
 /* Windows / Linux 窗控占据标题栏右侧。窄窗将权限放在第二行，悬停仍能核对部门和状态。 */
 @media (max-width: 1024px) {
-  .inline-titlebar .head-txt:has(.perm) .head-sub { display: none; }
+  .inline-titlebar .head-txt:has(.perm) .head-sub {
+    display: none;
+  }
   .inline-titlebar .perm {
     grid-area: 2 / 1;
     margin: 0;
@@ -543,7 +668,9 @@ onUnmounted(() => {
   }
 }
 
-.seg-view { width: 68px; }
+.seg-view {
+  width: 68px;
+}
 
 .crumbs {
   flex: none;
@@ -581,7 +708,8 @@ onUnmounted(() => {
   cursor: default;
 }
 
-.crumb-sep, .item-count {
+.crumb-sep,
+.item-count {
   flex: none;
   color: var(--text-3);
   font-size: 13px;
@@ -601,16 +729,20 @@ onUnmounted(() => {
 }
 
 /* 长列表出现滚动条时，表头和行的末两列仍共用右边线。 */
-.cols, .rows {
+.cols,
+.rows {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-.rows, .grid {
+.rows,
+.grid {
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
 }
-.rows { padding: 4px 6px; }
+.rows {
+  padding: 4px 6px;
+}
 
 :is(.rows, .grid):focus-visible {
   outline: 1px solid var(--primary);
@@ -635,8 +767,14 @@ onUnmounted(() => {
 .row.picked {
   background: var(--surface-selected);
 }
-.row.picked:has(+ .row.picked) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.row.picked + .row.picked { border-top-left-radius: 0; border-top-right-radius: 0; }
+.row.picked:has(+ .row.picked) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.row.picked + .row.picked {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
 
 .row.cursor {
   box-shadow: inset 0 0 0 1px var(--primary);
@@ -667,9 +805,14 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.row-size { width: 76px; }
-.row-time { width: 104px; }
-.row-size, .row-time {
+.row-size {
+  width: 76px;
+}
+.row-time {
+  width: 104px;
+}
+.row-size,
+.row-time {
   flex: none;
   text-align: right;
   font-size: 12px;
@@ -850,7 +993,9 @@ onUnmounted(() => {
 }
 
 /* 保留底栏高度，避免第一次点击后按钮移到末行的双击位置。 */
-.foot.idle { visibility: hidden; }
+.foot.idle {
+  visibility: hidden;
+}
 
 .actions {
   flex: none;
@@ -919,6 +1064,8 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar-fill { transition: none; }
+  .bar-fill {
+    transition: none;
+  }
 }
 </style>

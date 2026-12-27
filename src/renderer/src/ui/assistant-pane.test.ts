@@ -15,7 +15,8 @@ import { workLabel } from '../utils/assistant-work'
 
 // 与提及交互测试一样，执行组件的实际事件函数和 watcher，只替换窗口和 IPC。
 const source = readFileSync(new URL('../components/AssistantPane.vue', import.meta.url), 'utf8')
-  .split('<script setup lang="ts">')[1].split('</script>')[0]
+  .split('<script setup lang="ts">')[1]
+  .split('</script>')[0]
 const code = ts.transpileModule(source.replace(/^import .*$/gm, ''), {
   compilerOptions: { target: ts.ScriptTarget.ES2022 }
 }).outputText
@@ -23,22 +24,43 @@ const code = ts.transpileModule(source.replace(/^import .*$/gm, ''), {
 function harness() {
   const chat = reactive({
     jumpToMessage: vi.fn().mockResolvedValue(true),
-    conversationsById: new Map([['single:a', { type: 'single', peerId: 'a' }], ['group:b', { type: 'group', peerId: 'b' }]]),
+    conversationsById: new Map([
+      ['single:a', { type: 'single', peerId: 'a' }],
+      ['group:b', { type: 'group', peerId: 'b' }]
+    ]),
     pendingRemoval: null as { convId: string } | null
   })
-  const assistant = reactive({ settings: {
-    revision: 1, enabled: true, name: '马仔', excluded: [] as string[],
-    chat: { protocol: 'chat', baseUrl: 'http://127.0.0.1' }
-  } })
-  const message = { msgId: 'm', convId: 'single:a', seq: 1, sender: '林', ts: Date.now(), text: '今天联调' }
+  const assistant = reactive({
+    settings: {
+      revision: 1,
+      enabled: true,
+      name: '马仔',
+      excluded: [] as string[],
+      chat: { protocol: 'chat', baseUrl: 'http://127.0.0.1' }
+    }
+  })
+  const message = {
+    msgId: 'm',
+    convId: 'single:a',
+    seq: 1,
+    sender: '林',
+    ts: Date.now(),
+    text: '今天联调'
+  }
   const todos = reactive({ items: [] as AssistantTodo[], load: vi.fn(), setVisible: vi.fn() })
   const memories = reactive({
-    busy: false, error: '', load: vi.fn(), find: vi.fn(), act: vi.fn().mockResolvedValue(true)
+    busy: false,
+    error: '',
+    load: vi.fn(),
+    find: vi.fn(),
+    act: vi.fn().mockResolvedValue(true)
   })
   const emit = vi.fn()
   const answer = { text: '今天 [1]', sources: [message], search: 'keyword' }
   const api = {
-    onMsgUpdated: vi.fn(), onMsgStatus: vi.fn(), onAssistantDelta: vi.fn(),
+    onMsgUpdated: vi.fn(),
+    onMsgStatus: vi.fn(),
+    onAssistantDelta: vi.fn(),
     runAssistant: vi.fn().mockResolvedValue({ ok: true, value: answer }),
     cancelAssistant: vi.fn().mockResolvedValue(undefined),
     getMessageById: vi.fn().mockResolvedValue(null)
@@ -49,28 +71,72 @@ function harness() {
   const requestAnimationFrame = vi.fn((_callback: () => void) => 8)
   const cancelAnimationFrame = vi.fn()
   const deps = {
-    requestAnimationFrame, cancelAnimationFrame,
-    window: { pantry: api }, ref, computed, nextTick, watch, onDeactivated,
-    onActivated, onUnmounted: vi.fn(), defineProps: () => ({ settings: { sendKey: 'enter' } }),
-    defineEmits: () => emit, useAssistantStore: () => assistant, useChatStore: () => chat,
-    useAssistantTodosStore: () => todos, useAssistantMemoriesStore: () => memories,
-    useGroupsStore: () => ({ nameOf: () => '项目组' }), usePeersStore: () => ({ byId: vi.fn(), nameOf: () => '林' }),
-    useDirectoryStore: vi.fn(), assistantRequestId: () => String(++id), assistantError,
-    chatEnterAction, isImeCompositionKey, isPlainEscape, tr, separatorTime, briefTime, briefGroups, progressLabel, workLabel
+    requestAnimationFrame,
+    cancelAnimationFrame,
+    window: { pantry: api },
+    ref,
+    computed,
+    nextTick,
+    watch,
+    onDeactivated,
+    onActivated,
+    onUnmounted: vi.fn(),
+    defineProps: () => ({ settings: { sendKey: 'enter' } }),
+    defineEmits: () => emit,
+    useAssistantStore: () => assistant,
+    useChatStore: () => chat,
+    useAssistantTodosStore: () => todos,
+    useAssistantMemoriesStore: () => memories,
+    useGroupsStore: () => ({ nameOf: () => '项目组' }),
+    usePeersStore: () => ({ byId: vi.fn(), nameOf: () => '林' }),
+    useDirectoryStore: vi.fn(),
+    assistantRequestId: () => String(++id),
+    assistantError,
+    chatEnterAction,
+    isImeCompositionKey,
+    isPlainEscape,
+    tr,
+    separatorTime,
+    briefTime,
+    briefGroups,
+    progressLabel,
+    workLabel
   }
-  const pane = new Function(...Object.keys(deps), code +
-    '\nreturn { answerParts, onRead, detached, scrollToEnd, canRetry, cancel, recentHistory,' +
-    ' draft, pending, asking, canAsk, log, thread, recent, ask, resume, chooseScope, references, sourceTitle, onKey, examples,' +
-    ' pendingCount, openCollection, returnToChat, collection, locate, locateFailed, notice, remember, readableAnswer }')(...Object.values(deps))
-  return { pane, assistant, api, chat, answer, message, todos, memories, emit,
-    requestAnimationFrame, cancelAnimationFrame,
-    enter: onActivated.mock.calls[0][0], leave: onDeactivated.mock.calls[0][0] }
+  const pane = new Function(
+    ...Object.keys(deps),
+    code +
+      '\nreturn { answerParts, onRead, detached, scrollToEnd, canRetry, cancel, recentHistory,' +
+      ' draft, pending, asking, canAsk, log, thread, recent, ask, resume, chooseScope, references, sourceTitle, onKey, examples,' +
+      ' pendingCount, openCollection, returnToChat, collection, locate, locateFailed, notice, remember, readableAnswer }'
+  )(...Object.values(deps))
+  return {
+    pane,
+    assistant,
+    api,
+    chat,
+    answer,
+    message,
+    todos,
+    memories,
+    emit,
+    requestAnimationFrame,
+    cancelAnimationFrame,
+    enter: onActivated.mock.calls[0][0],
+    leave: onDeactivated.mock.calls[0][0]
+  }
 }
 
 async function openedBrief(briefDay = 'today') {
   const env = harness()
   const { pane, api, message } = env
-  const local = { search: 'local', briefDay, text: '暂时没有待跟进的事项。', brief: [], sources: [], points: [] }
+  const local = {
+    search: 'local',
+    briefDay,
+    text: '暂时没有待跟进的事项。',
+    brief: [],
+    sources: [],
+    points: []
+  }
   api.runAssistant.mockResolvedValueOnce({ ok: true, value: local })
   pane.chooseScope(message.convId)
   pane.draft.value = briefDay === 'today' ? '今日简报' : 'What was left unfinished yesterday?'
@@ -78,8 +144,12 @@ async function openedBrief(briefDay = 'today') {
   const turn = pane.thread.value.turns[0]
   const possible = { ...message, msgId: 'p', seq: 2, sender: '我', text: '我刚调好了，来试试。' }
   const checked = {
-    ...local, search: 'hybrid', text: '找到一条可能的后续。', briefLookup: 'checked',
-    brief: [{ kind: 'reply', source: message, possible }], sources: [message, possible]
+    ...local,
+    search: 'hybrid',
+    text: '找到一条可能的后续。',
+    briefLookup: 'checked',
+    brief: [{ kind: 'reply', source: message, possible }],
+    sources: [message, possible]
   }
   pane.draft.value = '我的草稿'
   return { ...env, turn, local, checked, possible }
@@ -92,8 +162,12 @@ describe('独立助手', () => {
     const text = '时间 [2][1]。地点 [2]。[99]'
     const result = { ...answer, text, sources: [message, other] }
     expect(pane.answerParts(result)).toEqual([
-      { text: '时间 ' }, { text: '[2]', number: 2, source: other }, { text: '[1]', number: 1, source: message },
-      { text: '。地点 ' }, { text: '[2]', number: 2, source: other }, { text: '。[99]' }
+      { text: '时间 ' },
+      { text: '[2]', number: 2, source: other },
+      { text: '[1]', number: 1, source: message },
+      { text: '。地点 ' },
+      { text: '[2]', number: 2, source: other },
+      { text: '。[99]' }
     ])
     expect(pane.references(result)).toHaveLength(2)
     expect(pane.answerParts({ ...result, search: 'none' })).toEqual([{ text }])
@@ -178,28 +252,31 @@ describe('独立助手', () => {
     expect(todos.setVisible).toHaveBeenLastCalledWith(false)
   })
 
-  it.each(['todos', 'memories'] as const)('切换 %s 保留未发问题、追问和查找范围，返回时重新核对原消息', async page => {
-    const { pane, todos, memories, api, message } = harness()
-    pane.chooseScope(message.convId)
-    pane.draft.value = '联调'
-    pane.openCollection(page)
-    await pane.ask()
-    expect(api.runAssistant).not.toHaveBeenCalled()
-    expect((page === 'todos' ? todos : memories).load).toHaveBeenCalledOnce()
-    pane.returnToChat()
-    expect(pane.draft.value).toBe('联调')
-    await pane.ask()
-    pane.draft.value = '几点？'
-    pane.openCollection(page)
-    expect(pane.collection.value).toBe(page)
-    api.getMessageById.mockResolvedValue({ ...message, status: 'sent' })
-    await pane.returnToChat()
-    expect(api.getMessageById).toHaveBeenCalledWith(message.msgId)
-    expect(pane.collection.value).toBeUndefined()
-    expect(pane.draft.value).toBe('几点？')
-    expect(pane.thread.value.convId).toBe(message.convId)
-    expect(pane.recent.value[0]).toBe(pane.thread.value)
-  })
+  it.each(['todos', 'memories'] as const)(
+    '切换 %s 保留未发问题、追问和查找范围，返回时重新核对原消息',
+    async (page) => {
+      const { pane, todos, memories, api, message } = harness()
+      pane.chooseScope(message.convId)
+      pane.draft.value = '联调'
+      pane.openCollection(page)
+      await pane.ask()
+      expect(api.runAssistant).not.toHaveBeenCalled()
+      expect((page === 'todos' ? todos : memories).load).toHaveBeenCalledOnce()
+      pane.returnToChat()
+      expect(pane.draft.value).toBe('联调')
+      await pane.ask()
+      pane.draft.value = '几点？'
+      pane.openCollection(page)
+      expect(pane.collection.value).toBe(page)
+      api.getMessageById.mockResolvedValue({ ...message, status: 'sent' })
+      await pane.returnToChat()
+      expect(api.getMessageById).toHaveBeenCalledWith(message.msgId)
+      expect(pane.collection.value).toBeUndefined()
+      expect(pane.draft.value).toBe('几点？')
+      expect(pane.thread.value.convId).toBe(message.convId)
+      expect(pane.recent.value[0]).toBe(pane.thread.value)
+    }
+  )
 
   it('待处理数只跟随清单状态，定位失败不覆盖问答提示，退出后忽略迟到跳转', async () => {
     const { pane, todos, chat, message, emit } = harness()
@@ -218,50 +295,78 @@ describe('独立助手', () => {
     expect(emit).not.toHaveBeenCalled()
     pane.openCollection('todos')
     await pane.locate(message)
-    expect(chat.jumpToMessage).toHaveBeenCalledWith(message.convId, message.seq, message.msgId, expect.any(Function))
+    expect(chat.jumpToMessage).toHaveBeenCalledWith(
+      message.convId,
+      message.seq,
+      message.msgId,
+      expect.any(Function)
+    )
     expect(emit).toHaveBeenCalledWith('located')
   })
 
-  it.each(['完成', '离开', '切换范围', '来源失效'])('长对话分批核对原话，%s 后不再发起读取', async action => {
-    const { pane, api, message, answer, leave } = harness()
-    const sources = Array.from({ length: 96 }, (_, i) => ({ ...message, msgId: String(i), seq: i + 1 }))
-    for (let i = 0; i < sources.length; i += 6) {
-      const value = { ...answer, sources: [message, ...sources.slice(i, i + 6)] }
-      api.runAssistant.mockResolvedValueOnce({ ok: true, value })
-      pane.draft.value = '联调进展'
-      await pane.ask()
+  it.each(['完成', '离开', '切换范围', '来源失效'])(
+    '长对话分批核对原话，%s 后不再发起读取',
+    async (action) => {
+      const { pane, api, message, answer, leave } = harness()
+      const sources = Array.from({ length: 96 }, (_, i) => ({
+        ...message,
+        msgId: String(i),
+        seq: i + 1
+      }))
+      for (let i = 0; i < sources.length; i += 6) {
+        const value = { ...answer, sources: [message, ...sources.slice(i, i + 6)] }
+        api.runAssistant.mockResolvedValueOnce({ ok: true, value })
+        pane.draft.value = '联调进展'
+        await pane.ask()
+      }
+      let reading = 0,
+        peak = 0
+      api.getMessageById.mockImplementation(async (id: string) => {
+        peak = Math.max(peak, ++reading)
+        await Promise.resolve()
+        reading--
+        if (action === '来源失效' && id === message.msgId) return null
+        return { ...(id === message.msgId ? message : sources[Number(id)]), id, status: 'sent' }
+      })
+      pane.draft.value = '继续追问'
+      const restoring = pane.resume(pane.recent.value[0])
+      expect(pane.canAsk.value).toBe(false)
+      if (action === '离开') leave()
+      if (action === '切换范围') pane.chooseScope('group:b')
+      await restoring
+      expect(peak).toBeLessThanOrEqual(8)
+      expect(api.getMessageById).toHaveBeenCalledTimes(
+        action === '完成' ? sources.length + 1 : peak
+      )
+      expect(pane.recent.value).toHaveLength(action === '来源失效' ? 0 : 1)
+      expect(pane.thread.value.turns).toHaveLength(action === '完成' || action === '离开' ? 16 : 0)
+      expect(pane.draft.value).toBe('继续追问')
+      expect(pane.canAsk.value).toBe(true)
     }
-    let reading = 0, peak = 0
-    api.getMessageById.mockImplementation(async (id: string) => {
-      peak = Math.max(peak, ++reading)
-      await Promise.resolve()
-      reading--
-      if (action === '来源失效' && id === message.msgId) return null
-      return { ...(id === message.msgId ? message : sources[Number(id)]), id, status: 'sent' }
-    })
-    pane.draft.value = '继续追问'
-    const restoring = pane.resume(pane.recent.value[0])
-    expect(pane.canAsk.value).toBe(false)
-    if (action === '离开') leave()
-    if (action === '切换范围') pane.chooseScope('group:b')
-    await restoring
-    expect(peak).toBeLessThanOrEqual(8)
-    expect(api.getMessageById).toHaveBeenCalledTimes(action === '完成' ? sources.length + 1 : peak)
-    expect(pane.recent.value).toHaveLength(action === '来源失效' ? 0 : 1)
-    expect(pane.thread.value.turns).toHaveLength(action === '完成' || action === '离开' ? 16 : 0)
-    expect(pane.draft.value).toBe('继续追问')
-    expect(pane.canAsk.value).toBe(true)
-  })
+  )
 
   it('简报示例保留四个入口，复制包含收起的进展，追问只带概览', async () => {
     const { pane, api, message } = harness()
     expect(pane.examples.value.map((item: { text: string }) => item.text)).toEqual([
-      '今天有什么需要我跟进的？', '昨天有哪些事情还没处理？', '谁还在等我回复？', '最近有哪些项目进展？'
+      '今天有什么需要我跟进的？',
+      '昨天有哪些事情还没处理？',
+      '谁还在等我回复？',
+      '最近有哪些项目进展？'
     ])
-    const first = { ...message, convId: 'group:b', msgId: 'first-id', seq: 2, sender: '小陈', text: '清单我来发。' }
+    const first = {
+      ...message,
+      convId: 'group:b',
+      msgId: 'first-id',
+      seq: 2,
+      sender: '小陈',
+      text: '清单我来发。'
+    }
     const last = { ...first, msgId: 'last-id', seq: 3, sender: '杨', text: '清单不用发了。' }
     const value = {
-      search: 'local', text: '今天查到两件事。', sources: [message, first, last], points: [],
+      search: 'local',
+      text: '今天查到两件事。',
+      sources: [message, first, last],
+      points: [],
       brief: [
         { kind: 'updated', source: first, latest: { kind: 'cancelled', source: last } },
         { kind: 'reply', source: message }
@@ -271,13 +376,16 @@ describe('独立助手', () => {
     pane.draft.value = pane.examples.value[0].text
     await pane.ask()
     const copy = pane.readableAnswer(value)
-    expect(copy).toMatch(/等我答复.*今天联调.*已有进展.*项目组.*小陈.*清单我来发。.*已取消.*杨.*清单不用发了。/s)
+    expect(copy).toMatch(
+      /等我答复.*今天联调.*已有进展.*项目组.*小陈.*清单我来发。.*已取消.*杨.*清单不用发了。/s
+    )
     expect(copy).not.toContain('last-id')
     expect(pane.readableAnswer({ ...value, brief: [] })).toBe(value.text)
     pane.draft.value = '是哪份清单？'
     await pane.ask()
     expect(api.runAssistant.mock.calls[1][0].history).toEqual([
-      { role: 'user', content: pane.examples.value[0].text }, { role: 'assistant', content: value.text }
+      { role: 'user', content: pane.examples.value[0].text },
+      { role: 'assistant', content: value.text }
     ])
     api.onMsgStatus.mock.calls[0][0]({ convId: last.convId, id: last.msgId, status: 'recalled' })
     expect(pane.thread.value.turns).toHaveLength(0)
@@ -293,7 +401,14 @@ describe('独立助手', () => {
     api.runAssistant.mockResolvedValueOnce({ ok: true, value: { ...checked, search } })
     pane.log.value = { scrollTop: 175, scrollHeight: 400, clientHeight: 200 }
     const request = pane.ask(turn)
-    expect(api.runAssistant.mock.calls[1][0]).toEqual({ id: '2', revision: 1, task: 'ask', text, convId: message.convId, briefLookup: true })
+    expect(api.runAssistant.mock.calls[1][0]).toEqual({
+      id: '2',
+      revision: 1,
+      task: 'ask',
+      text,
+      convId: message.convId,
+      briefLookup: true
+    })
     expect(pane.pending.value.lookup).toBe(turn)
     expect(pane.asking.value).toBeUndefined()
     expect(pane.canAsk.value).toBe(false)
@@ -313,7 +428,8 @@ describe('独立助手', () => {
     expect(pane.references({ ...turn.answer, text: '[1]' })).toEqual([])
     await pane.ask()
     expect(api.runAssistant.mock.calls[2][0].history).toEqual([
-      { role: 'user', content: question }, { role: 'assistant', content: checked.text }
+      { role: 'user', content: question },
+      { role: 'assistant', content: checked.text }
     ])
     api.getMessageById.mockResolvedValueOnce({ ...message, status: 'sent' })
     await pane.resume(pane.recent.value[0])
@@ -344,29 +460,43 @@ describe('独立助手', () => {
     expect(pane.thread.value.turns[1].answer).toBe(later)
   })
 
-  it.each(['Esc', '离开', '切换范围', '打开待办', '撤回', '排除', '停用'])('%s 后取消查找，忽略迟到结果', async action => {
-    const { pane, api, assistant, message, turn, local, checked, leave } = await openedBrief()
-    api.runAssistant.mockResolvedValueOnce({ ok: true, value: checked })
-    const request = pane.ask(turn)
-    if (action === 'Esc') pane.onKey({ key: 'Escape', preventDefault: vi.fn() })
-    if (action === '离开') leave()
-    if (action === '切换范围') pane.chooseScope('group:b')
-    if (action === '打开待办') pane.openCollection('todos')
-    if (action === '撤回') api.onMsgUpdated.mock.calls[0][0]({ convId: message.convId, id: message.msgId, status: 'recalled' })
-    if (action === '排除') assistant.settings = { ...assistant.settings, revision: 2, excluded: [message.convId] }
-    if (action === '停用') assistant.settings = { ...assistant.settings, revision: 2, enabled: false }
-    await request
-    expect(api.cancelAssistant).toHaveBeenCalledWith('2')
-    expect(pane.pending.value).toBeUndefined()
-    expect(turn.answer).toEqual(local)
-    if (action !== '停用') expect(pane.draft.value).toBe('我的草稿')
-  })
+  it.each(['Esc', '离开', '切换范围', '打开待办', '撤回', '排除', '停用'])(
+    '%s 后取消查找，忽略迟到结果',
+    async (action) => {
+      const { pane, api, assistant, message, turn, local, checked, leave } = await openedBrief()
+      api.runAssistant.mockResolvedValueOnce({ ok: true, value: checked })
+      const request = pane.ask(turn)
+      if (action === 'Esc') pane.onKey({ key: 'Escape', preventDefault: vi.fn() })
+      if (action === '离开') leave()
+      if (action === '切换范围') pane.chooseScope('group:b')
+      if (action === '打开待办') pane.openCollection('todos')
+      if (action === '撤回')
+        api.onMsgUpdated.mock.calls[0][0]({
+          convId: message.convId,
+          id: message.msgId,
+          status: 'recalled'
+        })
+      if (action === '排除')
+        assistant.settings = { ...assistant.settings, revision: 2, excluded: [message.convId] }
+      if (action === '停用')
+        assistant.settings = { ...assistant.settings, revision: 2, enabled: false }
+      await request
+      expect(api.cancelAssistant).toHaveBeenCalledWith('2')
+      expect(pane.pending.value).toBeUndefined()
+      expect(turn.answer).toEqual(local)
+      if (action !== '停用') expect(pane.draft.value).toBe('我的草稿')
+    }
+  )
 
   it('仅撤回可能的后续也会使整轮简报失效', async () => {
     const { pane, api, turn, checked, possible } = await openedBrief()
     api.runAssistant.mockResolvedValueOnce({ ok: true, value: checked })
     await pane.ask(turn)
-    api.onMsgStatus.mock.calls[0][0]({ convId: possible.convId, id: possible.msgId, status: 'recalled' })
+    api.onMsgStatus.mock.calls[0][0]({
+      convId: possible.convId,
+      id: possible.msgId,
+      status: 'recalled'
+    })
     expect(pane.thread.value.turns).toHaveLength(0)
     expect(pane.recent.value).toHaveLength(0)
     expect(pane.notice.value).toBe('来源已失效，请重新提问。')
@@ -376,8 +506,18 @@ describe('独立助手', () => {
     const { pane, api, message } = harness()
     const last = { ...message, msgId: 'hidden-id', text: '改到周三。', seq: 2 }
     const value = {
-      search: 'local', text: '一条线索', sources: [message, last], points: [],
-      work: [{ events: [{ kind: 'scheduled', source: message }, { kind: 'rescheduled', source: last }] }]
+      search: 'local',
+      text: '一条线索',
+      sources: [message, last],
+      points: [],
+      work: [
+        {
+          events: [
+            { kind: 'scheduled', source: message },
+            { kind: 'rescheduled', source: last }
+          ]
+        }
+      ]
     }
     api.runAssistant.mockResolvedValueOnce({ ok: true, value })
     pane.draft.value = '星河项目怎么样了？'
@@ -395,10 +535,15 @@ describe('独立助手', () => {
   it('盘点后的追问保留当前结论和所指的原话，不传内部消息 ID', async () => {
     const { pane, api, message } = harness()
     const handoff = { ...message, msgId: 'hidden-id', text: '我来发，你不用发了。' }
-    api.runAssistant.mockResolvedValueOnce({ ok: true, value: {
-      search: 'local', text: '找到一项', sources: [message, handoff],
-      points: [{ progress: 'taken', source: handoff, origin: message, text: handoff.text }]
-    } })
+    api.runAssistant.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        search: 'local',
+        text: '找到一项',
+        sources: [message, handoff],
+        points: [{ progress: 'taken', source: handoff, origin: message, text: handoff.text }]
+      }
+    })
     pane.draft.value = '谁接手了？'
     await pane.ask()
     pane.draft.value = '是哪一次？'
@@ -415,9 +560,17 @@ describe('独立助手', () => {
     const queryToken = 'a'.repeat(32)
     pane.draft.value = '之前的话题'
     await pane.ask()
-    api.runAssistant.mockResolvedValueOnce({ ok: true, value: {
-      inbox: true, queryToken, search: 'local', sources: [], points: [], text: '小林（内网通）3 条'
-    } })
+    api.runAssistant.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        inbox: true,
+        queryToken,
+        search: 'local',
+        sources: [],
+        points: [],
+        text: '小林（内网通）3 条'
+      }
+    })
     pane.draft.value = '今天谁给我发过消息？'
     await pane.ask()
     pane.draft.value = '帮我写个通知'
@@ -427,16 +580,28 @@ describe('独立助手', () => {
     expect(history).not.toContain(queryToken)
     expect(history).toContain('今天谁给我发过消息？')
     expect(history).not.toMatch(/小林|内网通|3 条/)
-    assistant.settings = { ...assistant.settings, revision: 2, excluded: ['compat:ipmsg:192.0.2.1'] }
+    assistant.settings = {
+      ...assistant.settings,
+      revision: 2,
+      excluded: ['compat:ipmsg:192.0.2.1']
+    }
     expect(pane.recent.value).toHaveLength(0)
     expect(pane.thread.value.turns).toHaveLength(0)
   })
 
   it('群消息撤回时作废无原话引用的群统计及其查询标记', async () => {
     const { pane, api } = harness()
-    api.runAssistant.mockResolvedValueOnce({ ok: true, value: {
-      inbox: true, queryToken: 'b'.repeat(32), search: 'local', sources: [], points: [], text: '今天收到 1 条群聊消息。'
-    } })
+    api.runAssistant.mockResolvedValueOnce({
+      ok: true,
+      value: {
+        inbox: true,
+        queryToken: 'b'.repeat(32),
+        search: 'local',
+        sources: [],
+        points: [],
+        text: '今天收到 1 条群聊消息。'
+      }
+    })
     pane.chooseScope('group:b')
     pane.draft.value = '今天收到几条群聊消息？'
     await pane.ask()
@@ -458,27 +623,36 @@ describe('独立助手', () => {
     await pane.ask()
     pane.draft.value = '几点？'
     await pane.ask()
-    expect(api.runAssistant.mock.calls[1][0].history.map((m: { content: string }) => m.content)).toEqual(['联调', '今天 [1]'])
+    expect(
+      api.runAssistant.mock.calls[1][0].history.map((m: { content: string }) => m.content)
+    ).toEqual(['联调', '今天 [1]'])
     pane.draft.value = '谁参加？'
     pane.chooseScope('group:b')
     await pane.ask()
-    expect(api.runAssistant.mock.calls[2][0]).toMatchObject({ text: '谁参加？', convId: 'group:b', history: [] })
+    expect(api.runAssistant.mock.calls[2][0]).toMatchObject({
+      text: '谁参加？',
+      convId: 'group:b',
+      history: []
+    })
     expect(pane.thread.value.turns).toHaveLength(0) // 不能接受另一个会话的来源
   })
 
-  it.each(['离开页面', '打开待办', '打开个人记忆'])('%s 会取消请求、保留原问题并忽略迟到结果', async action => {
-    const { pane, api, leave } = harness()
-    pane.draft.value = '提问'
-    const request = pane.ask()
-    if (action === '离开页面') leave()
-    else pane.openCollection(action === '打开待办' ? 'todos' : 'memories')
-    api.onAssistantDelta.mock.calls[0][0]({ id: '1', text: '迟到的回答' })
-    await request
-    expect(api.cancelAssistant).toHaveBeenCalledWith('1')
-    expect(pane.pending.value).toBeUndefined()
-    expect(pane.recent.value).toHaveLength(0)
-    expect(pane.draft.value).toBe('提问')
-  })
+  it.each(['离开页面', '打开待办', '打开个人记忆'])(
+    '%s 会取消请求、保留原问题并忽略迟到结果',
+    async (action) => {
+      const { pane, api, leave } = harness()
+      pane.draft.value = '提问'
+      const request = pane.ask()
+      if (action === '离开页面') leave()
+      else pane.openCollection(action === '打开待办' ? 'todos' : 'memories')
+      api.onAssistantDelta.mock.calls[0][0]({ id: '1', text: '迟到的回答' })
+      await request
+      expect(api.cancelAssistant).toHaveBeenCalledWith('1')
+      expect(pane.pending.value).toBeUndefined()
+      expect(pane.recent.value).toHaveLength(0)
+      expect(pane.draft.value).toBe('提问')
+    }
+  )
 
   it('等待撤销删除时取消全局查询，仅允许选择其他会话', async () => {
     const { pane, api, chat } = harness()
@@ -497,27 +671,37 @@ describe('独立助手', () => {
     expect(pane.thread.value.turns).toHaveLength(1)
   })
 
-  it.each(['撤回', '排除', '停用', '换协议', '来源已删除'])('%s 后清理最近问题及回答', async action => {
-    const { pane, assistant, api, message } = harness()
-    pane.draft.value = '联调'
-    await pane.ask()
-    expect(pane.recent.value).toHaveLength(1)
-    const s = assistant.settings
-    if (action === '撤回') api.onMsgStatus.mock.calls[0][0]({ convId: message.convId, id: message.msgId, status: 'recalled' })
-    if (action === '排除') assistant.settings = { ...s, revision: 2, excluded: [message.convId] }
-    if (action === '停用') assistant.settings = { ...s, revision: 2, enabled: false }
-    if (action === '换协议') assistant.settings = { ...s, revision: 2, chat: { ...s.chat, protocol: 'claude' } }
-    if (action === '来源已删除') await pane.resume(pane.recent.value[0])
-    await nextTick()
-    expect(pane.recent.value).toHaveLength(0)
-    expect(pane.thread.value.turns).toHaveLength(0)
-  })
+  it.each(['撤回', '排除', '停用', '换协议', '来源已删除'])(
+    '%s 后清理最近问题及回答',
+    async (action) => {
+      const { pane, assistant, api, message } = harness()
+      pane.draft.value = '联调'
+      await pane.ask()
+      expect(pane.recent.value).toHaveLength(1)
+      const s = assistant.settings
+      if (action === '撤回')
+        api.onMsgStatus.mock.calls[0][0]({
+          convId: message.convId,
+          id: message.msgId,
+          status: 'recalled'
+        })
+      if (action === '排除') assistant.settings = { ...s, revision: 2, excluded: [message.convId] }
+      if (action === '停用') assistant.settings = { ...s, revision: 2, enabled: false }
+      if (action === '换协议')
+        assistant.settings = { ...s, revision: 2, chat: { ...s.chat, protocol: 'claude' } }
+      if (action === '来源已删除') await pane.resume(pane.recent.value[0])
+      await nextTick()
+      expect(pane.recent.value).toHaveLength(0)
+      expect(pane.thread.value.turns).toHaveLength(0)
+    }
+  )
 
   it('只把实际引用的编号显示为来源，私聊姓名相同时只展示一次', () => {
     const { pane, answer, message } = harness()
     expect(pane.references({ ...answer, text: '无引用' })).toEqual([])
-    expect(pane.references({ ...answer, sources: [message, { ...message, msgId: 'other' }] }))
-      .toEqual([{ source: message, number: 1, action: { saved: false, label: '记住这条' } }])
+    expect(
+      pane.references({ ...answer, sources: [message, { ...message, msgId: 'other' }] })
+    ).toEqual([{ source: message, number: 1, action: { saved: false, label: '记住这条' } }])
     expect(pane.sourceTitle(message).match(/林/g)).toHaveLength(1)
     expect(pane.sourceTitle(message, 'waiting')).not.toContain('林')
     const inGroup = { ...message, convId: 'group:b' }
@@ -551,7 +735,9 @@ describe('独立助手', () => {
     const result = { ...answer, text: '[1] [2] [3] [4]', sources: [message, file, cut] }
     expect(pane.references({ ...result, search: 'local' })).toEqual([])
     expect(pane.references(result)).toMatchObject([
-      { source: message, action: { label: '记住这条' } }, { source: file, action: undefined }, { source: cut, action: undefined }
+      { source: message, action: { label: '记住这条' } },
+      { source: file, action: undefined },
+      { source: cut, action: undefined }
     ])
     await pane.remember(file)
     await pane.remember(cut)

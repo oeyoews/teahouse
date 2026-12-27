@@ -68,8 +68,12 @@ describe('clipboard helpers', () => {
 
   it('浏览器 paste 已消费时短时间内抑制原生图片兜底', () => {
     expect(shouldSuppressNativeImageFallback(1_000, 1_000)).toBe(true)
-    expect(shouldSuppressNativeImageFallback(1_000, 1_000 + NATIVE_IMAGE_FALLBACK_SUPPRESS_MS - 1)).toBe(true)
-    expect(shouldSuppressNativeImageFallback(1_000, 1_000 + NATIVE_IMAGE_FALLBACK_SUPPRESS_MS)).toBe(false)
+    expect(
+      shouldSuppressNativeImageFallback(1_000, 1_000 + NATIVE_IMAGE_FALLBACK_SUPPRESS_MS - 1)
+    ).toBe(true)
+    expect(
+      shouldSuppressNativeImageFallback(1_000, 1_000 + NATIVE_IMAGE_FALLBACK_SUPPRESS_MS)
+    ).toBe(false)
     expect(shouldSuppressNativeImageFallback(0, 1_000)).toBe(false)
   })
 
@@ -86,7 +90,8 @@ describe('clipboard helpers', () => {
     expect(
       readClipboardTableText({
         getData: (type) => {
-          if (type === 'text/html') return '<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>'
+          if (type === 'text/html')
+            return '<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>'
           if (type === 'text/plain') return '网页复制的普通文本'
           return ''
         }
@@ -136,7 +141,8 @@ describe('clipboard helpers', () => {
     expect(
       readClipboardTableText({
         getData: (type) => {
-          if (type === 'text/html') return '<p>说明文字</p><table><tr><td>A</td><td>B</td></tr></table>'
+          if (type === 'text/html')
+            return '<p>说明文字</p><table><tr><td>A</td><td>B</td></tr></table>'
           if (type === 'text/plain') return '说明文字\nA\tB'
           return ''
         }

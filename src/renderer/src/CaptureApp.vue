@@ -20,7 +20,9 @@ const pinnedConvId = ref<string | null>(null)
 const selectedConvId = ref('')
 const finishing = ref(false)
 const actionError = ref('')
-const selectedName = computed(() => recipients.value.find((r) => r.convId === selectedConvId.value)?.name)
+const selectedName = computed(
+  () => recipients.value.find((r) => r.convId === selectedConvId.value)?.name
+)
 const snapshotUrl = ref('')
 const snapshotEl = ref<HTMLImageElement | null>(null)
 const dragging = ref(false)
@@ -185,7 +187,11 @@ function onKey(event: KeyboardEvent): void {
   }
   if (event.key === 'Escape') {
     cancel()
-  } else if (event.key === 'Enter' && rect.value && !(event.target instanceof Element && event.target.closest('button, select'))) {
+  } else if (
+    event.key === 'Enter' &&
+    rect.value &&
+    !(event.target instanceof Element && event.target.closest('button, select'))
+  ) {
     event.preventDefault()
     void confirm(pinnedConvId.value && selectedConvId.value ? 'send' : 'copy')
   }
@@ -277,17 +283,7 @@ async function confirm(action: 'copy' | 'send' | 'save'): Promise<void> {
   canvas.height = crop.height
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  ctx.drawImage(
-    img,
-    crop.x,
-    crop.y,
-    crop.width,
-    crop.height,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  )
+  ctx.drawImage(img, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
   drawAnnotations(ctx, crop.scaleX, crop.scaleY)
   finishing.value = true
   actionError.value = ''
@@ -296,7 +292,7 @@ async function confirm(action: 'copy' | 'send' | 'save'): Promise<void> {
     if (blob) {
       const bytes = await blob.arrayBuffer()
       if (action === 'save') {
-        if (await window.pantry.captureSave(bytes) !== 'failed') return
+        if ((await window.pantry.captureSave(bytes)) !== 'failed') return
       } else if (await window.pantry.captureDone(bytes, target)) return
     }
   } catch {
@@ -494,7 +490,7 @@ function drawMosaic(
   const data = ctx.getImageData(x, y, w, h)
   for (let by = 0; by < h; by += block) {
     for (let bx = 0; bx < w; bx += block) {
-      const idx = ((Math.min(by, h - 1) * w + Math.min(bx, w - 1)) * 4)
+      const idx = (Math.min(by, h - 1) * w + Math.min(bx, w - 1)) * 4
       ctx.fillStyle = `rgb(${data.data[idx]}, ${data.data[idx + 1]}, ${data.data[idx + 2]})`
       ctx.fillRect(x + bx, y + by, Math.min(block, w - bx), Math.min(block, h - by))
     }
@@ -503,12 +499,7 @@ function drawMosaic(
 </script>
 
 <template>
-  <div
-    class="stage"
-    @mousedown="onMouseDown"
-    @mousemove="onMouseMove"
-    @mouseup="onMouseUp"
-  >
+  <div class="stage" @mousedown="onMouseDown" @mousemove="onMouseMove" @mouseup="onMouseUp">
     <img v-if="snapshotUrl" ref="snapshotEl" class="desktop" :src="snapshotUrl" alt="" />
     <div v-if="!rect" class="dim dim-full"></div>
     <template v-if="rect">
@@ -637,15 +628,21 @@ function drawMosaic(
           <PantryIcon name="capture-mosaic" size="compact" />
         </button>
         <span class="toolbar-divider" aria-hidden="true"></span>
-        <select v-if="!pinnedConvId && recipients.length" v-model="selectedConvId"
-          class="recipient" :aria-label="tr('选择收件人')" @change="nextTick(refreshToolbarLayout)">
+        <select
+          v-if="!pinnedConvId && recipients.length"
+          v-model="selectedConvId"
+          class="recipient"
+          :aria-label="tr('选择收件人')"
+          @change="nextTick(refreshToolbarLayout)"
+        >
           <option value="">{{ tr('选择收件人') }}</option>
           <option v-for="r in recipients" :key="r.convId" :value="r.convId">{{ r.name }}</option>
         </select>
         <button
           v-if="selectedName"
           type="button"
-          class="btn named" :class="{ primary: pinnedConvId }"
+          class="btn named"
+          :class="{ primary: pinnedConvId }"
           :disabled="finishing"
           :data-tooltip="tr('发送给 {0}', { 0: selectedName })"
           :aria-label="tr('发送给 {0}', { 0: selectedName })"
@@ -655,7 +652,9 @@ function drawMosaic(
         </button>
         <button
           type="button"
-          class="btn named" :class="{ primary: !pinnedConvId || !selectedName }" :disabled="finishing"
+          class="btn named"
+          :class="{ primary: !pinnedConvId || !selectedName }"
+          :disabled="finishing"
           :data-tooltip="tr('复制')"
           :aria-label="tr('复制')"
           @click="confirm('copy')"
@@ -792,7 +791,9 @@ function drawMosaic(
   user-select: text;
 }
 .text-editor:focus {
-  box-shadow: 0 0 0 2px var(--primary-weak), var(--shadow-soft);
+  box-shadow:
+    0 0 0 2px var(--primary-weak),
+    var(--shadow-soft);
 }
 .bar {
   position: absolute;
@@ -828,9 +829,22 @@ function drawMosaic(
     background 120ms ease,
     color 120ms ease;
 }
-.recipient { max-width: 145px; height: var(--control-square); border-radius: var(--radius-control); }
-.btn.named { width: auto; max-width: 190px; padding: 0 9px; white-space: nowrap; }
-.btn.named span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.recipient {
+  max-width: 145px;
+  height: var(--control-square);
+  border-radius: var(--radius-control);
+}
+.btn.named {
+  width: auto;
+  max-width: 190px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+.btn.named span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .btn::before,
 .btn::after {
   position: absolute;
@@ -938,6 +952,10 @@ function drawMosaic(
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .btn::before, .btn::after { transition: none; }
+  .btn,
+  .btn::before,
+  .btn::after {
+    transition: none;
+  }
 }
 </style>

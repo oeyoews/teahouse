@@ -32,7 +32,11 @@ module.exports = async function checkMainHeader(evaluate) {
   assert.ok(layout.corner, '拖动区不能挡住右上角关闭按钮')
   if (process.platform === 'win32') {
     assert.equal(layout.drag, 'drag', 'Windows 保留原生窗口拖动')
-    assert.equal(layout.title, layout.direct ? 'no-drag' : 'drag', 'Windows 可点击联系人姓名并拖动标题空白处')
+    assert.equal(
+      layout.title,
+      layout.direct ? 'no-drag' : 'drag',
+      'Windows 可点击联系人姓名并拖动标题空白处'
+    )
   } else {
     assert.notEqual(layout.drag, 'drag', 'Linux 只使用指针捕获拖窗')
   }

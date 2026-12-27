@@ -2,15 +2,32 @@ import { describe, expect, it } from 'vitest'
 import { linuxNumpadDigit } from './linux-numpad'
 
 const numpad = {
-  key: 'ArrowDown', code: 'Numpad2', keyCode: 40, isComposing: false,
-  ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, defaultPrevented: false,
+  key: 'ArrowDown',
+  code: 'Numpad2',
+  keyCode: 40,
+  isComposing: false,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  shiftKey: false,
+  defaultPrevented: false,
   getModifierState: (key: string): boolean => key === 'NumLock'
 }
 
 describe('Linux NumLock 数字输入恢复', () => {
   it('数字与对应导航值均按物理小键盘恢复 0–9', () => {
-    const keys = ['Insert', 'End', 'ArrowDown', 'PageDown', 'ArrowLeft',
-      'Clear', 'ArrowRight', 'Home', 'ArrowUp', 'PageUp']
+    const keys = [
+      'Insert',
+      'End',
+      'ArrowDown',
+      'PageDown',
+      'ArrowLeft',
+      'Clear',
+      'ArrowRight',
+      'Home',
+      'ArrowUp',
+      'PageUp'
+    ]
     for (let digit = 0; digit <= 9; digit++) {
       const event = { ...numpad, code: `Numpad${digit}` }
       expect(linuxNumpadDigit({ ...event, key: String(digit) })).toBe(String(digit))
@@ -29,7 +46,14 @@ describe('Linux NumLock 数字输入恢复', () => {
   })
 
   it('修饰键、已消费事件与输入法组词不接管', () => {
-    for (const key of ['ctrlKey', 'metaKey', 'altKey', 'shiftKey', 'defaultPrevented', 'isComposing']) {
+    for (const key of [
+      'ctrlKey',
+      'metaKey',
+      'altKey',
+      'shiftKey',
+      'defaultPrevented',
+      'isComposing'
+    ]) {
       expect(linuxNumpadDigit({ ...numpad, [key]: true })).toBeNull()
     }
     expect(linuxNumpadDigit(numpad, true)).toBeNull()

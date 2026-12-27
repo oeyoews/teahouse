@@ -19,27 +19,40 @@ const list = ref<VirtualListHandle>()
 watch(query, () => list.value?.resetScroll())
 const visiblePeers = computed(() => {
   const q = query.value.trim()
-  return cabinet.cabinetPeers.filter(p => !q || matchesPerson(q, [p.remark, p.nick], [p.dept, p.ip]))
+  return cabinet.cabinetPeers.filter(
+    (p) => !q || matchesPerson(q, [p.remark, p.nick], [p.dept, p.ip])
+  )
 })
 function clearSearch(event: KeyboardEvent): void {
   if (!query.value || !isPlainEscape(event)) return
   event.preventDefault()
   query.value = ''
 }
-onMounted(() => { void cabinet.init() })
+onMounted(() => {
+  void cabinet.init()
+})
 </script>
 
 <template>
   <nav class="cabinet-list" :aria-label="tr('文件柜')">
     <ListHeading :title="tr('文件柜')">
-      <NInput v-model:value="query" class="search" size="small" :bordered="false" clearable
-        :placeholder="tr('搜索同事')" :input-props="{ 'aria-label': tr('搜索同事'), title: tr('搜索，支持首字母') }"
-        @keydown="clearSearch">
+      <NInput
+        v-model:value="query"
+        class="search"
+        size="small"
+        :bordered="false"
+        clearable
+        :placeholder="tr('搜索同事')"
+        :input-props="{ 'aria-label': tr('搜索同事'), title: tr('搜索，支持首字母') }"
+        @keydown="clearSearch"
+      >
         <template #prefix><PantryIcon name="search" size="compact" /></template>
       </NInput>
     </ListHeading>
     <button
-      type="button" class="tree-row mine" :aria-current="cabinet.target.kind === 'mine' ? 'page' : undefined"
+      type="button"
+      class="tree-row mine"
+      :aria-current="cabinet.target.kind === 'mine' ? 'page' : undefined"
       @click="cabinet.selectMine()"
     >
       <span class="mine-icon"><PantryIcon name="cabinet" size="action" /></span>
@@ -47,10 +60,23 @@ onMounted(() => { void cabinet.init() })
     </button>
 
     <h3>{{ tr('同事的文件柜') }}</h3>
-    <VirtualList v-if="visiblePeers.length" ref="list" class="peers" :label="tr('同事的文件柜')"
-      :items="visiblePeers" :item-key="p => p.nodeId" :row-height="contactRowHeight" v-slot="{ item: p }">
-      <DirectoryContact :peer="p" :duplicate="directory.identities.has(p)"
-        :detail="p.dept" :selected="cabinet.target.kind === 'peer' && cabinet.target.peerId === p.nodeId ? 'page' : false"
+    <VirtualList
+      v-if="visiblePeers.length"
+      ref="list"
+      class="peers"
+      :label="tr('同事的文件柜')"
+      :items="visiblePeers"
+      :item-key="(p) => p.nodeId"
+      :row-height="contactRowHeight"
+      v-slot="{ item: p }"
+    >
+      <DirectoryContact
+        :peer="p"
+        :duplicate="directory.identities.has(p)"
+        :detail="p.dept"
+        :selected="
+          cabinet.target.kind === 'peer' && cabinet.target.peerId === p.nodeId ? 'page' : false
+        "
         @click="cabinet.selectPeer(p.nodeId)"
       />
     </VirtualList>
@@ -74,7 +100,11 @@ onMounted(() => { void cabinet.init() })
   gap: 8px;
   font-size: var(--font-md);
 }
-.mine[aria-current] { background: var(--surface-selected); color: var(--primary-hover); font-weight: 700; }
+.mine[aria-current] {
+  background: var(--surface-selected);
+  color: var(--primary-hover);
+  font-weight: 700;
+}
 .mine-icon {
   display: grid;
   place-items: center;
@@ -93,5 +123,9 @@ h3 {
 .peers {
   padding-inline: 8px;
 }
-p { margin: 12px 10px; color: var(--text-2); font-size: var(--font-xs); }
+p {
+  margin: 12px 10px;
+  color: var(--text-2);
+  font-size: var(--font-xs);
+}
 </style>

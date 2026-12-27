@@ -1,7 +1,7 @@
 /* 缺省使用 tokens.css 的雾蓝色，浅色覆盖项不会影响深色窗口。 */
-html:not([data-theme="dark"])[data-accent="tea"] {
+html:not([data-theme='dark'])[data-accent='tea'] {
   --primary: #08745e;
-  --primary-rgb: 8,116,94;
+  --primary-rgb: 8, 116, 94;
   --primary-hover: #075c4c;
   --primary-weak: #e5f5ef;
   --primary-border: #9fcfc0;
@@ -28,9 +28,9 @@ html:not([data-theme="dark"])[data-accent="tea"] {
   --surface-selected: #d9eee6;
   --surface-pressed: #c9e6db;
 }
-html:not([data-theme="dark"])[data-accent="graphite"] {
+html:not([data-theme='dark'])[data-accent='graphite'] {
   --primary: #495768;
-  --primary-rgb: 73,87,104;
+  --primary-rgb: 73, 87, 104;
   --primary-hover: #334053;
   --primary-weak: #eef0f3;
   --primary-border: #bcc5cd;
@@ -47,9 +47,9 @@ html:not([data-theme="dark"])[data-accent="graphite"] {
   --surface-selected: #e0e5eb;
   --surface-pressed: #d0d5df;
 }
-html[data-theme="dark"][data-accent="tea"] {
+html[data-theme='dark'][data-accent='tea'] {
   --primary: #71d7b5;
-  --primary-rgb: 113,215,181;
+  --primary-rgb: 113, 215, 181;
   --primary-hover: #99e8cb;
   --primary-weak: #1e4037;
   --primary-border: #3b7262;
@@ -83,9 +83,9 @@ html[data-theme="dark"][data-accent="tea"] {
   --surface-pressed: #30584c;
   --material-panel: #192825;
 }
-html[data-theme="dark"][data-accent="graphite"] {
+html[data-theme='dark'][data-accent='graphite'] {
   --primary: #c2cddd;
-  --primary-rgb: 194,205,221;
+  --primary-rgb: 194, 205, 221;
   --primary-hover: #e0e5eb;
   --primary-weak: #303c4b;
   --primary-border: #627185;
@@ -100,12 +100,12 @@ html[data-theme="dark"][data-accent="graphite"] {
   --rail-focus: #e4ebf4;
 }
 
-html[data-density="compact"] {
+html[data-density='compact'] {
   --msg-gap: 8px;
   --msg-joined-gap: 3px;
   --msg-padding-y: 5px;
 }
-html[data-density="relaxed"] {
+html[data-density='relaxed'] {
   --msg-gap: 20px;
   --msg-joined-gap: 7px;
   --msg-padding-y: 11px;

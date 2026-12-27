@@ -1,5 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { closeSync, fstatSync, fsyncSync, openSync, readFileSync, readSync, renameSync, unlinkSync, writeSync } from 'node:fs'
+import {
+  closeSync,
+  fstatSync,
+  fsyncSync,
+  openSync,
+  readFileSync,
+  readSync,
+  renameSync,
+  unlinkSync,
+  writeSync
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 
@@ -25,7 +35,8 @@ function crc32(buf: Buffer, previous = 0): number {
 }
 
 function dosTime(date = new Date()): { time: number; day: number } {
-  const time = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2)
+  const time =
+    (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2)
   const day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()
   return { time, day }
 }
@@ -42,14 +53,19 @@ export function writeStoreZip(path: string, entries: Iterable<ZipSource>): void 
     }
     renameSync(temp, path)
   } catch (err) {
-    try { unlinkSync(temp) } catch { /* 保留原始错误 */ }
+    try {
+      unlinkSync(temp)
+    } catch {
+      /* 保留原始错误 */
+    }
     throw err
   }
 }
 
 function writeArchive(fd: number, entries: Iterable<ZipSource>): void {
   const scratch = Buffer.allocUnsafe(256 * 1024)
-  const central: { header: Buffer; name: Buffer; dataStart: number; size: number; crc: number }[] = []
+  const central: { header: Buffer; name: Buffer; dataStart: number; size: number; crc: number }[] =
+    []
   const stamp = dosTime()
   let offset = 0
   function write(data: Buffer, at: number): number {

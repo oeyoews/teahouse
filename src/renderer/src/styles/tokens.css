@@ -1,11 +1,13 @@
 /* Electron 22 的默认样式失效时，避免将文档标题和样式表显示在窗口内。 */
-head { display: none; }
+head {
+  display: none;
+}
 
 /* 雾蓝主题：结构表面保持纯色，颜色用于导航、选中和主操作。 */
 :root {
   color-scheme: light;
   --primary: #416d9f;
-  --primary-rgb: 65,109,159;
+  --primary-rgb: 65, 109, 159;
   --primary-hover: #355d8a;
   --primary-weak: #eaf1f8;
   --primary-border: #b4c9e0;
@@ -44,7 +46,7 @@ head { display: none; }
   --motion-feedback: 120ms;
   --motion-enter: 160ms;
   --motion-exit: 100ms;
-  --ease-out: cubic-bezier(.2,.7,.2,1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --bg-window: #fff;
   --bg-list: #f9fafc;
   --bg-chat: #eff3f7;
@@ -86,7 +88,7 @@ head { display: none; }
 html[data-theme='dark'] {
   color-scheme: dark;
   --primary: #86ade0;
-  --primary-rgb: 134,173,224;
+  --primary-rgb: 134, 173, 224;
   --primary-hover: #a1c3ed;
   --primary-weak: #253c56;
   --primary-border: #4a6889;
@@ -134,8 +136,14 @@ html[data-theme='dark'] {
 }
 
 /* Chrome 108 的原生 dialog backdrop 不继承根元素变量。 */
-:root, ::backdrop { --scrim: #1622345c; }
-html[data-theme='dark'], html[data-theme='dark'] ::backdrop { --scrim: #00000094; }
+:root,
+::backdrop {
+  --scrim: #1622345c;
+}
+html[data-theme='dark'],
+html[data-theme='dark'] ::backdrop {
+  --scrim: #00000094;
+}
 
 /* 浮层为不透明纯色，不需要逐帧背景重采样；保留软渲染平台的短阴影。 */
 html[data-rendering='software'] {
@@ -148,8 +156,12 @@ html[data-rendering='software'][data-theme='dark'] {
 }
 
 @media (prefers-contrast: more) {
-  :root { --line: #9aa8bb; }
-  html[data-theme='dark'] { --line: #718198; }
+  :root {
+    --line: #9aa8bb;
+  }
+  html[data-theme='dark'] {
+    --line: #718198;
+  }
 }
 
 @media (forced-colors: active) {
@@ -181,11 +193,7 @@ body,
 
 body {
   font-family:
-    -apple-system,
-    BlinkMacSystemFont,
-    'PingFang SC',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
     sans-serif;
   font-size: 14px;
   line-height: 1.5;
@@ -202,7 +210,10 @@ html[data-window='capture'] #app {
   background: #000;
 }
 
-button, input, textarea, select {
+button,
+input,
+textarea,
+select {
   font-family: inherit;
 }
 .pane-title {
@@ -223,7 +234,9 @@ input:not([type='color']),
 textarea {
   caret-color: var(--primary);
 }
-button:focus-visible, select:focus-visible, summary:focus-visible {
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -241,7 +254,9 @@ button:focus-visible, select:focus-visible, summary:focus-visible {
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--motion-feedback) ease, color var(--motion-feedback) ease;
+  transition:
+    background-color var(--motion-feedback) ease,
+    color var(--motion-feedback) ease;
 }
 .icon-control.compact-icon {
   width: var(--control-square-sm);
@@ -253,26 +268,54 @@ button:focus-visible, select:focus-visible, summary:focus-visible {
     color: var(--text-1);
   }
 }
-.icon-control[aria-pressed='true'], .icon-control[aria-expanded='true'] {
+.icon-control[aria-pressed='true'],
+.icon-control[aria-expanded='true'] {
   background: var(--surface-selected);
   color: var(--primary);
 }
-.icon-control:active:not(:disabled):not([aria-disabled='true']) { background: var(--surface-pressed); }
-.icon-control:disabled, .icon-control[aria-disabled='true'] { opacity: .5; cursor: default; }
+.icon-control:active:not(:disabled):not([aria-disabled='true']) {
+  background: var(--surface-pressed);
+}
+.icon-control:disabled,
+.icon-control[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .side-panel { animation: panel-enter var(--motion-enter) var(--ease-out); }
-  @keyframes panel-enter {
-    from { opacity: 0; transform: translateX(6px); }
-    to { opacity: 1; transform: translateX(0); }
+  .side-panel {
+    animation: panel-enter var(--motion-enter) var(--ease-out);
   }
-  .notice-enter-active { transition: opacity var(--motion-enter) ease, translate var(--motion-enter) var(--ease-out); }
-  .notice-leave-active { transition: opacity var(--motion-exit) ease; }
-  .notice-enter-from { opacity: 0; translate: 0 var(--notice-offset, 4px); }
-  .notice-leave-to { opacity: 0; }
+  @keyframes panel-enter {
+    from {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  .notice-enter-active {
+    transition:
+      opacity var(--motion-enter) ease,
+      translate var(--motion-enter) var(--ease-out);
+  }
+  .notice-leave-active {
+    transition: opacity var(--motion-exit) ease;
+  }
+  .notice-enter-from {
+    opacity: 0;
+    translate: 0 var(--notice-offset, 4px);
+  }
+  .notice-leave-to {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .icon-control { transition: none; }
+  .icon-control {
+    transition: none;
+  }
 }
 
 input::placeholder,

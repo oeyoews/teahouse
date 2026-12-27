@@ -41,9 +41,8 @@ function parseCidrBase(input: string): ParsedCidr | null {
   const hostCount = 2 ** hostBits - 2 // 去掉网络地址与广播地址
   if (hostCount <= 0 || hostCount > SCAN_MAX_HOSTS) return null
 
-  const base =
-    ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
-  const network = (base >> hostBits << hostBits) >>> 0
+  const base = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
+  const network = ((base >> hostBits) << hostBits) >>> 0
   return { prefix, network, hostCount }
 }
 
@@ -89,9 +88,16 @@ export function buildCidrHostPlan(inputs: string[]): CidrHostPlan {
 
 /** 只生成有界预览，不扫描。主进程保存前用最新列表重新计算，避免覆盖同步记录。 */
 export function previewCidrImport(input: string, saved: string[]): CidrImportPreview {
-  const ranges = [...new Set(saved.map(normalizeCidr).filter((cidr): cidr is string => cidr !== null))]
+  const ranges = [
+    ...new Set(saved.map(normalizeCidr).filter((cidr): cidr is string => cidr !== null))
+  ]
   const result: CidrImportPreview = {
-    additions: [], ranges, duplicateCount: 0, invalidLines: [], hostCount: 0, error: null
+    additions: [],
+    ranges,
+    duplicateCount: 0,
+    invalidLines: [],
+    hostCount: 0,
+    error: null
   }
   if (input.length > SCAN_IMPORT_MAX_LENGTH) {
     result.error = 'too-long'
@@ -130,5 +136,5 @@ export function ipInCidr(ip: string, cidr: string): boolean {
   if (octets.some((o) => o > 255)) return false
   const addr = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
   const mask = (0xffffffff << (32 - parsed.prefix)) >>> 0
-  return ((addr & mask) >>> 0) === parsed.network
+  return (addr & mask) >>> 0 === parsed.network
 }

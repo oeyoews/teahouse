@@ -62,17 +62,26 @@ export function setupTray(deps: TrayDeps): Tray | null {
   }
 }
 
-export function refreshTrayLanguage(tray: Tray | null, mainWindow: BrowserWindow | null = null): void {
+export function refreshTrayLanguage(
+  tray: Tray | null,
+  mainWindow: BrowserWindow | null = null
+): void {
   if (!tray || !menuDeps) return
   updateTrayUnread(tray, mainWindow, unreadCount)
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: tr('打开茶话间'), click: menuDeps.showWindow },
-    { type: 'separator' },
-    { label: tr('退出'), click: menuDeps.quit }
-  ]))
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: tr('打开茶话间'), click: menuDeps.showWindow },
+      { type: 'separator' },
+      { label: tr('退出'), click: menuDeps.quit }
+    ])
+  )
 }
 
-export function updateTrayUnread(tray: Tray | null, mainWindow: BrowserWindow | null, count: number): void {
+export function updateTrayUnread(
+  tray: Tray | null,
+  mainWindow: BrowserWindow | null,
+  count: number
+): void {
   const safeCount = Math.max(0, count)
   unreadCount = safeCount
   const label = unreadBadgeText(safeCount)
@@ -87,7 +96,10 @@ export function updateTrayUnread(tray: Tray | null, mainWindow: BrowserWindow | 
   }
 
   if (process.platform === 'win32') {
-    const overlay = safeCount > 0 ? nativeImage.createFromDataURL(createUnreadOverlayIconDataURL(safeCount)) : null
+    const overlay =
+      safeCount > 0
+        ? nativeImage.createFromDataURL(createUnreadOverlayIconDataURL(safeCount))
+        : null
     mainWindow?.setOverlayIcon(overlay, safeCount > 0 ? tr('{0} 条未读消息', { 0: label }) : '')
   } else if (process.platform === 'linux') {
     app.setBadgeCount(safeCount)
@@ -115,7 +127,9 @@ export function stopTrayUnreadFlash(tray?: Tray | null): void {
 function startTrayUnreadFlash(tray: Tray, count: number): void {
   const baseDataURL = trayBaseDataURL()
   const unreadDataURL =
-    process.platform === 'linux' ? createLinuxTrayAttentionIconDataURL() : createUnreadTrayIconDataURL(count)
+    process.platform === 'linux'
+      ? createLinuxTrayAttentionIconDataURL()
+      : createUnreadTrayIconDataURL(count)
 
   if (flashTimer && flashTray === tray) {
     const unreadFrameChanged = flashUnreadDataURL !== unreadDataURL

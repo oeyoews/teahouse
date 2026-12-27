@@ -1,10 +1,22 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const imageBubbleSource = readFileSync(new URL('../components/ImageBubble.vue', import.meta.url), 'utf8')
-const historySearchSource = readFileSync(new URL('../components/HistorySearch.vue', import.meta.url), 'utf8')
-const emojiPanelSource = readFileSync(new URL('../components/EmojiPanel.vue', import.meta.url), 'utf8')
-const imageViewerSource = readFileSync(new URL('../components/ImageViewer.vue', import.meta.url), 'utf8')
+const imageBubbleSource = readFileSync(
+  new URL('../components/ImageBubble.vue', import.meta.url),
+  'utf8'
+)
+const historySearchSource = readFileSync(
+  new URL('../components/HistorySearch.vue', import.meta.url),
+  'utf8'
+)
+const emojiPanelSource = readFileSync(
+  new URL('../components/EmojiPanel.vue', import.meta.url),
+  'utf8'
+)
+const imageViewerSource = readFileSync(
+  new URL('../components/ImageViewer.vue', import.meta.url),
+  'utf8'
+)
 const captureSource = readFileSync(new URL('../CaptureApp.vue', import.meta.url), 'utf8')
 
 function imageTagContaining(source: string, marker: string): string {

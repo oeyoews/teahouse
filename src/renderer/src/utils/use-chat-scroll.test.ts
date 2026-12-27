@@ -7,10 +7,14 @@ import { useChatScroll } from './use-chat-scroll'
 import { flushWindowResume } from './window-attention'
 
 // 用真实 watcher 模拟消息区切页。首次定位由 store 触发，不挂载整个聊天窗口。
-vi.mock('vue', async importVue => ({
-  ...await importVue<typeof import('vue')>(),
-  onMounted: (callback: () => void) => { mount = callback },
-  onBeforeUnmount: (callback: () => void) => { unmount = callback }
+vi.mock('vue', async (importVue) => ({
+  ...(await importVue<typeof import('vue')>()),
+  onMounted: (callback: () => void) => {
+    mount = callback
+  },
+  onBeforeUnmount: (callback: () => void) => {
+    unmount = callback
+  }
 }))
 
 let mount: () => void
@@ -30,13 +34,29 @@ function setup() {
   const id = 'group:test'
   chat.activeConvId = id
   const message = (seq: number): MessageView => ({
-    convId: id, id: String(seq), seq, senderId: 'peer', isMine: false,
-    kind: 'text', text: String(seq), status: 'sent', ts: 1000
+    convId: id,
+    id: String(seq),
+    seq,
+    senderId: 'peer',
+    isMine: false,
+    kind: 'text',
+    text: String(seq),
+    status: 'sent',
+    ts: 1000
   })
-  chat.setConversationMessages(id, Array.from({ length: 50 }, (_, i) => message(i + 1)))
-  const row = { offsetHeight: 40, getBoundingClientRect: () => ({ top: 84 + 1250 - viewport.scrollTop }) }
+  chat.setConversationMessages(
+    id,
+    Array.from({ length: 50 }, (_, i) => message(i + 1))
+  )
+  const row = {
+    offsetHeight: 40,
+    getBoundingClientRect: () => ({ top: 84 + 1250 - viewport.scrollTop })
+  }
   const viewport = markRaw({
-    clientHeight: 542, parentElement: { clientHeight: 488 }, scrollHeight: 2554, scrollTop: 2012,
+    clientHeight: 542,
+    parentElement: { clientHeight: 488 },
+    scrollHeight: 2554,
+    scrollTop: 2012,
     getBoundingClientRect: () => ({ top: 84 }),
     contains: (node: unknown) => node === row
   })
@@ -50,7 +70,9 @@ function setup() {
   const pane = scope.run(() => {
     const pane = useChatScroll(chat)
     pane.scrollArea.value = viewport as unknown as HTMLElement
-    watch(pane.showLatest, visible => { viewport.parentElement.clientHeight = visible ? 444 : 488 })
+    watch(pane.showLatest, (visible) => {
+      viewport.parentElement.clientHeight = visible ? 444 : 488
+    })
     return pane
   })!
   return { chat, viewport, pane, row, id, hide, message }
@@ -64,7 +86,10 @@ it('托盘隐藏时只裁剪缓存，恢复定位后才报告新末行，解绑�
   await nextTick()
   expect(pane.visibleTail.value?.seq).toBe(50)
   hide(true)
-  chat.setConversationMessages(id, Array.from({ length: 401 }, (_, i) => message(i + 1)))
+  chat.setConversationMessages(
+    id,
+    Array.from({ length: 401 }, (_, i) => message(i + 1))
+  )
   await nextTick()
   expect(chat.activeMessages).toHaveLength(300)
   expect(pane.displayedMessages.value).toHaveLength(50)
@@ -107,7 +132,9 @@ it('快速显示再隐藏时取消待刷新的消息，下一次随会话推送�
   await nextTick()
   await nextTick()
   const frames: Array<() => void> = []
-  vi.stubGlobal('window', { requestAnimationFrame: (callback: () => void) => frames.push(callback) })
+  vi.stubGlobal('window', {
+    requestAnimationFrame: (callback: () => void) => frames.push(callback)
+  })
   hide(true)
   chat.appendConversationMessage(id, message(51))
   hide(false)
@@ -135,7 +162,10 @@ it('隐藏时定位历史页不复用暂停的旧页，不裁剪正在阅读的�
   hide(true)
   chat.scrollTarget = { id: '26', historyId: '26' }
   chat.requestConversationScroll('target')
-  chat.setConversationMessages(id, Array.from({ length: 450 }, (_, i) => message(i + 1)))
+  chat.setConversationMessages(
+    id,
+    Array.from({ length: 450 }, (_, i) => message(i + 1))
+  )
   await nextTick()
   await nextTick()
   expect(pane.displayedMessages.value).toHaveLength(450)

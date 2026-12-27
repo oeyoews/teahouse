@@ -1,4 +1,13 @@
-import { closeSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs'
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  writeSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -39,15 +48,17 @@ describe('zip-store', () => {
   })
 
   it('复用读取缓冲，分块累计 CRC，文件头仍带有实际大小和校验值', () => {
-    writeStoreZip(path, [{
-      name: 'image',
-      *chunks(buffer) {
-        for (const digits of ['123', '4567', '89']) {
-          buffer.write(digits)
-          yield buffer.subarray(0, digits.length)
+    writeStoreZip(path, [
+      {
+        name: 'image',
+        *chunks(buffer) {
+          for (const digits of ['123', '4567', '89']) {
+            buffer.write(digits)
+            yield buffer.subarray(0, digits.length)
+          }
         }
       }
-    }])
+    ])
     const bytes = readFileSync(path)
     expect(bytes.readUInt32LE(14)).toBe(0xcbf43926)
     expect(bytes.readUInt32LE(18)).toBe(9)
@@ -58,29 +69,41 @@ describe('zip-store', () => {
   it('已写入部分内容后失败，保留旧备份且不留下临时文件', () => {
     writeStoreZip(path, [{ name: 'old', data: Buffer.from('原有内容') }])
     const previous = readFileSync(path)
-    expect(() => writeStoreZip(path, [
-      { name: 'manifest.json', data: Buffer.from('{}') },
-      { name: 'image', *chunks() { yield Buffer.from('partial'); throw new Error('read failed') } }
-    ])).toThrow('read failed')
+    expect(() =>
+      writeStoreZip(path, [
+        { name: 'manifest.json', data: Buffer.from('{}') },
+        {
+          name: 'image',
+          *chunks() {
+            yield Buffer.from('partial')
+            throw new Error('read failed')
+          }
+        }
+      ])
+    ).toThrow('read failed')
     expect(readFileSync(path)).toEqual(previous)
     expect(readdirSync(dir)).toEqual(['backup.pantry-bak'])
   })
 
   it('临时文件回读校验失败时不发布备份', () => {
-    expect(() => writeStoreZip(path, [{
-      name: 'image',
-      *chunks() {
-        yield Buffer.from('image-content')
-        const temp = join(dir, readdirSync(dir)[0])
-        const last = readFileSync(temp).length - 1
-        const fd = openSync(temp, 'r+')
-        try {
-          writeSync(fd, Buffer.from('x'), 0, 1, last)
-        } finally {
-          closeSync(fd)
+    expect(() =>
+      writeStoreZip(path, [
+        {
+          name: 'image',
+          *chunks() {
+            yield Buffer.from('image-content')
+            const temp = join(dir, readdirSync(dir)[0])
+            const last = readFileSync(temp).length - 1
+            const fd = openSync(temp, 'r+')
+            try {
+              writeSync(fd, Buffer.from('x'), 0, 1, last)
+            } finally {
+              closeSync(fd)
+            }
+          }
         }
-      }
-    }])).toThrow('zip-verify-failed')
+      ])
+    ).toThrow('zip-verify-failed')
     expect(readdirSync(dir)).toEqual([])
   })
 
@@ -88,8 +111,8 @@ describe('zip-store', () => {
     // Python zipfile 写到不可寻址的流，本地文件头中的 CRC 和长度均为零。
     const zip = Buffer.from(
       'UEsDBBQACAAIAAAAIQAAAAAAAAAAAAAAAAAOAAAAbWVzc2FnZXMuanNvbmyrVsotTleyUspIzcnJV0AilWq5AFBLBwgFwTi/' +
-      'FAAAABwAAABQSwECFAMUAAgACAAAACEABcE4vxQAAAAcAAAADgAAAAAAAAAAAAAAgAEAAAAAbWVzc2FnZXMuanNvbmxQSwUG' +
-      'AAAAAAEAAQA8AAAAUAAAAAAA',
+        'FAAAABwAAABQSwECFAMUAAgACAAAACEABcE4vxQAAAAcAAAADgAAAAAAAAAAAAAAgAEAAAAAbWVzc2FnZXMuanNvbmxQSwUG' +
+        'AAAAAAEAAQA8AAAAUAAAAAAA',
       'base64'
     )
     writeFileSync(path, zip)

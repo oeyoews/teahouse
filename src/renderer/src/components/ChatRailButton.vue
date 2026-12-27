@@ -12,8 +12,11 @@ const unread = computed(() => chat.totalUnread + nwt.totalUnread)
 </script>
 
 <template>
-  <button type="button" :data-label="tr('聊天')"
-    :aria-label="unread ? tr('聊天') + ' · ' + tr('{0} 条未读消息', { 0: unread }) : tr('聊天')">
+  <button
+    type="button"
+    :data-label="tr('聊天')"
+    :aria-label="unread ? tr('聊天') + ' · ' + tr('{0} 条未读消息', { 0: unread }) : tr('聊天')"
+  >
     <RailNavIcon name="chat" />
     <span v-if="unread > 0" class="rail-badge">{{ unread > 99 ? '99+' : unread }}</span>
   </button>

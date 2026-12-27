@@ -3,7 +3,9 @@ import { TRANSFER_FAILURE_TEXT } from '../../../i18n/transfers'
 import { tr } from './i18n'
 
 export function transferFailureText(transfer: TransferView): string {
-  return transfer.failureReason ? tr(TRANSFER_FAILURE_TEXT[transfer.failureReason] ?? '传输失败') : tr('传输失败')
+  return transfer.failureReason
+    ? tr(TRANSFER_FAILURE_TEXT[transfer.failureReason] ?? '传输失败')
+    : tr('传输失败')
 }
 
 export function sentTransferText(transfer: TransferView): string {

@@ -36,7 +36,12 @@ export function useTextDelivery(activeId: () => string | null) {
   watch(activeId, cancel, { flush: 'sync' })
   onScopeDispose(cancel)
 
-  async function choose(original: string, mentions?: string[], replyTo?: string, format?: 'markdown'): Promise<Delivery> {
+  async function choose(
+    original: string,
+    mentions?: string[],
+    replyTo?: string,
+    format?: 'markdown'
+  ): Promise<Delivery> {
     const id = activeId()
     const trimmed = original.trim()
     if (!id || checking.value || !trimmed) return 'cancel'
@@ -47,14 +52,24 @@ export function useTextDelivery(activeId: () => string | null) {
     const run = generation
     checking.value = true
     try {
-      const result = bytes > TEXT_FILE_MAX_BYTES ? 'too-large' : bytes > TEXT_TCP_LIMIT ? 'oversize'
-        : await window.pantry.checkText(id, text, mentions, replyTo, format)
+      const result =
+        bytes > TEXT_FILE_MAX_BYTES
+          ? 'too-large'
+          : bytes > TEXT_TCP_LIMIT
+            ? 'oversize'
+            : await window.pantry.checkText(id, text, mentions, replyTo, format)
       if (generation !== run) return 'cancel'
       if (result === 'ok') return 'text'
       // 普通消息会去除首尾空白，转文件则保留原文。按实际写入的字节数提示。
-      notice.value = (result === 'legacy' || result === 'oversize') && original !== text &&
-        encoder.encode(original).length > TEXT_FILE_MAX_BYTES ? 'too-large' : result
-      return await new Promise<Delivery>(resolve => { resolveChoice = resolve })
+      notice.value =
+        (result === 'legacy' || result === 'oversize') &&
+        original !== text &&
+        encoder.encode(original).length > TEXT_FILE_MAX_BYTES
+          ? 'too-large'
+          : result
+      return await new Promise<Delivery>((resolve) => {
+        resolveChoice = resolve
+      })
     } catch {
       if (generation === run) notice.value = 'failed'
       return 'cancel'

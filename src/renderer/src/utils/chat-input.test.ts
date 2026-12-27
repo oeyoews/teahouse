@@ -10,10 +10,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it.each([false, true])('两种发送偏好均保留 Shift+Enter，Ctrl/⌘ 按偏好发送或换行，Mac %s', mac => {
+it.each([false, true])('两种发送偏好均保留 Shift+Enter，Ctrl/⌘ 按偏好发送或换行，Mac %s', (mac) => {
   const modified = { ...enter, metaKey: mac, ctrlKey: !mac }
   expect(chatEnterHint(undefined, mac)).toBe('Enter 发送，Shift+Enter 换行')
-  expect(chatEnterHint('ctrlEnter', mac)).toBe(mac ? '⌘+Enter 发送，Enter 换行' : 'Ctrl+Enter 发送，Enter 换行')
+  expect(chatEnterHint('ctrlEnter', mac)).toBe(
+    mac ? '⌘+Enter 发送，Enter 换行' : 'Ctrl+Enter 发送，Enter 换行'
+  )
   expect(chatEnterAction(enter, undefined)).toBe('send')
   expect(chatEnterAction(enter, 'ctrlEnter')).toBe('native')
   expect(chatEnterAction(modified, 'enter')).toBe('newline')
@@ -28,26 +30,37 @@ it.each([false, true])('两种发送偏好均保留 Shift+Enter，Ctrl/⌘ 按�
 async function mountEditor(initial = '', height = 36) {
   const frames = new Map<number, () => void>()
   let id = 0
-  vi.stubGlobal('requestAnimationFrame', (run: () => void) => { frames.set(++id, run); return id })
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => {
+    frames.set(++id, run)
+    return id
+  })
   vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame))
   const disconnect = vi.fn()
   let resize!: (width: number) => void
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(notify: ResizeObserverCallback) {
-      resize = width => notify([{ contentRect: { width } } as ResizeObserverEntry], this as ResizeObserver)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(notify: ResizeObserverCallback) {
+        resize = (width) =>
+          notify([{ contentRect: { width } } as ResizeObserverEntry], this as ResizeObserver)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect = disconnect
     }
-    observe() {}
-    unobserve() {}
-    disconnect = disconnect
-  })
+  )
   const style = { height: '100%', overflowY: 'auto' }
   const measure = vi.fn(() => height)
   const field = {
-    style, tagName: 'TEXTAREA', lastChild: { nodeValue: initial },
-    get scrollHeight() { return measure() }
+    style,
+    tagName: 'TEXTAREA',
+    lastChild: { nodeValue: initial },
+    get scrollHeight() {
+      return measure()
+    }
   }
   const shell = Object.assign(new EventTarget(), {
-    querySelector: (selector: string) => selector.includes('.input') ? field : null
+    querySelector: (selector: string) => (selector.includes('.input') ? field : null)
   })
   const scope = effectScope()
   scopes.push(scope)
@@ -60,7 +73,7 @@ async function mountEditor(initial = '', height = 36) {
     await nextTick()
     const pending = [...frames.values()]
     frames.clear()
-    pending.forEach(run => run())
+    pending.forEach((run) => run())
     return h.inputShellHeight.value
   }
   return { ...h, draft, fontSize, scope, shell, resize, disconnect, measure, paint, style }
@@ -124,7 +137,7 @@ it('宽度变化重测折行，高度变化不循环测量，编辑器卸载移�
 })
 
 it('忽略旧版手动高度，长草稿缩短或清空后恢复单行', async () => {
-  const getItem = vi.fn((key: string) => key === 'chat-input-height-v2' ? '240' : '112')
+  const getItem = vi.fn((key: string) => (key === 'chat-input-height-v2' ? '240' : '112'))
   const setItem = vi.fn()
   vi.stubGlobal('localStorage', { getItem, setItem })
   const h = await mountEditor('', 36)

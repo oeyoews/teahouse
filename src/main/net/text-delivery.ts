@@ -1,6 +1,11 @@
 import {
-  CAPS, LEGACY_TEXT_LIMIT, LIMITS, TEXT_TCP_LIMIT,
-  type Envelope, type MsgPayload, type TextCheckResult
+  CAPS,
+  LEGACY_TEXT_LIMIT,
+  LIMITS,
+  TEXT_TCP_LIMIT,
+  type Envelope,
+  type MsgPayload,
+  type TextCheckResult
 } from '../../shared/protocol'
 import { decodeTcpEnvelopeObject } from './codec'
 import { fitsTcpFrame } from './frame'
@@ -8,17 +13,21 @@ import { fitsTcpFrame } from './frame'
 export type TextPayload = Extract<MsgPayload, { kind: 'text' | 'group-text' }>
 export type TextEnvelope = Envelope<TextPayload>
 export type PeerCaps = (peerId: string) => readonly string[] | undefined
-type TextDelivery = {
-  result: 'ok'
-  deliveries: Array<{ peerId: string; env: TextEnvelope }>
-} | { result: Exclude<TextCheckResult, 'ok'> }
+type TextDelivery =
+  | {
+      result: 'ok'
+      deliveries: Array<{ peerId: string; env: TextEnvelope }>
+    }
+  | { result: Exclude<TextCheckResult, 'ok'> }
 
 /**
  * 入库前为所有收件人一次性检查。新旧端共用消息 ID 与原文，最多产生两种信封，
  * 只测其中较大的一种，并给离线补发的 resend 字段预留实际序列化空间。
  */
 export function planTextDelivery(
-  env: TextEnvelope, recipients: readonly string[], peerCaps?: PeerCaps
+  env: TextEnvelope,
+  recipients: readonly string[],
+  peerCaps?: PeerCaps
 ): TextDelivery {
   const { text, format } = env.payload
   if (typeof text !== 'string' || !text.trim()) return { result: 'invalid' }

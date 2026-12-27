@@ -21,7 +21,7 @@ const focused = ref(false)
 const filtering = ref(false)
 const options = computed(() => {
   const query = filtering.value ? props.value.trim().toLowerCase() : ''
-  return query ? props.models.filter(id => id.toLowerCase().includes(query)) : props.models
+  return query ? props.models.filter((id) => id.toLowerCase().includes(query)) : props.models
 })
 const showNotice = computed(() => props.notice && (focused.value || !props.value))
 
@@ -50,16 +50,45 @@ defineExpose({ focus: () => input.value?.focus() })
 <template>
   <div class="picker" @keydown="onKey">
     <!-- 主窗的原生 dialog 会屏蔽 body 下的弹层，菜单必须挂在助手设置内。 -->
-    <NAutoComplete ref="input" :value="value" :options="options" :get-show="() => true" blur-after-select
-      to=".assistant-settings" placement="top-start" :theme-overrides="{ peers: { InternalSelectMenu: { height: '150px' } } }"
-      :size="size" :disabled="disabled" :status="invalid ? 'error' : undefined" :loading="loading"
-      :placeholder="tr('选择或输入模型 ID')" :input-props="{ id: 'assistant-model', spellcheck: false,
-        autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-describedby': showNotice ? 'assistant-model-notice' : undefined }"
-      @focus="open" @blur="focused = false" @update:value="filtering = true; emit('update:value', $event)">
+    <NAutoComplete
+      ref="input"
+      :value="value"
+      :options="options"
+      :get-show="() => true"
+      blur-after-select
+      to=".assistant-settings"
+      placement="top-start"
+      :theme-overrides="{ peers: { InternalSelectMenu: { height: '150px' } } }"
+      :size="size"
+      :disabled="disabled"
+      :status="invalid ? 'error' : undefined"
+      :loading="loading"
+      :placeholder="tr('选择或输入模型 ID')"
+      :input-props="{
+        id: 'assistant-model',
+        spellcheck: false,
+        autocomplete: 'off',
+        'aria-autocomplete': 'list',
+        'aria-describedby': showNotice ? 'assistant-model-notice' : undefined
+      }"
+      @focus="open"
+      @blur="focused = false"
+      @update:value="
+        filtering = true;
+        emit('update:value', $event)
+      "
+    >
       <template #suffix>
-        <button v-if="available && !loading" type="button" class="icon-control compact-icon"
-          :disabled="disabled" :title="tr('刷新模型列表')" :aria-label="tr('刷新模型列表')"
-          @mousedown.prevent @click="refresh">
+        <button
+          v-if="available && !loading"
+          type="button"
+          class="icon-control compact-icon"
+          :disabled="disabled"
+          :title="tr('刷新模型列表')"
+          :aria-label="tr('刷新模型列表')"
+          @mousedown.prevent
+          @click="refresh"
+        >
           <PantryIcon name="refresh" :size="15" />
         </button>
       </template>
@@ -69,6 +98,14 @@ defineExpose({ focus: () => input.value?.focus() })
 </template>
 
 <style scoped>
-.picker { min-width: 0; }
-p { grid-column: 2; color: var(--text-2); font-size: var(--font-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.picker {
+  min-width: 0;
+}
+p {
+  grid-column: 2;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 </style>

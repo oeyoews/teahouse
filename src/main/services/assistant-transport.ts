@@ -4,8 +4,13 @@ import * as https from 'node:https'
 import { isIP, isIPv4 } from 'node:net'
 import { TextDecoder } from 'node:util'
 import {
-  assistantBaseUrl, assistantIPv4Scope, assistantNeedsTrust, assistantTrustTarget, assistantUrl,
-  type AssistantEndpoint, type AssistantServiceAddress
+  assistantBaseUrl,
+  assistantIPv4Scope,
+  assistantNeedsTrust,
+  assistantTrustTarget,
+  assistantUrl,
+  type AssistantEndpoint,
+  type AssistantServiceAddress
 } from '../../shared/assistant'
 
 interface ConnectionOptions {
@@ -33,12 +38,36 @@ export type ToolTurn = { text: string; calls: Array<{ name: string; arguments: u
 type Message = { role: 'user' | 'assistant'; content: string }
 type RecordValue = Record<string, unknown>
 type EventHandler = (event: string, data: string) => void
-type Failure = 'auth' | 'address' | 'network' | 'timeout' | 'cancelled' | 'model' |
-  'parameters' | 'incomplete' | 'format' | 'rate' | 'unavailable' | 'trust' | 'blocked' |
-  'dns' | 'dnsScope' | 'adapter' | 'refused' | 'unreachable' | 'tls' | 'reset' | 'reasoning'
+type Failure =
+  | 'auth'
+  | 'address'
+  | 'network'
+  | 'timeout'
+  | 'cancelled'
+  | 'model'
+  | 'parameters'
+  | 'incomplete'
+  | 'format'
+  | 'rate'
+  | 'unavailable'
+  | 'trust'
+  | 'blocked'
+  | 'dns'
+  | 'dnsScope'
+  | 'adapter'
+  | 'refused'
+  | 'unreachable'
+  | 'tls'
+  | 'reset'
+  | 'reasoning'
 
 class ModelError extends Error {
-  constructor(code: Failure, readonly status?: number) { super(code) }
+  constructor(
+    code: Failure,
+    readonly status?: number
+  ) {
+    super(code)
+  }
 }
 
 function record(value: unknown): RecordValue {
@@ -63,10 +92,15 @@ function serviceError(status: number, error?: unknown): ModelError {
   if (status >= 500) return fail('unavailable')
   if (error && typeof error === 'object') {
     const { code, type, param } = error as RecordValue
-    if (param === 'model' || code === 'model_not_found' || type === 'model_not_found') return fail('model')
+    if (param === 'model' || code === 'model_not_found' || type === 'model_not_found')
+      return fail('model')
     if (code === 'invalid_api_key' || type === 'authentication_error') return fail('auth')
     if (code === 'rate_limit_exceeded' || type === 'rate_limit_error') return fail('rate')
-    if (typeof param === 'string' && /^(reasoning_effort|reasoning|thinking|output_config)(\.|$)/.test(param)) return fail('reasoning')
+    if (
+      typeof param === 'string' &&
+      /^(reasoning_effort|reasoning|thinking|output_config)(\.|$)/.test(param)
+    )
+      return fail('reasoning')
   }
   if (status === 400 || status === 422) return fail('parameters')
   if (status >= 300) return fail('address')
@@ -76,14 +110,24 @@ function serviceError(status: number, error?: unknown): ModelError {
 function networkError(error: unknown): ModelError {
   const code = (error as NodeJS.ErrnoException | undefined)?.code
   switch (code) {
-    case 'ENOTFOUND': case 'EAI_AGAIN': return new ModelError('dns')
-    case 'ECONNREFUSED': return new ModelError('refused')
-    case 'EADDRNOTAVAIL': return new ModelError('adapter')
-    case 'ENETUNREACH': case 'EHOSTUNREACH': return new ModelError('unreachable')
-    case 'ETIMEDOUT': return new ModelError('timeout')
-    case 'ECONNRESET': case 'EPIPE': return new ModelError('reset')
+    case 'ENOTFOUND':
+    case 'EAI_AGAIN':
+      return new ModelError('dns')
+    case 'ECONNREFUSED':
+      return new ModelError('refused')
+    case 'EADDRNOTAVAIL':
+      return new ModelError('adapter')
+    case 'ENETUNREACH':
+    case 'EHOSTUNREACH':
+      return new ModelError('unreachable')
+    case 'ETIMEDOUT':
+      return new ModelError('timeout')
+    case 'ECONNRESET':
+    case 'EPIPE':
+      return new ModelError('reset')
   }
-  if (code && /^(ERR_TLS_|ERR_SSL_|CERT_|UNABLE_TO_|DEPTH_ZERO_|SELF_SIGNED_)/.test(code)) return new ModelError('tls')
+  if (code && /^(ERR_TLS_|ERR_SSL_|CERT_|UNABLE_TO_|DEPTH_ZERO_|SELF_SIGNED_)/.test(code))
+    return new ModelError('tls')
   return new ModelError('network')
 }
 
@@ -99,7 +143,9 @@ function internal(ip: string): boolean {
 
 async function resolveTarget(url: URL, { adapterAddress: adapter, endpoint }: ConnectionOptions) {
   const host = url.hostname.replace(/^\[|\]$/g, '')
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map(item => item.address)
+  const addresses = isIP(host)
+    ? [host]
+    : (await lookup(host, { all: true })).map((item) => item.address)
   if (!addresses.length) throw new ModelError('dns')
   if (!addresses.every(internal)) {
     // 域名解析结果永远不能借用直连地址的授权，混合 DNS 答案整体拒绝。
@@ -110,12 +156,18 @@ async function resolveTarget(url: URL, { adapterAddress: adapter, endpoint }: Co
   // 现有网卡选择仅支持 IPv4。混合 DNS 答案不得降级到未绑定的 IPv6。
   const ip = addresses.find(isIPv4) ?? addresses[0]
   const localAddress = loopback(ip) ? undefined : adapter
-  if (localAddress !== undefined && (!isIPv4(localAddress) || !isIPv4(ip))) throw new ModelError('adapter')
+  if (localAddress !== undefined && (!isIPv4(localAddress) || !isIPv4(ip)))
+    throw new ModelError('adapter')
   return { ip, localAddress, servername: isIP(host) ? undefined : host }
 }
 
 /** 不能先写请求再检查连接。固定地址建新连接，保留原 Host 和 TLS 证书校验名。 */
-function connect(url: URL, target: Awaited<ReturnType<typeof resolveTarget>>, opts: ConnectionOptions, body?: string) {
+function connect(
+  url: URL,
+  target: Awaited<ReturnType<typeof resolveTarget>>,
+  opts: ConnectionOptions,
+  body?: string
+) {
   const secure = url.protocol === 'https:'
   const { ip, localAddress, servername } = target
   const headers: http.OutgoingHttpHeaders = { host: url.host }
@@ -128,11 +180,18 @@ function connect(url: URL, target: Awaited<ReturnType<typeof resolveTarget>>, op
     if (opts.apiKey) headers['x-api-key'] = opts.apiKey
   } else if (opts.apiKey) headers.authorization = 'Bearer ' + opts.apiKey
   const options: https.RequestOptions = {
-    method: body === undefined ? 'GET' : 'POST', hostname: ip, port: url.port || undefined, path: url.pathname,
-    agent: false, localAddress, headers, servername, rejectUnauthorized: true
+    method: body === undefined ? 'GET' : 'POST',
+    hostname: ip,
+    port: url.port || undefined,
+    path: url.pathname,
+    agent: false,
+    localAddress,
+    headers,
+    servername,
+    rejectUnauthorized: true
   }
   const request = (secure ? https : http).request(options)
-  request.once('socket', socket => {
+  request.once('socket', (socket) => {
     socket.once(secure ? 'secureConnect' : 'connect', () => {
       if (request.destroyed || opts.signal.aborted) return
       if (socket.remoteAddress !== ip || (localAddress && socket.localAddress !== localAddress)) {
@@ -165,7 +224,10 @@ function sseReader(handle: EventHandler) {
   }
 }
 
-async function readResponse(response: http.IncomingMessage, handle?: EventHandler): Promise<RecordValue | undefined> {
+async function readResponse(
+  response: http.IncomingMessage,
+  handle?: EventHandler
+): Promise<RecordValue | undefined> {
   const status = response.statusCode ?? 0
   // 错误页不展示。仅对可能是模型名错误的状态检查结构化错误码。
   const success = status === 200
@@ -199,7 +261,12 @@ async function readResponse(response: http.IncomingMessage, handle?: EventHandle
   }
 }
 
-async function requestModelService(opts: ConnectionOptions, address: string, payload?: RecordValue, handle?: EventHandler) {
+async function requestModelService(
+  opts: ConnectionOptions,
+  address: string,
+  payload?: RecordValue,
+  handle?: EventHandler
+) {
   const { signal } = opts
   if (signal.aborted) throw new ModelError('cancelled')
   if (!address) throw new ModelError('address')
@@ -207,7 +274,9 @@ async function requestModelService(opts: ConnectionOptions, address: string, pay
 
   // 总时限包括 DNS 和持续发送心跳的流。取消后即使解析完成也不能发起新连接。
   let stop: (reason: ModelError) => void
-  const stopped = new Promise<never>((_, reject) => { stop = reject })
+  const stopped = new Promise<never>((_, reject) => {
+    stop = reject
+  })
   const cancel = () => stop(new ModelError('cancelled'))
   const timer = setTimeout(() => stop(new ModelError('timeout')), opts.timeoutMs ?? 20_000)
   signal.addEventListener('abort', cancel, { once: true })
@@ -248,8 +317,14 @@ export async function listModels(opts: ConnectionOptions): Promise<string[]> {
   if (!Array.isArray(models)) throw new ModelError('format')
   const ids = new Set<string>()
   for (const model of models) {
-    const id = typeof model === 'string' ? model : model?.id ?? model?.name
-    if (typeof id !== 'string' || !id || id.length > 256 || /[\s\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(id)) continue
+    const id = typeof model === 'string' ? model : (model?.id ?? model?.name)
+    if (
+      typeof id !== 'string' ||
+      !id ||
+      id.length > 256 ||
+      /[\s\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(id)
+    )
+      continue
     if (id === opts.apiKey || (opts.apiKey.length >= 8 && id.includes(opts.apiKey))) continue
     ids.add(id)
     if (ids.size >= 1000) break
@@ -257,7 +332,12 @@ export async function listModels(opts: ConnectionOptions): Promise<string[]> {
   return [...ids]
 }
 
-function generationPayload(opts: ModelOptions, system: string, messages: Message[], stream: boolean) {
+function generationPayload(
+  opts: ModelOptions,
+  system: string,
+  messages: Message[],
+  stream: boolean
+) {
   const { protocol, model, effort, adaptive } = opts.endpoint
   const limit = opts.maxTokens ?? 2048
   const input = messages.map(({ role, content }) => ({ role, content }))
@@ -265,7 +345,12 @@ function generationPayload(opts: ModelOptions, system: string, messages: Message
   switch (protocol) {
     case 'responses':
       return {
-        model, stream, store: false, instructions: system, input, max_output_tokens: limit,
+        model,
+        stream,
+        store: false,
+        instructions: system,
+        input,
+        max_output_tokens: limit,
         reasoning: strength ? { effort: strength } : undefined
       }
     case 'chat': {
@@ -273,7 +358,9 @@ function generationPayload(opts: ModelOptions, system: string, messages: Message
       // 仅在明确识别的 Chat 模型上使用它的原生开关，其他网关保持标准格式。
       const disable = effort === 'off' && model.toLowerCase() === 'deepseek-v4.1-flash'
       return {
-        model, stream, messages: [{ role: 'system', content: system }, ...input],
+        model,
+        stream,
+        messages: [{ role: 'system', content: system }, ...input],
         max_completion_tokens: limit,
         ...(disable ? { thinking: { type: 'disabled' } } : { reasoning_effort: strength })
       }
@@ -281,11 +368,17 @@ function generationPayload(opts: ModelOptions, system: string, messages: Message
     case 'claude':
       if (!adaptive && strength && effort !== 'off') throw new ModelError('parameters')
       return {
-        model, stream, system, messages: input, max_tokens: limit,
-        thinking: effort === 'off' ? { type: 'disabled' } : adaptive ? { type: 'adaptive' } : undefined,
+        model,
+        stream,
+        system,
+        messages: input,
+        max_tokens: limit,
+        thinking:
+          effort === 'off' ? { type: 'disabled' } : adaptive ? { type: 'adaptive' } : undefined,
         output_config: adaptive && strength && effort !== 'off' ? { effort } : undefined
       }
-    default: throw new ModelError('parameters')
+    default:
+      throw new ModelError('parameters')
   }
 }
 
@@ -296,22 +389,27 @@ function text(value: unknown): string {
 
 function blocks(content: unknown, type: 'text' | 'output_text'): string {
   if (!Array.isArray(content)) throw new ModelError('format')
-  return content.map(part => {
-    const block = record(part)
-    if (block.type === 'refusal') throw new ModelError('incomplete')
-    return block.type === type ? text(block.text) : ''
-  }).join('')
+  return content
+    .map((part) => {
+      const block = record(part)
+      if (block.type === 'refusal') throw new ModelError('incomplete')
+      return block.type === type ? text(block.text) : ''
+    })
+    .join('')
 }
 
 function responsesText(response: RecordValue): string {
-  if (response.status !== 'completed' || response.error || response.incomplete_details) throw new ModelError('incomplete')
+  if (response.status !== 'completed' || response.error || response.incomplete_details)
+    throw new ModelError('incomplete')
   if (!Array.isArray(response.output)) throw new ModelError('format')
-  return response.output.map(part => {
-    const item = record(part)
-    if (item.type !== 'message') return ''
-    if (item.status && item.status !== 'completed') throw new ModelError('incomplete')
-    return blocks(item.content, 'output_text')
-  }).join('')
+  return response.output
+    .map((part) => {
+      const item = record(part)
+      if (item.type !== 'message') return ''
+      if (item.status && item.status !== 'completed') throw new ModelError('incomplete')
+      return blocks(item.content, 'output_text')
+    })
+    .join('')
 }
 
 function chatText(message: unknown): string {
@@ -328,7 +426,10 @@ function checkStop(reason: unknown, claude: boolean): void {
 }
 
 // 部分兼容网关把思考标签放进正文。跨 delta 只暂存可能的标签名，属性和隐藏正文直接丢弃。
-const reasoningTags = ['think', 'thinking', 'reasoning'].flatMap(name => ['<' + name, '</' + name])
+const reasoningTags = ['think', 'thinking', 'reasoning'].flatMap((name) => [
+  '<' + name,
+  '</' + name
+])
 
 function visibleText() {
   let prefix = ''
@@ -361,7 +462,7 @@ function visibleText() {
           attributes = char !== '>'
         } else {
           prefix += char
-          if (reasoningTags.some(tag => tag.startsWith(prefix.toLowerCase()))) continue
+          if (reasoningTags.some((tag) => tag.startsWith(prefix.toLowerCase()))) continue
           if (!closing) visible += prefix
         }
         prefix = ''
@@ -382,10 +483,16 @@ class AnswerReader {
   private answer = ''
   private stopped = false
   private done = false
-  private readonly claudeBlocks = new Map<number, { visible: boolean; pending: string; closed: boolean }>()
+  private readonly claudeBlocks = new Map<
+    number,
+    { visible: boolean; pending: string; closed: boolean }
+  >()
   private nextBlock = 0
 
-  constructor(private readonly opts: ModelOptions, private readonly onDelta?: (text: string) => void) {}
+  constructor(
+    private readonly opts: ModelOptions,
+    private readonly onDelta?: (text: string) => void
+  ) {}
 
   private append(value: string, end = false): void {
     if (value && (this.done || this.stopped)) throw new ModelError('incomplete')
@@ -412,7 +519,8 @@ class AnswerReader {
 
   private claudeBlock(type: string, json: RecordValue): void {
     const i = json.index
-    if (typeof i !== 'number' || !Number.isSafeInteger(i) || i < this.nextBlock || i > 4096) throw new ModelError('format')
+    if (typeof i !== 'number' || !Number.isSafeInteger(i) || i < this.nextBlock || i > 4096)
+      throw new ModelError('format')
     const block = this.claudeBlocks.get(i)
     if (type === 'content_block_start') {
       if (block) throw new ModelError('incomplete')
@@ -445,7 +553,8 @@ class AnswerReader {
       return
     }
     const json = parseJson(data, event === 'error' ? 'incomplete' : 'format')
-    if (event === 'error' || json.error || json.type === 'error') throw serviceError(200, json.error ?? json)
+    if (event === 'error' || json.error || json.type === 'error')
+      throw serviceError(200, json.error ?? json)
     if (protocol === 'chat') return this.chatChunk(json)
     const type = text(json.type ?? event)
     if (event && event !== 'message' && event !== type) throw new ModelError('format')
@@ -457,13 +566,19 @@ class AnswerReader {
       }
       if (type === 'response.completed') {
         const result = record(json.response)
-        if (result.status !== 'completed' || result.error || result.incomplete_details) throw new ModelError('incomplete')
+        if (result.status !== 'completed' || result.error || result.incomplete_details)
+          throw new ModelError('incomplete')
         // 完成包里的全文只做核对，绝不再回放一次。
         this.append('', true)
-        if (result.output && visibleText()(responsesText(result), true) !== this.answer) throw new ModelError('incomplete')
+        if (result.output && visibleText()(responsesText(result), true) !== this.answer)
+          throw new ModelError('incomplete')
         this.done = true
       }
-    } else if (type === 'content_block_start' || type === 'content_block_delta' || type === 'content_block_stop') {
+    } else if (
+      type === 'content_block_start' ||
+      type === 'content_block_delta' ||
+      type === 'content_block_stop'
+    ) {
       this.claudeBlock(type, json)
     } else if (type === 'message_delta') {
       if (json.usage && json.delta == null) return
@@ -508,7 +623,10 @@ class AnswerReader {
 }
 
 export async function generateText(
-  opts: ModelOptions, system: string, messages: Message[], onDelta?: (text: string) => void
+  opts: ModelOptions,
+  system: string,
+  messages: Message[],
+  onDelta?: (text: string) => void
 ): Promise<string> {
   const payload = generationPayload(opts, system, messages, !!onDelta)
   const reader = new AnswerReader(opts, onDelta)
@@ -531,7 +649,7 @@ function toolCalls(protocol: AssistantEndpoint['protocol'], json: RecordValue): 
     if (!pending.length) return []
     if (choice.finish_reason !== 'tool_calls') throw new ModelError('incomplete')
     chatText(message)
-    return pending.map(part => {
+    return pending.map((part) => {
       const call = record(part)
       if (call.type !== 'function') throw new ModelError('format')
       return functionCall(record(call.function))
@@ -544,8 +662,13 @@ function toolCalls(protocol: AssistantEndpoint['protocol'], json: RecordValue): 
   const pending: RecordValue[] = []
   for (const part of parts) {
     const item = record(part)
-    if (item.type === 'refusal' || item.type === 'error' || item.error ||
-        (item.status != null && item.status !== 'completed')) throw new ModelError('incomplete')
+    if (
+      item.type === 'refusal' ||
+      item.type === 'error' ||
+      item.error ||
+      (item.status != null && item.status !== 'completed')
+    )
+      throw new ModelError('incomplete')
     if (item.type === (responses ? 'function_call' : 'tool_use')) pending.push(item)
   }
   if (!pending.length) return []
@@ -555,19 +678,23 @@ function toolCalls(protocol: AssistantEndpoint['protocol'], json: RecordValue): 
   }
   if (json.stop_reason !== 'tool_use') throw new ModelError('incomplete')
   blocks(json.content, 'text')
-  return pending.map(item => ({ name: text(item.name), arguments: record(item.input) }))
+  return pending.map((item) => ({ name: text(item.name), arguments: record(item.input) }))
 }
 
 /** 仅请求一轮。工具参数仍须由上层按本机允许的范围和各自的参数约束校验。 */
 export async function generateToolTurn(
-  opts: ModelOptions, system: string, messages: Message[], tools: AssistantTool[]
+  opts: ModelOptions,
+  system: string,
+  messages: Message[],
+  tools: AssistantTool[]
 ): Promise<ToolTurn> {
   const payload = generationPayload(opts, system, messages, false)
   const { protocol } = opts.endpoint
-  const names = new Set(tools.map(tool => tool.name))
+  const names = new Set(tools.map((tool) => tool.name))
   const definitions = tools.map(({ name, description, parameters }) => {
     if (protocol === 'claude') return { name, description, input_schema: parameters }
-    if (protocol === 'chat') return { type: 'function', function: { name, description, parameters } }
+    if (protocol === 'chat')
+      return { type: 'function', function: { name, description, parameters } }
     // Responses 默认会把可选参数也转为必填。
     return { type: 'function', name, description, parameters, strict: false }
   })
@@ -576,21 +703,31 @@ export async function generateToolTurn(
   const json = await post(opts, { ...payload, tools: definitions }, reader.event)
   if (opts.signal.aborted) throw new ModelError('cancelled')
   const calls = json ? toolCalls(protocol, json) : []
-  if (calls.some(call => !names.has(call.name))) throw new ModelError('format')
+  if (calls.some((call) => !names.has(call.name))) throw new ModelError('format')
   return { text: calls.length ? '' : reader.finish(json), calls }
 }
 
 export async function embedTexts(opts: ModelOptions, texts: string[]): Promise<number[][]> {
   if (opts.endpoint.protocol !== 'embedding' || !texts.length) throw new ModelError('parameters')
   const result = await post(opts, { model: opts.endpoint.model, input: texts })
-  if (!Array.isArray(result?.data) || result.data.length !== texts.length) throw new ModelError('format')
+  if (!Array.isArray(result?.data) || result.data.length !== texts.length)
+    throw new ModelError('format')
   const vectors: number[][] = []
   let dimensions: number | undefined
   for (const item of result.data) {
     const { index, embedding } = record(item)
-    if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= texts.length || vectors[index] ||
-        !Array.isArray(embedding) || !embedding.length || !embedding.every(Number.isFinite) ||
-        (dimensions !== undefined && dimensions !== embedding.length)) throw new ModelError('format')
+    if (
+      typeof index !== 'number' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= texts.length ||
+      vectors[index] ||
+      !Array.isArray(embedding) ||
+      !embedding.length ||
+      !embedding.every(Number.isFinite) ||
+      (dimensions !== undefined && dimensions !== embedding.length)
+    )
+      throw new ModelError('format')
     dimensions = embedding.length
     vectors[index] = embedding
   }

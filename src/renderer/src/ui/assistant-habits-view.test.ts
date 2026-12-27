@@ -4,7 +4,11 @@ import ts from 'typescript'
 import * as vue from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
-import { personalStyles, type AssistantHabit, type AssistantSource } from '../../../shared/assistant'
+import {
+  personalStyles,
+  type AssistantHabit,
+  type AssistantSource
+} from '../../../shared/assistant'
 import { isPlainEscape } from '../utils/escape'
 import { tr } from '../utils/i18n'
 
@@ -16,7 +20,12 @@ const code = ts.transpileModule(script.content, {
 
 function habit(convId: string): AssistantHabit {
   const sources = ['清单收到了', '下午两点见', '下周再核对'].map((text, seq) => ({
-    convId, text, seq, msgId: convId + seq, ts: seq + 100, sender: '我'
+    convId,
+    text,
+    seq,
+    msgId: convId + seq,
+    ts: seq + 100,
+    sender: '我'
   }))
   return { convId, token: 'v1-' + convId, suggested: 'concise', sources }
 }
@@ -24,35 +33,64 @@ function habit(convId: string): AssistantHabit {
 function harness(items: AssistantHabit[] = [habit('group:a')]) {
   const onDeactivated = vi.fn()
   const modules: Record<string, object> = {
-    vue: { ...vue, onDeactivated }, './PantryIcon.vue': { default: () => null },
-    '../utils/i18n': { tr }, '../utils/escape': { isPlainEscape }, '../../../shared/assistant': { personalStyles }
+    vue: { ...vue, onDeactivated },
+    './PantryIcon.vue': { default: () => null },
+    '../utils/i18n': { tr },
+    '../utils/escape': { isPlainEscape },
+    '../../../shared/assistant': { personalStyles }
   }
   const component = new Function('require', 'exports', code + '\nreturn exports.default')(
-    (id: string) => modules[id], {})
+    (id: string) => modules[id],
+    {}
+  )
   const emit = vi.fn()
-  const conversationName = (id: string) => id === 'group:a' ? '项目组' : '小林'
+  const conversationName = (id: string) => (id === 'group:a' ? '项目组' : '小林')
   const props = vue.reactive({
-    items, busy: false, error: '', learning: true, manual: false, locateFailed: false, conversationName,
+    items,
+    busy: false,
+    error: '',
+    learning: true,
+    manual: false,
+    locateFailed: false,
+    conversationName,
     sourceTitle: (s: AssistantSource) => conversationName(s.convId) + ' · 09:35'
   })
   const render = component.setup(props, { emit })
   const tree = (): vue.VNode => render(props, [])
   function nodes(node: vue.VNode): vue.VNode[] {
-    const children = Array.isArray(node.children) ? node.children.filter(vue.isVNode).flatMap(nodes) : []
+    const children = Array.isArray(node.children)
+      ? node.children.filter(vue.isVNode).flatMap(nodes)
+      : []
     return [node, ...children]
   }
   function find(value: string, attr = 'data-action', index = 0) {
-    return nodes(tree()).filter(node => node.props?.[attr] === value)[index]?.props
+    return nodes(tree()).filter((node) => node.props?.[attr] === value)[index]?.props
   }
-  const dialog = { open: false, showModal() { this.open = true }, close() { this.open = false } }
+  const dialog = {
+    open: false,
+    showModal() {
+      this.open = true
+    },
+    close() {
+      this.open = false
+    }
+  }
   const focus = vi.fn()
   const root = tree()
   const rootRef = root.props!.ref as vue.Ref
-  const dialogRef = nodes(root).find(node => node.type === 'dialog')!.props!.ref as vue.Ref
+  const dialogRef = nodes(root).find((node) => node.type === 'dialog')!.props!.ref as vue.Ref
   rootRef.value = { querySelector: () => ({ focus }) }
   dialogRef.value = dialog
-  return { props, emit, html: () => renderToString(tree()), find, dialog, focus,
-    leave: onDeactivated.mock.calls[0][0], key: root.props!.onKeydown }
+  return {
+    props,
+    emit,
+    html: () => renderToString(tree()),
+    find,
+    dialog,
+    focus,
+    leave: onDeactivated.mock.calls[0][0],
+    key: root.props!.onKeydown
+  }
 }
 
 describe('会话表达习惯', () => {
@@ -63,7 +101,8 @@ describe('会话表达习惯', () => {
     delete other.suggested
     const { html, find, emit } = harness([first, other])
     const content = await html()
-    for (const label of ['项目组', '小林', '积累中 · 2/3', '近期表达还不够一致']) expect(content).toContain(label)
+    for (const label of ['项目组', '小林', '积累中 · 2/3', '近期表达还不够一致'])
+      expect(content).toContain(label)
     expect(content).not.toContain(other.sources[2].text)
     expect(find('apply')).toBeUndefined()
     expect(find('edit')).toBeUndefined()
@@ -114,7 +153,12 @@ describe('会话表达习惯', () => {
     props.items[0].token = 'v2'
     expect(find('casual', 'data-style')).toBeUndefined()
     find('apply')!.onClick()
-    expect(emit).toHaveBeenCalledWith('act', { action: 'apply', convId: 'group:a', token: 'v2', style: 'concise' })
+    expect(emit).toHaveBeenCalledWith('act', {
+      action: 'apply',
+      convId: 'group:a',
+      token: 'v2',
+      style: 'concise'
+    })
   })
 
   it('手动习惯优先。暂停学习后可核对和忘记，不能确认建议，忙碌时不重复写入', async () => {

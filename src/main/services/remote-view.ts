@@ -3,22 +3,52 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import type { Socket } from 'node:net'
 import {
-  CAPS, SCREEN_REQUEST_TIMEOUT_MS, SCREEN_CONNECT_TIMEOUT_MS, SCREEN_REQUEST_INTERVAL_MS,
-  SCREEN_TERMINAL_TTL_MS, SCREEN_TERMINAL_MAX,
-  type ScreenPayload, type ScreenOpenFrame, type TcpFrame, type ScreenEndReason, type ScreenRejectReason
+  CAPS,
+  SCREEN_REQUEST_TIMEOUT_MS,
+  SCREEN_CONNECT_TIMEOUT_MS,
+  SCREEN_REQUEST_INTERVAL_MS,
+  SCREEN_TERMINAL_TTL_MS,
+  SCREEN_TERMINAL_MAX,
+  type ScreenPayload,
+  type ScreenOpenFrame,
+  type TcpFrame,
+  type ScreenEndReason,
+  type ScreenRejectReason
 } from '../../shared/protocol'
-import type { ScreenAvailability, ScreenMode, ScreenState, ScreenRequestResult } from '../../shared/remote-view'
+import type {
+  ScreenAvailability,
+  ScreenMode,
+  ScreenState,
+  ScreenRequestResult
+} from '../../shared/remote-view'
 import { createScreenSender, ScreenReceiver, type ScreenSender } from '../net/screen-stream'
 
-export interface ScreenPeer { ip: string; tcpPort: number; online: boolean; name: string; caps: string[] }
+export interface ScreenPeer {
+  ip: string
+  tcpPort: number
+  online: boolean
+  name: string
+  caps: string[]
+}
 export interface RemoteViewDeps {
   selfId: string
   localAddress?: string
   peer: (id: string) => ScreenPeer | null
   available: () => ScreenAvailability
-  send: (id: string, payload: ScreenPayload, bestEffort: boolean, signal?: AbortSignal) => Promise<boolean>
+  send: (
+    id: string,
+    payload: ScreenPayload,
+    bestEffort: boolean,
+    signal?: AbortSignal
+  ) => Promise<boolean>
   sample: (sessionId: string, seq: number) => Promise<Uint8Array>
-  display: (sessionId: string, seq: number, bytes: Uint8Array, width: number, height: number) => Promise<void>
+  display: (
+    sessionId: string,
+    seq: number,
+    bytes: Uint8Array,
+    width: number,
+    height: number
+  ) => Promise<void>
 }
 
 /** 单节点只持有一个会话；UI、协议和采集均由本服务的状态授权。 */
@@ -37,46 +67,91 @@ export class RemoteViewService extends EventEmitter {
   private readonly incomingRate = new Map<string, number>()
   private readonly outgoingRate = new Map<string, number>()
 
-  constructor(private readonly deps: RemoteViewDeps, private readonly now = () => performance.now()) { super() }
+  constructor(
+    private readonly deps: RemoteViewDeps,
+    private readonly now = () => performance.now()
+  ) {
+    super()
+  }
 
-  getState(): ScreenState | null { return this.state ? { ...this.state } : null }
-  getAvailability(): ScreenAvailability { return this.deps.available() }
+  getState(): ScreenState | null {
+    return this.state ? { ...this.state } : null
+  }
+  getAvailability(): ScreenAvailability {
+    return this.deps.available()
+  }
 
   request(peerId: string, focusOnly = false): ScreenRequestResult {
     const active = this.active()
     if (active) {
-      if (active.peerId === peerId) { this.emit('focus'); return { ok: true } }
+      if (active.peerId === peerId) {
+        this.emit('focus')
+        return { ok: true }
+      }
       return { ok: false, reason: 'busy' }
     }
     if (focusOnly) return { ok: false, reason: 'unsupported' }
     const peer = this.deps.peer(peerId)
     if (!peer?.online) return { ok: false, reason: 'offline' }
-    if (!this.deps.available().view || !peer.caps.includes(CAPS.remoteView) || !peer.caps.includes(CAPS.remoteShare)) return { ok: false, reason: 'unsupported' }
+    if (
+      !this.deps.available().view ||
+      !peer.caps.includes(CAPS.remoteView) ||
+      !peer.caps.includes(CAPS.remoteShare)
+    )
+      return { ok: false, reason: 'unsupported' }
     if (!this.allow(this.outgoingRate, peerId)) return { ok: false, reason: 'rate-limited' }
     const sessionId = randomUUID()
     this.begin(peerId, peer, sessionId, 'viewer')
-    void this.send(peerId, { op: 'request', sessionId }).then(ok => {
-      if (!ok && this.matches(sessionId) && this.state?.phase === 'requesting') this.stop(sessionId, 'disconnected')
+    void this.send(peerId, { op: 'request', sessionId }).then((ok) => {
+      if (!ok && this.matches(sessionId) && this.state?.phase === 'requesting')
+        this.stop(sessionId, 'disconnected')
     })
     return { ok: true }
   }
 
   receive(peerId: string, ip: string, payload: ScreenPayload): void {
     const peer = this.deps.peer(peerId)
-    if (!peer || ip.replace(/^::ffff:/, '') !== peer.ip || peerId === this.deps.selfId || !peer.caps.includes(CAPS.remoteView)) return
+    if (
+      !peer ||
+      ip.replace(/^::ffff:/, '') !== peer.ip ||
+      peerId === this.deps.selfId ||
+      !peer.caps.includes(CAPS.remoteView)
+    )
+      return
     const { sessionId } = payload
     this.prune()
     const current = this.active()
-    const matching = current?.sessionId === sessionId && current.peerId === peerId && current.peerIp === peer.ip
+    const matching =
+      current?.sessionId === sessionId && current.peerId === peerId && current.peerIp === peer.ip
     if (payload.op === 'request') {
       if (matching || this.terminal.has(`${peerId}|${sessionId}`)) return
       if (!this.allow(this.incomingRate, peerId)) return
-      const reason = current ? 'busy' : !peer.online || !this.deps.available().share ? 'unsupported' : null
+      const reason = current
+        ? 'busy'
+        : !peer.online || !this.deps.available().share
+          ? 'unsupported'
+          : null
       if (reason) {
         this.remember(peerId, sessionId)
         const at = Date.now()
-        this.emit('history', { revision: 0, sessionId, peerId, peerName: peer.name, peerIp: peer.ip,
-          role: 'sharer', phase: 'ended', mode: 'auto', targetFps: 10, requestedAt: at, endedAt: at, reason } satisfies ScreenState, true)
+        this.emit(
+          'history',
+          {
+            revision: 0,
+            sessionId,
+            peerId,
+            peerName: peer.name,
+            peerIp: peer.ip,
+            role: 'sharer',
+            phase: 'ended',
+            mode: 'auto',
+            targetFps: 10,
+            requestedAt: at,
+            endedAt: at,
+            reason
+          } satisfies ScreenState,
+          true
+        )
         void this.send(peerId, { op: 'reject', sessionId, reason })
         return
       }
@@ -85,31 +160,47 @@ export class RemoteViewService extends EventEmitter {
     }
     if (payload.op === 'end') {
       if (matching) this.finish(payload.reason)
-      else if (!this.terminal.has(`${peerId}|${sessionId}`) && this.allow(this.incomingRate, peerId)) this.remember(peerId, sessionId)
+      else if (
+        !this.terminal.has(`${peerId}|${sessionId}`) &&
+        this.allow(this.incomingRate, peerId)
+      )
+        this.remember(peerId, sessionId)
       return
     }
     if (!matching) {
-      if (payload.op === 'accept') void this.send(peerId, { op: 'end', sessionId, reason: 'canceled' }, true)
+      if (payload.op === 'accept')
+        void this.send(peerId, { op: 'end', sessionId, reason: 'canceled' }, true)
       return
     }
     if (payload.op === 'reject') {
       if (current.role === 'viewer' && current.phase === 'requesting') this.finish(payload.reason)
       return
     }
-    if (payload.op !== 'accept' || current.role !== 'viewer' || current.phase !== 'requesting') return
-    if (!this.deps.available().view || !this.peerValid()) { this.stop(sessionId, 'disconnected'); return }
+    if (payload.op !== 'accept' || current.role !== 'viewer' || current.phase !== 'requesting')
+      return
+    if (!this.deps.available().view || !this.peerValid()) {
+      this.stop(sessionId, 'disconnected')
+      return
+    }
     this.phase('connecting', SCREEN_CONNECT_TIMEOUT_MS)
     this.receiver = new ScreenReceiver({
       localAddress: this.deps.localAddress,
-      host: peer.ip, port: this.tcpPort, selfId: this.deps.selfId, sessionId, token: payload.token,
-      display: (seq, bytes, width, height) => this.deps.display(sessionId, seq, bytes, width, height),
-      onReady: () => { if (this.matches(sessionId)) this.phase('active') },
-      onTarget: fps => {
+      host: peer.ip,
+      port: this.tcpPort,
+      selfId: this.deps.selfId,
+      sessionId,
+      token: payload.token,
+      display: (seq, bytes, width, height) =>
+        this.deps.display(sessionId, seq, bytes, width, height),
+      onReady: () => {
+        if (this.matches(sessionId)) this.phase('active')
+      },
+      onTarget: (fps) => {
         if (!this.matches(sessionId) || this.state!.targetFps === fps) return
         this.state!.targetFps = fps
         this.publish()
       },
-      onEnd: reason => this.stop(sessionId, reason)
+      onEnd: (reason) => this.stop(sessionId, reason)
     })
     this.receiver.setMode(current.mode)
     this.receiver.setMinimized(this.minimized)
@@ -118,9 +209,16 @@ export class RemoteViewService extends EventEmitter {
   /** sourceId 的本地枚举归属在窗口层验证；本方法只接受当前邀请。 */
   respond(sessionId: string, accept: boolean): boolean {
     const s = this.active()
-    if (!s || s.sessionId !== sessionId || s.role !== 'sharer' || s.phase !== 'awaiting-consent') return false
-    if (!accept) { this.failPreparation(sessionId, 'declined'); return true }
-    if (!this.deps.available().share || !this.peerValid()) { this.failPreparation(sessionId, 'unsupported'); return false }
+    if (!s || s.sessionId !== sessionId || s.role !== 'sharer' || s.phase !== 'awaiting-consent')
+      return false
+    if (!accept) {
+      this.failPreparation(sessionId, 'declined')
+      return true
+    }
+    if (!this.deps.available().share || !this.peerValid()) {
+      this.failPreparation(sessionId, 'unsupported')
+      return false
+    }
     // 准备仍用原邀请期限，系统权限等待不能无限续期。
     s.phase = 'preparing'
     this.publish(true)
@@ -129,12 +227,17 @@ export class RemoteViewService extends EventEmitter {
 
   captureReady(sessionId: string): boolean {
     const s = this.active()
-    if (!s || s.sessionId !== sessionId || s.role !== 'sharer' || s.phase !== 'preparing') return false
-    if (!this.deps.available().share || !this.peerValid()) { this.failPreparation(sessionId, 'unsupported'); return false }
+    if (!s || s.sessionId !== sessionId || s.role !== 'sharer' || s.phase !== 'preparing')
+      return false
+    if (!this.deps.available().share || !this.peerValid()) {
+      this.failPreparation(sessionId, 'unsupported')
+      return false
+    }
     this.token = randomBytes(16).toString('hex')
     this.phase('connecting', SCREEN_CONNECT_TIMEOUT_MS)
-    void this.send(s.peerId, { op: 'accept', sessionId, token: this.token }).then(ok => {
-      if (!ok && this.matches(sessionId) && this.state?.phase === 'connecting') this.stop(sessionId, 'disconnected')
+    void this.send(s.peerId, { op: 'accept', sessionId, token: this.token }).then((ok) => {
+      if (!ok && this.matches(sessionId) && this.state?.phase === 'connecting')
+        this.stop(sessionId, 'disconnected')
     })
     return true
   }
@@ -150,11 +253,26 @@ export class RemoteViewService extends EventEmitter {
 
   open(socket: Socket, frame: ScreenOpenFrame): ((frame: TcpFrame) => void) | null {
     const s = this.active()
-    if (!s || s.role !== 'sharer' || s.phase !== 'connecting' || s.sessionId !== frame.sessionId ||
-        s.peerId !== frame.from || socket.remoteAddress?.replace(/^::ffff:/, '') !== s.peerIp ||
-        !this.token || this.token !== frame.token || !this.peerValid() || !this.deps.available().share) return null
+    if (
+      !s ||
+      s.role !== 'sharer' ||
+      s.phase !== 'connecting' ||
+      s.sessionId !== frame.sessionId ||
+      s.peerId !== frame.from ||
+      socket.remoteAddress?.replace(/^::ffff:/, '') !== s.peerIp ||
+      !this.token ||
+      this.token !== frame.token ||
+      !this.peerValid() ||
+      !this.deps.available().share
+    )
+      return null
     this.token = null
-    this.sender = createScreenSender(socket, s.sessionId, seq => this.deps.sample(s.sessionId, seq), reason => this.stop(s.sessionId, reason))
+    this.sender = createScreenSender(
+      socket,
+      s.sessionId,
+      (seq) => this.deps.sample(s.sessionId, seq),
+      (reason) => this.stop(s.sessionId, reason)
+    )
     this.phase('active')
     return this.sender.handle
   }
@@ -168,7 +286,10 @@ export class RemoteViewService extends EventEmitter {
     this.publish()
     return true
   }
-  setMinimized(value: boolean): void { this.minimized = value; this.receiver?.setMinimized(value) }
+  setMinimized(value: boolean): void {
+    this.minimized = value
+    this.receiver?.setMinimized(value)
+  }
 
   stop(sessionId: string, reason: ScreenEndReason = 'user'): void {
     const s = this.active()
@@ -181,14 +302,31 @@ export class RemoteViewService extends EventEmitter {
     const s = this.active()
     if (s) this.stop(s.sessionId, reason)
   }
-  checkPeer(): void { if (this.active() && !this.peerValid()) this.stopAll('disconnected') }
+  checkPeer(): void {
+    if (this.active() && !this.peerValid()) this.stopAll('disconnected')
+  }
 
-  private begin(peerId: string, peer: ScreenPeer, sessionId: string, role: ScreenState['role']): void {
+  private begin(
+    peerId: string,
+    peer: ScreenPeer,
+    sessionId: string,
+    role: ScreenState['role']
+  ): void {
     this.minimized = false
     this.startedMono = null
     this.tcpPort = peer.tcpPort
-    this.state = { revision: 0, sessionId, peerId, peerName: peer.name, peerIp: peer.ip, role,
-      phase: role === 'viewer' ? 'requesting' : 'awaiting-consent', mode: 'auto', targetFps: 10, requestedAt: Date.now() }
+    this.state = {
+      revision: 0,
+      sessionId,
+      peerId,
+      peerName: peer.name,
+      peerIp: peer.ip,
+      role,
+      phase: role === 'viewer' ? 'requesting' : 'awaiting-consent',
+      mode: 'auto',
+      targetFps: 10,
+      requestedAt: Date.now()
+    }
     this.phase(this.state.phase, SCREEN_REQUEST_TIMEOUT_MS, true)
   }
   private phase(phase: ScreenState['phase'], timeout?: number, initial = false): void {
@@ -207,7 +345,8 @@ export class RemoteViewService extends EventEmitter {
     s.phase = 'ended'
     s.reason = reason
     s.endedAt = Date.now()
-    if (this.startedMono !== null) s.durationMs = Math.max(0, Math.round(this.now() - this.startedMono))
+    if (this.startedMono !== null)
+      s.durationMs = Math.max(0, Math.round(this.now() - this.startedMono))
     clearTimeout(this.timer)
     this.token = null
     this.control?.abort()
@@ -219,8 +358,12 @@ export class RemoteViewService extends EventEmitter {
     this.remember(s.peerId, s.sessionId)
     this.publish(true)
   }
-  private active(): ScreenState | null { return this.state?.phase !== 'ended' ? this.state : null }
-  private matches(id: string): boolean { return this.active()?.sessionId === id }
+  private active(): ScreenState | null {
+    return this.state?.phase !== 'ended' ? this.state : null
+  }
+  private matches(id: string): boolean {
+    return this.active()?.sessionId === id
+  }
   private peerValid(): boolean {
     const s = this.active()
     const p = s ? this.deps.peer(s.peerId) : null
@@ -243,13 +386,15 @@ export class RemoteViewService extends EventEmitter {
   }
   private prune(): void {
     const now = this.now()
-    for (const [key, at] of this.terminal) if (now - at >= SCREEN_TERMINAL_TTL_MS) this.terminal.delete(key)
+    for (const [key, at] of this.terminal)
+      if (now - at >= SCREEN_TERMINAL_TTL_MS) this.terminal.delete(key)
   }
   private remember(peer: string, id: string): void {
     this.prune()
     const key = `${peer}|${id}`
     if (this.terminal.has(key)) return
-    if (this.terminal.size >= SCREEN_TERMINAL_MAX) this.terminal.delete(this.terminal.keys().next().value!)
+    if (this.terminal.size >= SCREEN_TERMINAL_MAX)
+      this.terminal.delete(this.terminal.keys().next().value!)
     this.terminal.set(key, this.now())
   }
   private allow(map: Map<string, number>, peer: string): boolean {

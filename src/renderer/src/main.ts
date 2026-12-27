@@ -18,12 +18,14 @@ async function bootstrap(): Promise<void> {
     const snapshot = shallowRef<SettingsView>()
     const content = shallowRef<Component>()
     const frameReady = Promise.all([
-      import('./MainWindowFrame.vue'), window.pantry.getAppInfo(), initLanguage(snapshot)
+      import('./MainWindowFrame.vue'),
+      window.pantry.getAppInfo(),
+      initLanguage(snapshot)
     ]).then(([frame, info]) => {
       mount(frame.default, { info, snapshot, content })
       // 让控件绘制和列表 IPC 与后续模块解析重叠。最小化或离屏时不能依赖动画帧唤醒。
       if (document.hidden) return
-      return new Promise<void>(resolve => {
+      return new Promise<void>((resolve) => {
         const fallback = window.setTimeout(resolve, 32)
         requestAnimationFrame(() => {
           clearTimeout(fallback)
@@ -44,14 +46,14 @@ async function bootstrap(): Promise<void> {
 
 function mount(root: Component, props: Record<string, unknown> | null): void {
   const app = createApp(root, props).use(createPinia())
-  app.config.errorHandler = error => {
+  app.config.errorHandler = (error) => {
     window.pantry.reportDiagnosticError('vue', error instanceof Error ? error.name : 'Error')
     console.error(error)
   }
   app.mount('#app')
 }
 
-void bootstrap().catch(error => {
+void bootstrap().catch((error) => {
   window.pantry.reportDiagnosticError('bootstrap', error instanceof Error ? error.name : 'Error')
   console.error(error)
 })

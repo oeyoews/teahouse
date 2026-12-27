@@ -3,15 +3,33 @@ import type { NwtMessage } from '../../../shared/nwt'
 import { continuesNwtText, createNwtBubbles } from './nwt-bubbles'
 import { nwtHitBubbleId } from './nwt-search-position'
 
-const text: NwtMessage = { id: '8', ip: '192.0.2.4', at: 1, state: 'received', text: '项目组😄 https://example.org/。' }
+const text: NwtMessage = {
+  id: '8',
+  ip: '192.0.2.4',
+  at: 1,
+  state: 'received',
+  text: '项目组😄 https://example.org/。'
+}
 
 it('兼容回执按相邻同状态收紧，失败、部分发送和待确认始终保留', () => {
-  for (const state of ['acknowledged', 'sent', 'received', 'failed', 'pending', 'partial', 'unconfirmed'] as const) {
+  for (const state of [
+    'acknowledged',
+    'sent',
+    'received',
+    'failed',
+    'pending',
+    'partial',
+    'unconfirmed'
+  ] as const) {
     const current = { ...text, state }
     const next = { ...current, id: '9' }
-    expect(continuesNwtText(current, next)).toBe(['acknowledged', 'sent', 'received'].includes(state))
+    expect(continuesNwtText(current, next)).toBe(
+      ['acknowledged', 'sent', 'received'].includes(state)
+    )
     expect(continuesNwtText(current)).toBe(false)
-    expect(continuesNwtText(current, { ...next, state: state === 'sent' ? 'acknowledged' : 'sent' })).toBe(false)
+    expect(
+      continuesNwtText(current, { ...next, state: state === 'sent' ? 'acknowledged' : 'sent' })
+    ).toBe(false)
     expect(continuesNwtText(current, { ...next, at: current.at + 120_001 })).toBe(false)
   }
 })
@@ -31,7 +49,11 @@ it('附件、通知与图文中的文字片段独立显示，原生单段文字�
   const part = { kind: 'text', text: '正文' } as const
   const plain = split({ ...text, id: '9', parts: [part] })[0]
   expect(continuesNwtText(text, plain)).toBe(true)
-  const mixed = split({ ...text, id: '10', parts: [part, { kind: 'image', key: 'k', state: 'loading' }] })
+  const mixed = split({
+    ...text,
+    id: '10',
+    parts: [part, { kind: 'image', key: 'k', state: 'loading' }]
+  })
   const file: NwtMessage = { ...text, id: '11', file: { name: 'a', size: 2, state: 'offered' } }
   const notice: NwtMessage = { ...text, id: '12', notice: 'nudge' }
   for (const item of [file, notice, ...mixed]) {
@@ -42,17 +64,21 @@ it('附件、通知与图文中的文字片段独立显示，原生单段文字�
 
 it('上翻只解析新增消息，原来的链接、表情及图文定位保持不变', () => {
   const split = createNwtBubbles(false)
-  const mixed: NwtMessage = { ...text, id: '9', parts: [
-    { kind: 'image', key: 'k', state: 'ready', viewerId: 'pic' },
-    { kind: 'text', text: text.text }
-  ] }
+  const mixed: NwtMessage = {
+    ...text,
+    id: '9',
+    parts: [
+      { kind: 'image', key: 'k', state: 'ready', viewerId: 'pic' },
+      { kind: 'text', text: text.text }
+    ]
+  }
   const page = [text, mixed].flatMap(split)
   const expanded = [{ ...text, id: '7' }, text, mixed].flatMap(split)
   expect(expanded[1]).toBe(page[0])
   expect(expanded[3]).toBe(page[2])
   expect(page[0].segments).toEqual(page[2].segments)
-  expect(page[0].segments?.find(s => s.emoji)?.text).toBe('😄')
-  expect(page[0].segments?.find(s => s.url)?.url).toBe('https://example.org/')
+  expect(page[0].segments?.find((s) => s.emoji)?.text).toBe('😄')
+  expect(page[0].segments?.find((s) => s.url)?.url).toBe('https://example.org/')
   expect(nwtHitBubbleId(expanded, '9', '项目组')).toBe('9/1')
 })
 
@@ -63,22 +89,36 @@ it('私聊和群聊的混合消息只给可打开的网址加链接，原文和�
   for (const group of [false, true]) {
     const split = createNwtBubbles(group)
     const bubbles = split({
-      ...text, text: body, parts: [{ kind: 'text', text: body }, { kind: 'unavailable' }]
+      ...text,
+      text: body,
+      parts: [{ kind: 'text', text: body }, { kind: 'unavailable' }]
     })
-    expect(bubbles.map(b => b.notice)).toEqual([undefined, 'native-media'])
+    expect(bubbles.map((b) => b.notice)).toEqual([undefined, 'native-media'])
     const segments = bubbles[0].segments!
-    expect(segments.map(s => s.text).join('')).toBe(body)
-    expect(segments.filter(s => s.url).map(s => s.url)).toEqual([url])
+    expect(segments.map((s) => s.text).join('')).toBe(body)
+    expect(segments.filter((s) => s.url).map((s) => s.url)).toEqual([url])
     expect(split({ ...text, text: limit })[0].segments?.[0].url).toBe(limit)
   }
 })
 
 it('同一 ID 的图片和文字状态更新立即生效，仅单聊纯图需要图片已读标记', () => {
   const split = createNwtBubbles(false)
-  const image: NwtMessage = { ...text, text: '', parts: [{ kind: 'image', key: 'k', state: 'loading' }] }
+  const image: NwtMessage = {
+    ...text,
+    text: '',
+    parts: [{ kind: 'image', key: 'k', state: 'loading' }]
+  }
   expect(split(image)[0].loadingImage).toBe(true)
-  const ready: NwtMessage = { ...image, parts: [{ kind: 'image', key: 'k', state: 'ready', viewerId: 'pic' }] }
-  expect(split(ready)[0]).toMatchObject({ imageKey: 'k', viewerId: 'pic', imageReadId: image.id, loadingImage: false })
+  const ready: NwtMessage = {
+    ...image,
+    parts: [{ kind: 'image', key: 'k', state: 'ready', viewerId: 'pic' }]
+  }
+  expect(split(ready)[0]).toMatchObject({
+    imageKey: 'k',
+    viewerId: 'pic',
+    imageReadId: image.id,
+    loadingImage: false
+  })
   expect(createNwtBubbles(true)(ready)[0].imageReadId).toBeUndefined()
   expect(split({ ...text, text: '变更' })[0].segments?.[0].text).toBe('变更')
 })

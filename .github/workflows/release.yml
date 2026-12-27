@@ -13,20 +13,20 @@ on:
       - main
       - codex/nwt-compat-lab
     tags:
-      - "v*"
+      - 'v*'
 
 permissions:
   contents: read
 
 env:
-  CI: "true"
-  NWT_PACKAGE_TESTS: "1"
-  NO_UPDATE_NOTIFIER: "1"
-  ELECTRON_MIRROR: "https://github.com/electron/electron/releases/download/"
-  ELECTRON_BUILDER_BINARIES_MIRROR: "https://github.com/electron-userland/electron-builder-binaries/releases/download/"
+  CI: 'true'
+  NWT_PACKAGE_TESTS: '1'
+  NO_UPDATE_NOTIFIER: '1'
+  ELECTRON_MIRROR: 'https://github.com/electron/electron/releases/download/'
+  ELECTRON_BUILDER_BINARIES_MIRROR: 'https://github.com/electron-userland/electron-builder-binaries/releases/download/'
 
   NWT_DOWNLOAD_CACHE: ${{ github.workspace }}/.cache/downloads/nwt
-  npm_config_logs_max: "0"
+  npm_config_logs_max: '0'
   npm_config_cache: ${{ github.workspace }}/.cache/downloads/npm
   ELECTRON_CACHE: ${{ github.workspace }}/.cache/downloads/electron
   electron_config_cache: ${{ github.workspace }}/.cache/downloads/electron
@@ -84,7 +84,7 @@ jobs:
         env:
           # 决议 #60：禁用打包硬链接优化 —— deb 归档内跨 /usr 与 /opt 的硬链接
           # 条目会让 UOS 深度安装器解包失败（"断开的管道"）。
-          USE_HARD_LINKS: "false"
+          USE_HARD_LINKS: 'false'
         run: npx --no-install electron-builder --config.electronDist=node_modules/electron/dist --linux deb:x64 AppImage:x64 --publish never
 
       - name: 校验 Linux 打包 native 模块 glibc 基线
@@ -385,7 +385,7 @@ jobs:
       - name: 打包 macOS 并测试成品剪贴板及兼容设置
         env:
           # 仍使用 Deflate ZIP 和 UDZO 镜像。默认 ZIP 7 级在 Intel 上比 5 级慢很多。
-          ELECTRON_BUILDER_COMPRESSION_LEVEL: "5"
+          ELECTRON_BUILDER_COMPRESSION_LEVEL: '5'
         run: bash scripts/ci-package-macos.sh ${{ matrix.arch }} --test-ui
 
       - name: 生成 SHA-256 清单
@@ -425,7 +425,8 @@ jobs:
     if: >-
       github.ref == 'refs/heads/codex/nwt-compat-lab' &&
       (inputs.platform == 'all' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[nwt-release]')))
-    needs: [linux-debian10-uos20-x64, linux-debian10-uos20-arm64, windows7-x64, windows7-ia32, macos]
+    needs:
+      [linux-debian10-uos20-x64, linux-debian10-uos20-arm64, windows7-x64, windows7-ia32, macos]
     runs-on: ubuntu-22.04
     concurrency:
       group: publish-nwt-test

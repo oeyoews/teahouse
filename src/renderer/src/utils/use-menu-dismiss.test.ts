@@ -2,7 +2,9 @@ import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useMenuDismiss } from './use-menu-dismiss'
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 it('菜单内部移动焦点不关闭，外部按下、聚焦或窗口失焦收起，卸载清除监听', async () => {
   const doc = new EventTarget()

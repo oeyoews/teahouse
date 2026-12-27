@@ -46,7 +46,10 @@ describe('@ 成员面板键盘导航与实时过滤（决议 #318）', () => {
     expect(body).toMatch(/mentionMembers\.value\.length === 0/)
     expect(body).toMatch(/pendingMentionAt\.value = at/)
     expect(body).toMatch(/showMentionPicker\.value = true/)
-    const watchBlock = source.slice(source.indexOf('watch(draft, (next, prev)'), source.indexOf('watch(\n  () => [peer.value'))
+    const watchBlock = source.slice(
+      source.indexOf('watch(draft, (next, prev)'),
+      source.indexOf('watch(\n  () => [peer.value')
+    )
     expect(watchBlock.indexOf('openMentionFromInsertion(prev, next)')).toBeGreaterThan(-1)
     expect(watchBlock.indexOf('openMentionFromInsertion(prev, next)')).toBeLessThan(
       watchBlock.indexOf('syncMentionQuery')

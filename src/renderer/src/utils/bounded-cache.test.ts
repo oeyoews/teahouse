@@ -50,7 +50,8 @@ describe('RetryableAsyncValue', () => {
 
   it('初始化失败后清空失败 Promise，下一次调用可以重试', async () => {
     const value = new RetryableAsyncValue<string>()
-    const factory = vi.fn()
+    const factory = vi
+      .fn()
       .mockRejectedValueOnce(new Error('首次失败'))
       .mockResolvedValueOnce('ready')
 

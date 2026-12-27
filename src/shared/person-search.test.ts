@@ -3,16 +3,29 @@ import { matchesPerson, personMatchRank } from './person-search'
 
 describe('人员姓名搜索', () => {
   it.each([
-    ['张三', 'zs'], ['李小明', ' L X m '], ['赵钱孙李', 'ＺＱＳＬ'],
-    ['王晓芳', 'wx'], ['销售部·陈伟', 'cw'], ['阿布', 'a'], ['欧阳雪', 'oyx'],
-    ['曾小乐', 'zxl'], ['曾小乐', 'zxy'], ['单晓明', 'sxm'], ['仇静', 'qj'],
-    ['解雨', 'xy'], ['张 Alice', 'za'], ['Lin Mei', 'lm'], ['刘德華', 'ldh']
+    ['张三', 'zs'],
+    ['李小明', ' L X m '],
+    ['赵钱孙李', 'ＺＱＳＬ'],
+    ['王晓芳', 'wx'],
+    ['销售部·陈伟', 'cw'],
+    ['阿布', 'a'],
+    ['欧阳雪', 'oyx'],
+    ['曾小乐', 'zxl'],
+    ['曾小乐', 'zxy'],
+    ['单晓明', 'sxm'],
+    ['仇静', 'qj'],
+    ['解雨', 'xy'],
+    ['张 Alice', 'za'],
+    ['Lin Mei', 'lm'],
+    ['刘德華', 'ldh']
   ])('%s 可用 %s 查找', (name, query) => {
     expect(matchesPerson(query, [name])).toBe(true)
   })
 
   it('首字母覆盖各拼音分组', () => {
-    expect(matchesPerson('abcdefghjklmnopqrstwxyz', ['安白曹邓鄂方郭黄蒋孔李马倪欧潘钱任孙唐吴徐杨赵'])).toBe(true)
+    expect(
+      matchesPerson('abcdefghjklmnopqrstwxyz', ['安白曹邓鄂方郭黄蒋孔李马倪欧潘钱任孙唐吴徐杨赵'])
+    ).toBe(true)
   })
 
   it('昵称和备注独立匹配，部门与 IP 保留原文匹配', () => {

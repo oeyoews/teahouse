@@ -23,7 +23,9 @@ export async function listenAdapterBroadcast(
       socket.once('error', reject)
       socket.bind(port, linux ? broadcast : '0.0.0.0', () => {
         socket.removeListener('error', reject)
-        socket.on('error', () => { /* 临时收包错误不影响单播通道。 */ })
+        socket.on('error', () => {
+          /* 临时收包错误不影响单播通道。 */
+        })
         resolve()
       })
     })

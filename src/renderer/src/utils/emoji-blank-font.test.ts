@@ -19,7 +19,8 @@ describe('PantryEmojiBlank 等宽空白字形字体', () => {
     const missing: string[] = []
     for (const item of COMPAT_EMOJIS) {
       for (const ch of Array.from(item.char)) {
-        if (font.charToGlyphIndex(ch) <= 0) missing.push(`${item.char} U+${ch.codePointAt(0)!.toString(16)}`)
+        if (font.charToGlyphIndex(ch) <= 0)
+          missing.push(`${item.char} U+${ch.codePointAt(0)!.toString(16)}`)
       }
     }
     expect(missing).toEqual([])

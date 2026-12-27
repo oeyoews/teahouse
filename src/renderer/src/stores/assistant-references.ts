@@ -1,5 +1,9 @@
 import { onScopeDispose, ref, shallowRef, watch } from 'vue'
-import type { AssistantSource, AssistantSourceRef, AssistantResult } from '../../../shared/assistant'
+import type {
+  AssistantSource,
+  AssistantSourceRef,
+  AssistantResult
+} from '../../../shared/assistant'
 import { useAssistantStore } from './assistant'
 import { useChatStore } from './chat'
 import { tr } from '../utils/i18n'
@@ -30,12 +34,21 @@ export function useAssistantReferences<T extends { source: AssistantSource }, A 
   }
 
   function allowed(id: string): boolean {
-    return assistant.settings.enabled && !assistant.settings.excluded.includes(id) && chat.pendingRemoval?.convId !== id
+    return (
+      assistant.settings.enabled &&
+      !assistant.settings.excluded.includes(id) &&
+      chat.pendingRemoval?.convId !== id
+    )
   }
 
   function find(source: AssistantSourceRef): T | undefined {
-    return items.value.find(item => item.source.msgId === source.msgId && item.source.convId === source.convId &&
-      item.source.seq === source.seq && item.source.ts === source.ts)
+    return items.value.find(
+      (item) =>
+        item.source.msgId === source.msgId &&
+        item.source.convId === source.convId &&
+        item.source.seq === source.seq &&
+        item.source.ts === source.ts
+    )
   }
 
   async function run(request: Request<A>): Promise<boolean> {
@@ -47,20 +60,22 @@ export function useAssistantReferences<T extends { source: AssistantSource }, A 
       const reply = await perform(request)
       if (current !== generation) return false
       if (reply.ok) {
-        items.value = reply.value.filter(item => allowed(item.source.convId))
+        items.value = reply.value.filter((item) => allowed(item.source.convId))
         return true
       }
       if (reply.error === 'temporary') {
         items.value = []
         error.value = describe('temporary')
       } else if (reply.error === 'stale' || reply.error === 'excluded') {
-        if ('source' in request) items.value = items.value.filter(item => item.source.msgId !== request.source.msgId)
+        if ('source' in request)
+          items.value = items.value.filter((item) => item.source.msgId !== request.source.msgId)
         error.value = describe('stale')
       } else {
         error.value = request.action === 'list' ? describe('load') : describe('save')
       }
     } catch {
-      if (current === generation) error.value = request.action === 'list' ? describe('load') : tr('保存失败，请重试。')
+      if (current === generation)
+        error.value = request.action === 'list' ? describe('load') : tr('保存失败，请重试。')
     } finally {
       if (current === generation) busy.value = false
     }
@@ -94,7 +109,11 @@ export function useAssistantReferences<T extends { source: AssistantSource }, A 
 
   function update(convId: string, invalid: boolean): void {
     if (!invalid && !followProgress) return
-    if (!assistant.settings.enabled || (!busy.value && !items.value.some(t => t.source.convId === convId))) return
+    if (
+      !assistant.settings.enabled ||
+      (!busy.value && !items.value.some((t) => t.source.convId === convId))
+    )
+      return
     if (invalid) {
       refresh()
       return
@@ -110,19 +129,33 @@ export function useAssistantReferences<T extends { source: AssistantSource }, A 
   // 仅主窗口订阅。设置窗口不能读取待办或消息。
   function listen(): () => void {
     const stops = [
-      watch([() => assistant.settings.enabled ? assistant.settings.revision : -1, () => chat.selfId,
-        () => chat.pendingRemoval?.convId], refresh, { immediate: true, flush: 'sync' }),
-      window.pantry.onMsgStatus(ev => {
-        if (ev.status === 'sent' || ev.status === 'recalled') update(ev.convId, ev.status === 'recalled')
+      watch(
+        [
+          () => (assistant.settings.enabled ? assistant.settings.revision : -1),
+          () => chat.selfId,
+          () => chat.pendingRemoval?.convId
+        ],
+        refresh,
+        { immediate: true, flush: 'sync' }
+      ),
+      window.pantry.onMsgStatus((ev) => {
+        if (ev.status === 'sent' || ev.status === 'recalled')
+          update(ev.convId, ev.status === 'recalled')
       }),
-      window.pantry.onMsgUpdated(msg => { if (msg.kind === 'text') update(msg.convId, true) }),
-      window.pantry.onConvsUpdated(update => {
-        if ((busy.value || items.value.length) && ('rows' in update || update.removed.length)) refresh()
+      window.pantry.onMsgUpdated((msg) => {
+        if (msg.kind === 'text') update(msg.convId, true)
+      }),
+      window.pantry.onConvsUpdated((update) => {
+        if ((busy.value || items.value.length) && ('rows' in update || update.removed.length))
+          refresh()
       })
     ]
-    if (followProgress) stops.push(window.pantry.onMsgNew(msg => {
-      if (msg.kind === 'text' && msg.status === 'sent') update(msg.convId, false)
-    }))
+    if (followProgress)
+      stops.push(
+        window.pantry.onMsgNew((msg) => {
+          if (msg.kind === 'text' && msg.status === 'sent') update(msg.convId, false)
+        })
+      )
     return () => {
       for (const stop of stops) stop()
       reset()

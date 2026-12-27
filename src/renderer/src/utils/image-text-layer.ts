@@ -31,17 +31,32 @@ export function getImageTextLineBoxes(
   width: number,
   height: number
 ): ImageTextLineBox[] {
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0 || lines.length > 5000) {
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    lines.length > 5000
+  ) {
     return []
   }
   return lines
     .map((line, key) => ({ line, key }))
     .filter(({ line }) => {
       const { x0, y0, x1, y1 } = line.bbox
-      return line.text.length > 0 && line.text.length <= 2000 &&
-        Number.isSafeInteger(line.lineIndex) && line.lineIndex >= 0 &&
+      return (
+        line.text.length > 0 &&
+        line.text.length <= 2000 &&
+        Number.isSafeInteger(line.lineIndex) &&
+        line.lineIndex >= 0 &&
         [x0, y0, x1, y1].every(Number.isFinite) &&
-        x1 > x0 && y1 > y0 && x0 < width && y0 < height && x1 > 0 && y1 > 0
+        x1 > x0 &&
+        y1 > y0 &&
+        x0 < width &&
+        y0 < height &&
+        x1 > 0 &&
+        y1 > 0
+      )
     })
     .sort((a, b) => a.line.lineIndex - b.line.lineIndex)
     .map(({ line, key }) => {
@@ -65,24 +80,32 @@ export function layoutImageTextLines(
 ): ImageTextLineLayout[] {
   return lines.flatMap((line) => {
     const metrics = measure(line)
-    if (!metrics || !Object.values(metrics).every(Number.isFinite) || metrics.width <= 0 || metrics.height <= 0) return []
+    if (
+      !metrics ||
+      !Object.values(metrics).every(Number.isFinite) ||
+      metrics.width <= 0 ||
+      metrics.height <= 0
+    )
+      return []
     const scaleX = line.width / metrics.width
     const scaleY = line.height / metrics.height
     // 行高从测量基准改成真实文字盒高度后，基线随半行距移动；一并补偿原生选区偏移。
     const offsetY = metrics.offsetY + (metrics.height - IMAGE_TEXT_MEASURE_SIZE) / 2
     // ponytail: 按整行拟合字位；特殊排版需要精确字位时再扩展 OCR 字符坐标。
-    return [{
-      key: line.key,
-      text: line.text,
-      style: {
-        left: `${line.left - metrics.offsetX * scaleX}px`,
-        top: `${line.top - offsetY * scaleY}px`,
-        width: `${metrics.width}px`,
-        height: `${metrics.height}px`,
-        fontSize: `${IMAGE_TEXT_MEASURE_SIZE}px`,
-        lineHeight: `${metrics.height}px`,
-        transform: `scale(${scaleX}, ${scaleY})`
+    return [
+      {
+        key: line.key,
+        text: line.text,
+        style: {
+          left: `${line.left - metrics.offsetX * scaleX}px`,
+          top: `${line.top - offsetY * scaleY}px`,
+          width: `${metrics.width}px`,
+          height: `${metrics.height}px`,
+          fontSize: `${IMAGE_TEXT_MEASURE_SIZE}px`,
+          lineHeight: `${metrics.height}px`,
+          transform: `scale(${scaleX}, ${scaleY})`
+        }
       }
-    }]
+    ]
   })
 }

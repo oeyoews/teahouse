@@ -51,8 +51,14 @@ export function createConversationDrafts() {
     if (!slot.editor && !slot.saved && !slot.sending) slots.delete(key)
   }
 
-  function save(key: string, slot: DraftSlot, text: DraftText, attachments: DraftAttachment[]): void {
-    slot.saved = text.text || text.replyToId || attachments.length ? { ...text, attachments } : undefined
+  function save(
+    key: string,
+    slot: DraftSlot,
+    text: DraftText,
+    attachments: DraftAttachment[]
+  ): void {
+    slot.saved =
+      text.text || text.replyToId || attachments.length ? { ...text, attachments } : undefined
     update(key, !!(text.text.trim() || text.replyToId || attachments.length))
     releaseEmpty(key, slot)
   }
@@ -65,8 +71,15 @@ export function createConversationDrafts() {
     for (const item of slot.saved?.attachments ?? []) editor.attachments.restore(item)
     slot.saved = undefined
     const stop = watch(
-      () => !!(editor.draft.value.trim() || editor.replyToId?.value || editor.attachments.items.value.length),
-      present => { if (slots.get(key) === slot) update(key, present) },
+      () =>
+        !!(
+          editor.draft.value.trim() ||
+          editor.replyToId?.value ||
+          editor.attachments.items.value.length
+        ),
+      (present) => {
+        if (slots.get(key) === slot) update(key, present)
+      },
       { immediate: true, flush: 'sync' }
     )
     return () => {
@@ -78,17 +91,28 @@ export function createConversationDrafts() {
         ({ file, name, path, size, pending }) => ({ file, name, path, size, pending })
       )
       save(key, slot, readText(editor), attachments)
-      const current = attachments.find(item => item.pending)
-      if (current?.pending) void current.pending.then(sent => {
-        // 重开后由新编辑器接管。只修正仍属于这次切换的快照，不能按文件名删掉后续粘贴。
-        if (slots.get(key) !== slot || slot.saved?.attachments !== attachments) return
-        current.pending = undefined
-        if (sent) save(key, slot, slot.saved, attachments.filter(item => item !== current))
-      })
+      const current = attachments.find((item) => item.pending)
+      if (current?.pending)
+        void current.pending.then((sent) => {
+          // 重开后由新编辑器接管。只修正仍属于这次切换的快照，不能按文件名删掉后续粘贴。
+          if (slots.get(key) !== slot || slot.saved?.attachments !== attachments) return
+          current.pending = undefined
+          if (sent)
+            save(
+              key,
+              slot,
+              slot.saved,
+              attachments.filter((item) => item !== current)
+            )
+        })
     }
   }
 
-  async function sendText(key: string, original: DraftText, submit: () => Promise<boolean>): Promise<boolean> {
+  async function sendText(
+    key: string,
+    original: DraftText,
+    submit: () => Promise<boolean>
+  ): Promise<boolean> {
     const slot = slots.get(key)
     if (!slot?.editor) return false
     slot.sending++
@@ -104,7 +128,9 @@ export function createConversationDrafts() {
           const later = slot.editor ? readText(slot.editor) : slot.saved
           const restored = {
             text: original.text + (later?.text ? '\n' + later.text : ''),
-            mentionIds: [...new Set([...(original.mentionIds ?? []), ...(later?.mentionIds ?? [])])],
+            mentionIds: [
+              ...new Set([...(original.mentionIds ?? []), ...(later?.mentionIds ?? [])])
+            ],
             replyToId: later?.replyToId ?? original.replyToId
           }
           if (slot.editor) writeText(slot.editor, restored)
@@ -136,6 +162,9 @@ export function createConversationDrafts() {
   return markRaw({
     has: (key: string) => ids.has(key) || formattedIds.has(key),
     getFormatted: (key: string) => formatted.get(key) ?? '',
-    setFormatted, bind, sendText, remove
+    setFormatted,
+    bind,
+    sendText,
+    remove
   })
 }

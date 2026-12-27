@@ -12,7 +12,10 @@ interface Layout<T> {
 }
 
 // 行高、滚动位置和 ResizeObserver 都使用 CSS 像素。等高列表无需为每一项分配坐标。
-export function listLayout<T>(items: readonly T[], height: number | ((item: T) => number)): Layout<T> {
+export function listLayout<T>(
+  items: readonly T[],
+  height: number | ((item: T) => number)
+): Layout<T> {
   const count = items.length
   if (typeof height === 'number') {
     return {
@@ -41,13 +44,19 @@ export function listLayout<T>(items: readonly T[], height: number | ((item: T) =
 }
 
 // 置顶或上下线排序时保留第一条可见记录和行内偏移。位于顶部时直接显示新内容。
-export function anchorDelta<T>(old: Layout<T>, current: Layout<T>, y: number, keyOf: (item: T) => string): number {
+export function anchorDelta<T>(
+  old: Layout<T>,
+  current: Layout<T>,
+  y: number,
+  keyOf: (item: T) => string
+): number {
   if (y <= 0) return 0
   const index = old.indexAt(y)
   if (index === old.items.length) return 0
   const key = keyOf(old.items[index])
-  if (index < current.items.length && keyOf(current.items[index]) === key) return current.top(index) - old.top(index)
-  const next = current.items.findIndex(item => keyOf(item) === key)
+  if (index < current.items.length && keyOf(current.items[index]) === key)
+    return current.top(index) - old.top(index)
+  const next = current.items.findIndex((item) => keyOf(item) === key)
   return next < 0 ? 0 : current.top(next) - old.top(index)
 }
 

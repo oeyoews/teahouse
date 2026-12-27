@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  canRecallAt,
-  formatRecallMenuMeta,
-  isRecallMenuUrgent,
-  recallRemainingMs
-} from './recall'
+import { canRecallAt, formatRecallMenuMeta, isRecallMenuUrgent, recallRemainingMs } from './recall'
 
 describe('撤回倒计时工具', () => {
   it('按剩余毫秒生成撤回菜单文案', () => {

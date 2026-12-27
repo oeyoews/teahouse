@@ -70,7 +70,11 @@ function selectionRange(): { start: number; end: number } {
     return { start: end, end }
   }
   // 原生多行输入尚未展平时，按与草稿相同的分行规则计算选区，保留中间插入点。
-  if (el.querySelector('div,p') && el.contains(selection.anchorNode) && el.contains(selection.focusNode)) {
+  if (
+    el.querySelector('div,p') &&
+    el.contains(selection.anchorNode) &&
+    el.contains(selection.focusNode)
+  ) {
     const prefix = document.createRange()
     prefix.setStart(el, 0)
     const selected = selection.getRangeAt(0)

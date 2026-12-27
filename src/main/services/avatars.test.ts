@@ -107,19 +107,39 @@ describe('AvatarService', () => {
     const messenger = new FakeMessenger()
     const hash = 'a'.repeat(64)
     const group: GroupMeta = {
-      groupId: 'g', name: '测试群', members: ['self', 'a', 'b'], rev: 1,
-      updatedBy: 'self', updatedTs: 1, creatorIp: '', creatorId: 'self', ownerId: 'self',
-      adminIds: [], avatarHash: hash, adminSecretHash: '', adminHint: '', description: '', announce: ''
+      groupId: 'g',
+      name: '测试群',
+      members: ['self', 'a', 'b'],
+      rev: 1,
+      updatedBy: 'self',
+      updatedTs: 1,
+      creatorIp: '',
+      creatorId: 'self',
+      ownerId: 'self',
+      adminIds: [],
+      avatarHash: hash,
+      adminSecretHash: '',
+      adminHint: '',
+      description: '',
+      announce: ''
     }
     groups.rows.set('g', group)
-    groups.rows.set('other', { ...group, groupId: 'other', members: ['a'], avatarHash: 'c'.repeat(64) })
+    groups.rows.set('other', {
+      ...group,
+      groupId: 'other',
+      members: ['a'],
+      avatarHash: 'c'.repeat(64)
+    })
     groups.rows.set('default', { ...group, groupId: 'default', avatarHash: '' })
     const list = vi.spyOn(groups, 'list')
     const has = vi.fn(async () => true)
     const service = new AvatarService({
-      selfId: 'self', registry: registry as unknown as PeerRegistry,
-      messenger: messenger as unknown as Messenger, groupRepo: groups as unknown as GroupRepo,
-      store: { has } as unknown as AvatarStore, getSelfProfile: () => profile('self')
+      selfId: 'self',
+      registry: registry as unknown as PeerRegistry,
+      messenger: messenger as unknown as Messenger,
+      groupRepo: groups as unknown as GroupRepo,
+      store: { has } as unknown as AvatarStore,
+      getSelfProfile: () => profile('self')
     })
     for (const id of ['a', 'b', 'c']) {
       registry.put(id, undefined)
@@ -144,7 +164,10 @@ describe('AvatarService', () => {
     has.mockResolvedValueOnce(false)
     registry.emit('profile-changed', 'a')
     await waitFor(() => messenger.sent.length === 1)
-    expect(messenger.sent[0]).toMatchObject({ peerId: 'a', env: { payload: { op: 'get', hash: 'd'.repeat(64) } } })
+    expect(messenger.sent[0]).toMatchObject({
+      peerId: 'a',
+      env: { payload: { op: 'get', hash: 'd'.repeat(64) } }
+    })
   })
 
   it('联系人头像按哈希去重请求，离线恢复上线后重试并通知就绪', async () => {
@@ -175,7 +198,10 @@ describe('AvatarService', () => {
       await waitFor(() => messenger.sent.length === 1)
       await service.ensurePeer('node-peer')
       expect(messenger.sent).toHaveLength(1)
-      expect(messenger.sent[0]).toMatchObject({ peerId: 'node-peer', env: { type: MSG_TYPES.avatar } })
+      expect(messenger.sent[0]).toMatchObject({
+        peerId: 'node-peer',
+        env: { type: MSG_TYPES.avatar }
+      })
 
       const avatarReady = new Promise<string>((resolve) => service.once('ready', resolve))
       messenger.emit(

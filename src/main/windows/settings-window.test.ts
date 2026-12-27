@@ -14,12 +14,18 @@ const electronMock = vi.hoisted(() => {
       setZoomFactor: vi.fn(),
       setBackgroundThrottling: vi.fn(),
       setWindowOpenHandler: vi.fn(),
-      on: vi.fn((event: string, handler: (...args: any[]) => void) => webHandlers.set(event, handler)),
+      on: vi.fn((event: string, handler: (...args: any[]) => void) =>
+        webHandlers.set(event, handler)
+      ),
       send: vi.fn()
     }
     this.setMenuBarVisibility = vi.fn()
-    this.once = vi.fn((event: string, handler: (...args: any[]) => void) => handlers.set(event, handler))
-    this.on = vi.fn((event: string, handler: (...args: any[]) => void) => handlers.set(event, handler))
+    this.once = vi.fn((event: string, handler: (...args: any[]) => void) =>
+      handlers.set(event, handler)
+    )
+    this.on = vi.fn((event: string, handler: (...args: any[]) => void) =>
+      handlers.set(event, handler)
+    )
     this.loadURL = vi.fn().mockResolvedValue(undefined)
     this.loadFile = loadFile
     this.show = vi.fn()
@@ -67,7 +73,9 @@ function makeParent(): Record<string, any> {
   }
 }
 
-async function loadSettingsWindow(platform: NodeJS.Platform): Promise<typeof import('./settings-window')> {
+async function loadSettingsWindow(
+  platform: NodeJS.Platform
+): Promise<typeof import('./settings-window')> {
   setPlatform(platform)
   vi.resetModules()
   return import('./settings-window')
@@ -180,7 +188,7 @@ describe('设置窗口模态层级', () => {
     expect(instance.show).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['timeout', 'crash'] as const)('首帧未就绪时 %s 能清理遮罩并重新打开', async reason => {
+  it.each(['timeout', 'crash'] as const)('首帧未就绪时 %s 能清理遮罩并重新打开', async (reason) => {
     const parent = makeParent()
     const { openSettingsWindow } = await loadSettingsWindow('linux')
     openSettingsWindow(parent as never, 100, 'light')
@@ -252,12 +260,13 @@ describe('设置窗口模态层级', () => {
     expect(instance.show).toHaveBeenCalledTimes(1)
   })
 
-
   it('冷启动网络深链接使用固定 settings/network 哈希', async () => {
     const { openSettingsWindow } = await loadSettingsWindow('win32')
     openSettingsWindow(null, 100, 'light', 'network')
     const instance = electronMock.instances[0]
-    expect(instance.loadFile).toHaveBeenCalledWith(expect.any(String), { hash: '/settings/network' })
+    expect(instance.loadFile).toHaveBeenCalledWith(expect.any(String), {
+      hash: '/settings/network'
+    })
   })
 
   it('已就绪窗口收到网络深链接事件且不新建或重载', async () => {

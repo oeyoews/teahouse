@@ -5,15 +5,17 @@ import { NwtSession } from './nwt'
 import { afterLoopbackClose, bindLoopbackPeer } from './test/loopback-peer'
 
 const cleanup: Array<() => Promise<void>> = []
-afterEach(async () => { for (const fn of cleanup.splice(0).reverse()) await fn() })
+afterEach(async () => {
+  for (const fn of cleanup.splice(0).reverse()) await fn()
+})
 
 async function closeUdp(socket: UdpSocket): Promise<void> {
-  await new Promise<void>(resolve => socket.close(() => resolve()))
+  await new Promise<void>((resolve) => socket.close(() => resolve()))
   await afterLoopbackClose()
 }
 
 async function closeTcp(server: Server): Promise<void> {
-  await new Promise<void>(resolve => server.close(() => resolve()))
+  await new Promise<void>((resolve) => server.close(() => resolve()))
   await afterLoopbackClose()
 }
 
@@ -31,22 +33,35 @@ async function bindUdp(port: number, address = '127.0.0.1'): Promise<UdpSocket> 
     socket.once('error', reject)
     socket.bind(port, address, () => resolve())
   })
-  cleanup.push(() => new Promise<void>(resolve => {
-    try { socket.close(() => resolve()) } catch { resolve() }
-  }))
+  cleanup.push(
+    () =>
+      new Promise<void>((resolve) => {
+        try {
+          socket.close(() => resolve())
+        } catch {
+          resolve()
+        }
+      })
+  )
   return socket
 }
 
 async function listenTcp(port: number): Promise<Server> {
-  const server = createServer(socket => socket.destroy())
+  const server = createServer((socket) => socket.destroy())
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, '127.0.0.1', () => resolve())
   })
-  cleanup.push(() => new Promise<void>(resolve => {
-    if (!server.listening) { resolve(); return }
-    server.close(() => resolve())
-  }))
+  cleanup.push(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!server.listening) {
+          resolve()
+          return
+        }
+        server.close(() => resolve())
+      })
+  )
   return server
 }
 
@@ -64,26 +79,34 @@ function sessionFor(port: number): NwtSession {
 }
 
 describe('legacy compatibility atomic startup', () => {
-  it.runIf(process.platform === 'linux')('rolls back both port pairs if the last broadcast bind fails', async () => {
-    const port = await sessionPort()
-    const nativePort = await sessionPort()
-    const address = '127.0.0.1', broadcast = '127.255.255.255'
-    const blocked = await bindUdp(nativePort, broadcast)
-    const session = new NwtSession({
-      identity: () => ({ nick: '启动测试', host: 'startup-test' }), changed: vi.fn(), port, nativePort,
-      adapterAddress: () => address, interfaces: () => [{ address, netmask: '255.0.0.0' }]
-    })
-    cleanup.push(() => session.setEnabled(false))
-    await session.setEnabled(true)
-    expect(session.enableIssue()).toBe('udp-9011-busy')
-    expect(session.isRunning()).toBe(false)
-    await closeUdp(await bindUdp(port, address))
-    await closeUdp(await bindUdp(port, broadcast))
-    await closeUdp(await bindUdp(nativePort, address))
-    await closeUdp(blocked)
-    await session.setEnabled(true)
-    expect(session.isRunning(), session.enableIssue()).toBe(true)
-  })
+  it.runIf(process.platform === 'linux')(
+    'rolls back both port pairs if the last broadcast bind fails',
+    async () => {
+      const port = await sessionPort()
+      const nativePort = await sessionPort()
+      const address = '127.0.0.1',
+        broadcast = '127.255.255.255'
+      const blocked = await bindUdp(nativePort, broadcast)
+      const session = new NwtSession({
+        identity: () => ({ nick: '启动测试', host: 'startup-test' }),
+        changed: vi.fn(),
+        port,
+        nativePort,
+        adapterAddress: () => address,
+        interfaces: () => [{ address, netmask: '255.0.0.0' }]
+      })
+      cleanup.push(() => session.setEnabled(false))
+      await session.setEnabled(true)
+      expect(session.enableIssue()).toBe('udp-9011-busy')
+      expect(session.isRunning()).toBe(false)
+      await closeUdp(await bindUdp(port, address))
+      await closeUdp(await bindUdp(port, broadcast))
+      await closeUdp(await bindUdp(nativePort, address))
+      await closeUdp(blocked)
+      await session.setEnabled(true)
+      expect(session.isRunning(), session.enableIssue()).toBe(true)
+    }
+  )
 
   it('fails closed on a UDP collision without leaking the primary socket, then retries cleanly', async () => {
     const port = await sessionPort()

@@ -1,6 +1,13 @@
 import { createServer, Socket, type Server } from 'node:net'
 import { createHash } from 'node:crypto'
-import { createReadStream, createWriteStream, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
+import {
+  createReadStream,
+  createWriteStream,
+  mkdirSync,
+  renameSync,
+  rmSync,
+  statSync
+} from 'node:fs'
 import { dirname, join, sep } from 'node:path'
 import { resolve as pathResolve } from 'node:path'
 import { EventEmitter } from 'node:events'
@@ -107,10 +114,7 @@ export class TransferServer extends EventEmitter {
         DEFAULT_SERVER_LIMITS.handshakeTimeoutMs
       ),
       idleTimeoutMs: positiveLimit(limits.idleTimeoutMs, DEFAULT_SERVER_LIMITS.idleTimeoutMs),
-      waitHeartbeatMs: positiveLimit(
-        limits.waitHeartbeatMs,
-        DEFAULT_SERVER_LIMITS.waitHeartbeatMs
-      )
+      waitHeartbeatMs: positiveLimit(limits.waitHeartbeatMs, DEFAULT_SERVER_LIMITS.waitHeartbeatMs)
     }
   }
 
@@ -127,7 +131,7 @@ export class TransferServer extends EventEmitter {
       server.once('error', reject)
       server.listen(this.requestedPort, this.bindAddress, () => {
         server.removeListener('error', reject)
-        server.on('error', error => this.emit('diagnostic-error', error)) // 运行期错误不致命
+        server.on('error', (error) => this.emit('diagnostic-error', error)) // 运行期错误不致命
         this.server = server
         resolve()
       })
@@ -261,9 +265,7 @@ export class TransferServer extends EventEmitter {
         send({ type: 'wait' })
       }, this.limits.waitHeartbeatMs)
     }
-    const trackStream = (
-      stream: ReturnType<ReadStreamFactory>
-    ): ReturnType<ReadStreamFactory> => {
+    const trackStream = (stream: ReturnType<ReadStreamFactory>): ReturnType<ReadStreamFactory> => {
       activeStreams.push(stream)
       stream.once('close', () => {
         activeStreams = activeStreams.filter((item) => item !== stream)
@@ -274,7 +276,10 @@ export class TransferServer extends EventEmitter {
     const reader = new FrameReader(
       (frame) => {
         if (socket.destroyed) return
-        if (screenFrames) { screenFrames(frame); return }
+        if (screenFrames) {
+          screenFrames(frame)
+          return
+        }
         if (firstFrame && frame.type === 'screen-open') {
           firstFrame = false
           socket.setTimeout(0)
@@ -283,7 +288,10 @@ export class TransferServer extends EventEmitter {
           return
         }
         firstFrame = false
-        if (frame.type.startsWith('screen-')) { socket.destroy(); return }
+        if (frame.type.startsWith('screen-')) {
+          socket.destroy()
+          return
+        }
         socket.setTimeout(this.limits.idleTimeoutMs)
         if (frame.type === 'finish') {
           // finish 只能确认这条连接已授权拉取过的传输。
@@ -291,7 +299,8 @@ export class TransferServer extends EventEmitter {
           return
         }
         if (frame.type === 'msg') {
-          const ok = this.lookup.receiveMessage?.(frame.envelope, socket.remoteAddress ?? '') ?? false
+          const ok =
+            this.lookup.receiveMessage?.(frame.envelope, socket.remoteAddress ?? '') ?? false
           if (ok) send({ type: 'msg-ack', ackFor: frame.envelope.id })
           else send({ type: 'err', reason: 'bad-msg' })
           return
@@ -339,7 +348,13 @@ export class TransferServer extends EventEmitter {
           ): void => {
             const data = asBuffer(chunk)
             sentBytes += data.length
-            this.emit('progress', pull.transferId, data.length, currentFile.fileId, offset + sentBytes)
+            this.emit(
+              'progress',
+              pull.transferId,
+              data.length,
+              currentFile.fileId,
+              offset + sentBytes
+            )
             if (!socket.write(data) && !waitingDrain) {
               waitingDrain = true
               stream.pause()
@@ -352,11 +367,17 @@ export class TransferServer extends EventEmitter {
           const finish = (sha256: string): void => {
             stopWaitHeartbeat()
             if (socket.destroyed) return
-            if (sentBytes !== len) { socket.destroy(); return }
-            socket.write(encodeFrame({ type: 'done', fileId: currentFile.fileId, sha256 } satisfies DoneFrame), (error) => {
-              // 只在完整字节和校验帧写出后记账；服务层按 fileId 去重、汇总整次传输。
-              if (!error) this.emit('file-served', pull.transferId, currentFile.fileId)
-            })
+            if (sentBytes !== len) {
+              socket.destroy()
+              return
+            }
+            socket.write(
+              encodeFrame({ type: 'done', fileId: currentFile.fileId, sha256 } satisfies DoneFrame),
+              (error) => {
+                // 只在完整字节和校验帧写出后记账；服务层按 fileId 去重、汇总整次传输。
+                if (!error) this.emit('file-served', pull.transferId, currentFile.fileId)
+              }
+            )
             busy = false
             this.releaseStreamStart(job)
             if (streamJob === job) streamJob = null
@@ -454,7 +475,15 @@ export interface IncomingFilePlan {
   isDir?: boolean
 }
 
-export type PullStage = 'connect' | 'connected' | 'prepare' | 'pull' | 'receive' | 'verify' | 'write' | 'complete'
+export type PullStage =
+  | 'connect'
+  | 'connected'
+  | 'prepare'
+  | 'pull'
+  | 'receive'
+  | 'verify'
+  | 'write'
+  | 'complete'
 
 export interface PullOptions {
   localAddress?: string
@@ -482,12 +511,14 @@ export interface PullOptions {
   openWriteStream?: WriteStreamFactory
 }
 
-function streamClosePromise(stream: ReturnType<ReadStreamFactory> | ReturnType<WriteStreamFactory>): Promise<void> {
+function streamClosePromise(
+  stream: ReturnType<ReadStreamFactory> | ReturnType<WriteStreamFactory>
+): Promise<void> {
   // Node 16 没有通用的 closed 属性：创建流后立即监听，保存 Promise 以免错过 close。
   // destroyed 只表示开始销毁，此时真实文件的 fd 仍可能打开，不能跳过等待。
   if ((stream as typeof stream & { closed?: boolean }).closed) return Promise.resolve()
-  return new Promise(resolve => {
-    (stream as NodeJS.EventEmitter).once('close', resolve)
+  return new Promise((resolve) => {
+    ;(stream as NodeJS.EventEmitter).once('close', resolve)
   })
 }
 
@@ -550,18 +581,20 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
       const item = current
       if (item) item.stream.destroy()
       socket.destroy()
-      const failure = Object.assign(new Error(reason), { stage, code: (error as { code?: unknown } | undefined)?.code })
+      const failure = Object.assign(new Error(reason), {
+        stage,
+        code: (error as { code?: unknown } | undefined)?.code
+      })
       void Promise.all([prepared, item?.closed]).then(() => {
         // 取消不再清 .part（决议 #211）：留给「重新下载」断点续传
         if (partToRemove) {
           removePart(partToRemove)
         } else if (
-          item && (
-            reason === 'hash-mismatch' ||
+          item &&
+          (reason === 'hash-mismatch' ||
             reason === 'size-mismatch' ||
             reason === 'path-escape' ||
-            reason === 'part-read-error'
-          )
+            reason === 'part-read-error')
         ) {
           removePart(item.partPath)
         }
@@ -635,7 +668,9 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
         if (!canContinue()) return
         let stream: ReturnType<WriteStreamFactory>
         try {
-          stream = (opts.openWriteStream ?? createWriteStream)(partPath, { flags: offset > 0 ? 'a' : 'w' })
+          stream = (opts.openWriteStream ?? createWriteStream)(partPath, {
+            flags: offset > 0 ? 'a' : 'w'
+          })
         } catch (error) {
           fail('write-error', error)
           return
@@ -651,7 +686,7 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
           started: false,
           finishing: false
         }
-        current.stream.on('error', error => fail('write-error', error))
+        current.stream.on('error', (error) => fail('write-error', error))
         socket.write(
           encodeFrame({
             type: 'pull',
@@ -670,9 +705,12 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
       if (opts.supportsWait) {
         // 首个 wait 把发送端的 15 秒握手空闲切到 60 秒；后续心跳覆盖慢预哈希。
         socket.write(encodeFrame({ type: 'wait' }))
-        prepareHeartbeat = setInterval(() => {
-          if (canContinue()) socket.write(encodeFrame({ type: 'wait' }))
-        }, positiveLimit(opts.waitHeartbeatMs, PULL_WAIT_HEARTBEAT))
+        prepareHeartbeat = setInterval(
+          () => {
+            if (canContinue()) socket.write(encodeFrame({ type: 'wait' }))
+          },
+          positiveLimit(opts.waitHeartbeatMs, PULL_WAIT_HEARTBEAT)
+        )
       } else {
         // 旧端不识别 wait：先关闭空闲连接，预哈希完成再连接拉取。
         // 新的未连接 socket 仍交给 cancelRef，取消可立即终止本地读取。
@@ -683,11 +721,16 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
         previous.destroy()
       }
       try {
-        const existing = (opts.openReadStream ?? createReadStream)(partPath, { start: 0, end: offset - 1 })
+        const existing = (opts.openReadStream ?? createReadStream)(partPath, {
+          start: 0,
+          end: offset - 1
+        })
         preparingStream = existing
         preparingClosed = streamClosePromise(existing)
-        existing.on('data', (chunk) => { if (canContinue()) hash.update(chunk) })
-        existing.on('error', error => {
+        existing.on('data', (chunk) => {
+          if (canContinue()) hash.update(chunk)
+        })
+        existing.on('error', (error) => {
           if (!canContinue()) return
           fail('part-read-error', error, partPath)
         })
@@ -735,7 +778,10 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
             // 若上一文件写盘背压 pause 了 socket，不 resume 则下一文件 pull-ok 永远读不到（死锁）。
             resumeSocket()
             item.stream.end((error?: Error | null) => {
-              if (error) { fail('write-error', error); return }
+              if (error) {
+                fail('write-error', error)
+                return
+              }
               // end 回调只保证 finish；Windows 必须等 fd 关闭才能改名、删除或报告完成。
               void item.closed.then(() => {
                 if (!canContinue()) return
@@ -770,7 +816,9 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
           }
           opts.onProgress(chunk.length)
         },
-        (reason) => { if (connection === socket) fail(reason) }
+        (reason) => {
+          if (connection === socket) fail(reason)
+        }
       )
       return reader
     }
@@ -778,24 +826,37 @@ export function pullTransfer(opts: PullOptions): Promise<void> {
       opts.cancelRef.socket = connection
       connection.setNoDelay(true)
       const reader = createReader(connection)
-      connection.on('data', chunk => {
+      connection.on('data', (chunk) => {
         if (connection !== socket || !canContinue()) return
-        try { reader.feed(chunk) } catch (error) { fail('invalid-data', error) }
+        try {
+          reader.feed(chunk)
+        } catch (error) {
+          fail('invalid-data', error)
+        }
       })
-      connection.on('timeout', () => { if (connection === socket) fail('timeout') })
-      connection.on('error', error => { if (connection === socket) fail('socket-error', error) })
-      connection.on('close', () => { if (connection === socket) fail('closed') })
+      connection.on('timeout', () => {
+        if (connection === socket) fail('timeout')
+      })
+      connection.on('error', (error) => {
+        if (connection === socket) fail('socket-error', error)
+      })
+      connection.on('close', () => {
+        if (connection === socket) fail('closed')
+      })
     }
     const connect = (ready: () => void): void => {
       if (!canContinue()) return
       phase('connect')
       socket.setTimeout(positiveLimit(opts.idleTimeoutMs, PULL_IDLE_TIMEOUT))
       const connection = socket
-      connection.connect({ host: opts.host, port: opts.port, localAddress: opts.localAddress }, () => {
-        if (connection !== socket || !canContinue()) return
-        phase('connected')
-        ready()
-      })
+      connection.connect(
+        { host: opts.host, port: opts.port, localAddress: opts.localAddress },
+        () => {
+          if (connection !== socket || !canContinue()) return
+          phase('connected')
+          ready()
+        }
+      )
     }
     attachSocket(socket)
     connect(next)

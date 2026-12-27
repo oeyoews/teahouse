@@ -7,7 +7,7 @@ type Part = { text: string; matched: boolean }
 export type SearchField = 'name' | 'literal' | 'record'
 
 function literalPattern(terms: string[]): RegExp {
-  const escaped = terms.map(term => term.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'))
+  const escaped = terms.map((term) => term.replace(/[.*+?^$()|[\]{}\\]/g, '\\$&'))
   return new RegExp(escaped.join('|'), 'gi')
 }
 
@@ -38,8 +38,10 @@ export function createSearchHighlight(raw: string) {
   const record = literalPattern(searchTerms(query).sort((a, b) => b.length - a.length))
   return (text: string, field: SearchField = 'literal'): Part[] => {
     if (!query || !text) return [{ text, matched: false }]
-    const ranges: Range[] = Array.from(text.matchAll(field === 'record' ? record : literal),
-      match => [match.index!, match.index! + match[0].length])
+    const ranges: Range[] = Array.from(
+      text.matchAll(field === 'record' ? record : literal),
+      (match) => [match.index!, match.index! + match[0].length]
+    )
     if (!ranges.length && field === 'name') {
       return splitRanges(text, personInitialRanges(text, query))
     }

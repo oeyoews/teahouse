@@ -5,8 +5,26 @@ import './styles/choices.css'
 import './styles/main-list.css'
 import './styles/message-surface.css'
 import { tr, language } from './utils/i18n'
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch, type ShallowRef } from 'vue'
-import { darkTheme, dateZhCN, dateEnUS, enUS, NButton, NConfigProvider, NInput, zhCN } from 'naive-ui'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch,
+  type ShallowRef
+} from 'vue'
+import {
+  darkTheme,
+  dateZhCN,
+  dateEnUS,
+  enUS,
+  NButton,
+  NConfigProvider,
+  NInput,
+  zhCN
+} from 'naive-ui'
 import type {
   AppInfo,
   CaptureFailureNotice,
@@ -76,8 +94,11 @@ type Tab = 'chat' | 'contacts' | 'cabinet' | 'assistant'
 
 // 鼠标移入或键盘聚焦时预取模块，不提前挂载视图或读取文件柜内容。
 function prepareTab(next: 'contacts' | 'cabinet'): void {
-  const load = next === 'contacts' ? loadPeers() : Promise.all([loadCabinetList(), loadCabinetPane()])
-  void load.catch(() => { /* 点击时由异步组件重试并报告加载错误 */ })
+  const load =
+    next === 'contacts' ? loadPeers() : Promise.all([loadCabinetList(), loadCabinetPane()])
+  void load.catch(() => {
+    /* 点击时由异步组件重试并报告加载错误 */
+  })
 }
 
 const tab = ref<Tab>('chat')
@@ -85,7 +106,12 @@ const conversationFilter = ref<ConversationFilter>('all')
 const conversationList = ref<InstanceType<typeof ConvList> | null>(null)
 const filterMenu = ref<InstanceType<typeof ConversationFilterMenu> | null>(null)
 const searchQuery = ref('')
-type FindRequest = { convId: string | null; query: string; kind: ConversationSearchKind; nwtMode?: NwtMode }
+type FindRequest = {
+  convId: string | null
+  query: string
+  kind: ConversationSearchKind
+  nwtMode?: NwtMode
+}
 const history = ref<(FindRequest & { originConvId: string | null }) | null>(null)
 const historyPane = ref<InstanceType<typeof HistorySearch> | null>(null)
 const historyPosition = computed(() => {
@@ -109,32 +135,63 @@ function findEverywhere(): void {
   openHistory({ convId: null, query: searchQuery.value.trim(), kind: 'all' })
 }
 async function onGlobalEnter(event: KeyboardEvent): Promise<void> {
-  if (isImeCompositionKey(event, composing) || event.defaultPrevented ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  if (
+    isImeCompositionKey(event, composing) ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
   event.preventDefault()
   if (event.repeat) return
   // 让最后一次输入同步到联系人列表，不等待聊天记录的防抖查询。
   const query = searchQuery.value.trim()
   await nextTick()
-  if (query !== searchQuery.value.trim() || history.value || tab.value === 'cabinet' || tab.value === 'assistant') return
+  if (
+    query !== searchQuery.value.trim() ||
+    history.value ||
+    tab.value === 'cabinet' ||
+    tab.value === 'assistant'
+  )
+    return
   if (!query || !resultsPanel.value?.openFirstContact()) findEverywhere()
 }
 function focusFirstResult(event: KeyboardEvent): void {
-  if (isImeCompositionKey(event, composing) || event.defaultPrevented ||
-      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-  if (resultsPanel.value?.focusFirst(true) || filterMenu.value?.focusFilter()) event.preventDefault()
+  if (
+    isImeCompositionKey(event, composing) ||
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return
+  if (resultsPanel.value?.focusFirst(true) || filterMenu.value?.focusFilter())
+    event.preventDefault()
 }
 function findInChat(): void {
   if (nwtChat.value && nwt.view.mode) {
     if (history.value?.nwtMode) historyPane.value?.focusQuery()
-    else openHistory({ convId: nwt.activeKey, nwtMode: nwt.view.mode, query: '', kind: 'all' }, false)
+    else
+      openHistory({ convId: nwt.activeKey, nwtMode: nwt.view.mode, query: '', kind: 'all' }, false)
     return
   }
   if (history.value) {
-    historyPane.value?.findInConversation(chatPane.value ? chatStore.activeConvId : history.value.convId)
+    historyPane.value?.findInConversation(
+      chatPane.value ? chatStore.activeConvId : history.value.convId
+    )
     return
   }
-  openHistory({ convId: chatPane.value ? chatStore.activeConvId : null, query: chatPane.value ? '' : searchQuery.value.trim(), kind: 'all' }, !chatPane.value)
+  openHistory(
+    {
+      convId: chatPane.value ? chatStore.activeConvId : null,
+      query: chatPane.value ? '' : searchQuery.value.trim(),
+      kind: 'all'
+    },
+    !chatPane.value
+  )
 }
 function closeHistory(keepFocus = false): void {
   const compat = history.value?.nwtMode
@@ -154,7 +211,9 @@ function showLocatedChat(): void {
 }
 
 const directory = useDirectoryStore()
-const directoryCount = computed(() => tr('{0} / {1} 在线', { 0: directory.online, 1: directory.total }))
+const directoryCount = computed(() =>
+  tr('{0} / {1} 在线', { 0: directory.online, 1: directory.total })
+)
 async function findColleague(): Promise<void> {
   selectedPeerId.value = null
   nwtSelected.value = false
@@ -227,7 +286,10 @@ async function chatWith(nodeId: string): Promise<void> {
   chatPane.value?.focusInput()
 }
 
-async function chatWithNwtMember(uid: string, source?: {id: string; name: string}): Promise<void> {
+async function chatWithNwtMember(
+  uid: string,
+  source?: { id: string; name: string }
+): Promise<void> {
   nwt.openMember(uid, source)
   if (nwt.activeKey !== 'nwt:' + uid) return
   await nextTick()
@@ -253,10 +315,15 @@ const updateStore = useUpdateStore()
 const showUpdatePanel = ref(false)
 const updateRequesting = ref(false)
 const updateRequestMsg = ref('')
-const updateHelpText = computed(() => (tr('将从内网同平台节点请求安装包，不访问外网；同步更新只发起索包，不会静默安装。')))
+const updateHelpText = computed(() =>
+  tr('将从内网同平台节点请求安装包，不访问外网；同步更新只发起索包，不会静默安装。')
+)
 const updateHintLabel = computed(() =>
   updateStore.available
-    ? tr('内网有新版 v{0}（来自 {1}）', { 0: updateStore.available.version, 1: updateStore.available.fromName })
+    ? tr('内网有新版 v{0}（来自 {1}）', {
+        0: updateStore.available.version,
+        1: updateStore.available.fromName
+      })
     : ''
 )
 function toggleUpdatePanel(event?: Event): void {
@@ -280,7 +347,9 @@ const inlineTitleBar = info.platform === 'win32' || info.platform === 'linux'
 // 主界面空态随机名言（决议 #82）：组件创建（每次打开软件）时随机一条，纯本地内置
 const quote = ref(randomQuote())
 const naiveTheme = computed(() => (settings.value?.theme === 'dark' ? darkTheme : null))
-const naiveThemeOverrides = computed(() => themeOverrides(settings.value?.theme, settings.value?.accentColor))
+const naiveThemeOverrides = computed(() =>
+  themeOverrides(settings.value?.theme, settings.value?.accentColor)
+)
 const showWizard = ref(!settings.value.setupDone || settings.value.nwtChoicePending === true)
 const settingsWindowOpen = ref(false)
 const peersStore = usePeersStore()
@@ -322,13 +391,21 @@ function closeAssistantSettings(enabled = assistant.settings.enabled): void {
   else if (!enabled && tab.value === 'assistant') tab.value = previousTab
 }
 
-watch(() => assistant.settings.enabled, enabled => {
-  if (enabled && assistantPage.value === 'settings' && tab.value !== 'assistant') closeAssistantSettings(true)
-  if (!enabled && tab.value === 'assistant' && !assistantPage.value) tab.value = previousTab
-})
+watch(
+  () => assistant.settings.enabled,
+  (enabled) => {
+    if (enabled && assistantPage.value === 'settings' && tab.value !== 'assistant')
+      closeAssistantSettings(true)
+    if (!enabled && tab.value === 'assistant' && !assistantPage.value) tab.value = previousTab
+  }
+)
 watch(tab, (_, from) => {
   // 仅恢复离开时的那次阅读。来源跳转、通知等已经指定了新的位置。
-  if (from === 'assistant' && restoreRun === chatStore.openScrollRun && chatStore.openScrollMode !== 'target') {
+  if (
+    from === 'assistant' &&
+    restoreRun === chatStore.openScrollRun &&
+    chatStore.openScrollMode !== 'target'
+  ) {
     chatStore.requestConversationScroll('restore')
   }
 })
@@ -348,7 +425,10 @@ const transferWarning = computed(() => {
     return tr('本地数据库未能打开，聊天和文件传输不可用。请在设置中导出诊断包。')
   }
   if (settings.value?.adapterUnavailable) return tr('当前网卡不可用，局域网通信已暂停。')
-  return tr('文件传输端口 {0} 不可用，无法发送文件、图片或文件夹。请检查端口占用或在设置中更换端口后重启。文字消息仍可使用。', { 0: state.port })
+  return tr(
+    '文件传输端口 {0} 不可用，无法发送文件、图片或文件夹。请检查端口占用或在设置中更换端口后重启。文字消息仍可使用。',
+    { 0: state.port }
+  )
 })
 let scanProgressHideTimer: ReturnType<typeof setTimeout> | null = null
 let captureNoticeTimer: ReturnType<typeof setTimeout> | null = null
@@ -427,39 +507,66 @@ function applyWindowTitle(next: SettingsView | null): void {
   document.title = nick ? `${nick}-🍵Teahouse` : tr('茶话间')
 }
 
-const nwtChat = computed(() => tab.value === 'chat' && (!history.value || history.value.nwtMode)
-  ? nwt.byKey.get(nwt.activeKey) : undefined)
+const nwtChat = computed(() =>
+  tab.value === 'chat' && (!history.value || history.value.nwtMode)
+    ? nwt.byKey.get(nwt.activeKey)
+    : undefined
+)
 // 兼容聊天面板第一次打开时异步加载，等对应输入框挂载后再移交焦点。
 const focusNwtResult = ref('')
 function openNwtResult(key: string): void {
   openNwtChat(key)
   focusNwtResult.value = key
 }
-watch([focusNwtResult, nwtChatPane, nwtChat], ([key, pane, peer]) => {
-  if (!key) return
-  if (peer && nwtKey(peer) === key && !searchQuery.value && !history.value) {
-    if (!pane) return
-    pane.focusInput()
-  }
-  focusNwtResult.value = ''
-}, { flush: 'post' })
+watch(
+  [focusNwtResult, nwtChatPane, nwtChat],
+  ([key, pane, peer]) => {
+    if (!key) return
+    if (peer && nwtKey(peer) === key && !searchQuery.value && !history.value) {
+      if (!pane) return
+      pane.focusInput()
+    }
+    focusNwtResult.value = ''
+  },
+  { flush: 'post' }
+)
 watch([() => nwt.activeKey, () => nwt.view.mode], ([key, mode]) => {
   const request = history.value
   if (request?.nwtMode && (request.convId !== key || request.nwtMode !== mode)) history.value = null
 })
-const showNwt = computed(() => tab.value === 'contacts' && nwtSelected.value && !history.value && !searchQuery.value.trim())
-const showContactDiscovery = computed(() =>
-  tab.value === 'contacts' && !peersStore.peers.length && !nwt.contacts.length && !history.value && !searchQuery.value.trim()
+const showNwt = computed(
+  () => tab.value === 'contacts' && nwtSelected.value && !history.value && !searchQuery.value.trim()
+)
+const showContactDiscovery = computed(
+  () =>
+    tab.value === 'contacts' &&
+    !peersStore.peers.length &&
+    !nwt.contacts.length &&
+    !history.value &&
+    !searchQuery.value.trim()
 )
 const displayedConversation = computed(() =>
-  tab.value === 'cabinet' || tab.value === 'assistant' || assistantPage.value ||
-  nwtChat.value || showNwt.value || showContactDiscovery.value || (tab.value === 'contacts' && selectedPeer.value) ||
-  showWizard.value || settingsWindowOpen.value || showGroupCreator.value || showScanConfirm.value
-    ? null : chatStore.activeConv?.id ?? null
+  tab.value === 'cabinet' ||
+  tab.value === 'assistant' ||
+  assistantPage.value ||
+  nwtChat.value ||
+  showNwt.value ||
+  showContactDiscovery.value ||
+  (tab.value === 'contacts' && selectedPeer.value) ||
+  showWizard.value ||
+  settingsWindowOpen.value ||
+  showGroupCreator.value ||
+  showScanConfirm.value
+    ? null
+    : (chatStore.activeConv?.id ?? null)
 )
-watch([displayedConversation, () => chatPane.value?.visibleTail, () => chatStore.activeConv?.unread], ([id, tail]) => {
-  chatStore.reportVisibleTail(id, tail?.convId === id ? tail.seq : null)
-}, { immediate: true, flush: 'post' })
+watch(
+  [displayedConversation, () => chatPane.value?.visibleTail, () => chatStore.activeConv?.unread],
+  ([id, tail]) => {
+    chatStore.reportVisibleTail(id, tail?.convId === id ? tail.seq : null)
+  },
+  { immediate: true, flush: 'post' }
+)
 
 function onVisibilityChange(): void {
   if (document.visibilityState === 'hidden') chatStore.forgetConversationScrolls()
@@ -504,7 +611,8 @@ const visibleNotice = computed<VisibleNotice>(() => {
   return null
 })
 const visibleNoticeText = computed(() => {
-  if (visibleNotice.value === 'storage') return tr('无法打开本机聊天数据库。本次聊天记录将在退出时丢失，请先在设置中导出备份。')
+  if (visibleNotice.value === 'storage')
+    return tr('无法打开本机聊天数据库。本次聊天记录将在退出时丢失，请先在设置中导出备份。')
   if (visibleNotice.value === 'transfer') return transferWarning.value
   if (visibleNotice.value === 'capture') return captureNotice.value?.message ?? ''
   return nwtStartupNotice.value
@@ -612,16 +720,26 @@ async function confirmRefreshAllUsers(): Promise<void> {
 }
 
 let composing = false
-function onCompositionStart(): void { composing = true }
-function onCompositionEnd(): void { composing = false }
+function onCompositionStart(): void {
+  composing = true
+}
+function onCompositionEnd(): void {
+  composing = false
+}
 
 function onMainKeydown(event: KeyboardEvent): void {
   if (showWizard.value || settingsWindowOpen.value || isImeCompositionKey(event, composing)) return
-  const find = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f'
+  const find =
+    (event.ctrlKey || event.metaKey) &&
+    !event.shiftKey &&
+    !event.altKey &&
+    event.key.toLowerCase() === 'f'
   if (find && tab.value !== 'cabinet' && tab.value !== 'assistant' && !event.defaultPrevented) {
-    if (showGroupCreator.value || document.querySelector('[aria-modal="true"], [role="menu"]')) return
+    if (showGroupCreator.value || document.querySelector('[aria-modal="true"], [role="menu"]'))
+      return
     event.preventDefault()
-    if (history.value && event.target instanceof Element && event.target.closest('.history')) historyPane.value?.focusQuery()
+    if (history.value && event.target instanceof Element && event.target.closest('.history'))
+      historyPane.value?.focusQuery()
     else findInChat()
     return
   }
@@ -632,23 +750,33 @@ function onMainKeydown(event: KeyboardEvent): void {
     return
   }
   // document / 控件先消费按键；window 上的弹窗处理器可能后注册，因此先保留弹窗优先权。
-  const hasPopup = [...document.querySelectorAll<HTMLElement>(
-    'dialog[open], [role="dialog"]:not(.update-pop), [role="menu"], .n-base-select-menu'
-  )].some((element) => element.getClientRects().length > 0)
+  const hasPopup = [
+    ...document.querySelectorAll<HTMLElement>(
+      'dialog[open], [role="dialog"]:not(.update-pop), [role="menu"], .n-base-select-menu'
+    )
+  ].some((element) => element.getClientRects().length > 0)
   if (showGroupCreator.value || hasPopup) return
   event.preventDefault()
   if (history.value) closeHistory()
-  else if (tab.value !== 'cabinet' && searchQuery.value && event.target instanceof Element && event.target.closest('.list-home')) {
+  else if (
+    tab.value !== 'cabinet' &&
+    searchQuery.value &&
+    event.target instanceof Element &&
+    event.target.closest('.list-home')
+  ) {
     searchQuery.value = ''
     globalInput.value?.focus()
-  } else if (event.target instanceof HTMLElement && event.target.closest('.search-box')) event.target.blur()
+  } else if (event.target instanceof HTMLElement && event.target.closest('.search-box'))
+    event.target.blur()
   else if (showUpdatePanel.value) showUpdatePanel.value = false
   else if (tab.value === 'assistant') tab.value = previousTab
   else void window.pantry.hideMainWindow()
 }
 
 onMounted(() => {
-  stopTransferBlocked = window.pantry.onTransferSendBlocked((state) => { blockedTransfer.value = state })
+  stopTransferBlocked = window.pantry.onTransferSendBlocked((state) => {
+    blockedTransfer.value = state
+  })
   const showNetState = ({ transfer, temporaryStorage: temporary }: NetState) => {
     if (temporary) temporaryStorage.value = temporaryStorageWarning.value = true
     if (transfer) blockedTransfer.value = transfer.available ? undefined : transfer
@@ -660,7 +788,7 @@ onMounted(() => {
     settingsWindowOpen.value = open
   })
   stopCabinetOpen = window.pantry.onCabinetFocusPeer((peerId) => showCabinet(peerId))
-  nwt.start(key => {
+  nwt.start((key) => {
     if (nwt.activeKey === key) nwtChatPane.value?.jumpToLatest()
     conversationFilter.value = 'all'
     openNwtChat(key)
@@ -704,398 +832,533 @@ onUnmounted(() => {
     :locale="language === 'en' ? enUS : zhCN"
     :date-locale="language === 'en' ? dateEnUS : dateZhCN"
   >
-  <SetupWizard v-if="showWizard && settings" :settings="settings" @done="showWizard = false" />
-  <Transition name="settings-scrim">
-    <div v-if="settingsWindowOpen" class="settings-scrim" aria-hidden="true"></div>
-  </Transition>
-  <div class="shell">
-    <nav class="rail" :class="{ mac: info?.platform === 'darwin' }">
-      <div class="avatar-wrap" :aria-label="tr('我的信息')">
-        <AvatarMark
-          class="avatar"
-          :avatar="settings?.avatar ?? -1"
-          :avatar-hash="settings?.avatarHash"
-          :name="settings?.nick ?? tr('茶')"
-        />
-        <div class="self-card" aria-hidden="true">
-          <div class="self-card-head">
-            <AvatarMark
-              class="self-card-avatar"
-              :avatar="settings?.avatar ?? -1"
-              :avatar-hash="settings?.avatarHash"
-              :name="settings?.nick ?? tr('茶')"
-            />
-            <div class="self-card-title">
-              <div class="self-card-name">{{ selfName }}</div>
-              <div class="self-card-subtitle">{{ tr('本机账户') }}</div>
-            </div>
-          </div>
-          <div class="self-card-body">
-            <div class="self-card-network">
-              <span class="self-card-network-label">{{ tr('本机 IP') }}</span>
-              <span class="self-card-ip">{{ selfIpText }}</span>
-            </div>
-            <dl class="self-card-details">
-              <div v-if="selfMac" class="self-card-detail">
-                <dt>MAC</dt>
-                <dd>{{ selfMac }}</dd>
-              </div>
-              <div class="self-card-detail">
-                <dt>{{ tr('组织') }}</dt>
-                <dd>{{ selfOrgPath }}</dd>
-              </div>
-              <div class="self-card-detail">
-                <dt>{{ tr('设备') }}</dt>
-                <dd>{{ selfHostText }}</dd>
-              </div>
-            </dl>
-            <div class="self-card-node">
-              <span>{{ tr('节点 ID') }}</span>
-              <strong>{{ selfNodeShort }}</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-      <ChatRailButton
-        class="rail-btn rail-hint rail-destination"
-        :aria-current="tab === 'chat' ? 'page' : undefined"
-        :class="{ active: tab === 'chat', 'show-hint': activeRailHint === 'chat' }"
-        @pointermove="scheduleRailHint('chat')"
-        @pointerleave="hideRailHint('chat')"
-        @click="activateTab('chat', $event)"
-      />
-      <button
-        type="button"
-        class="rail-btn rail-hint rail-destination"
-        :aria-current="tab === 'contacts' ? 'page' : undefined"
-        :class="{ active: tab === 'contacts', 'show-hint': activeRailHint === 'contacts' }"
-        :data-label="tr('通讯录')"
-        :aria-label="tr('通讯录')"
-        @pointerenter="prepareTab('contacts')"
-        @focus="prepareTab('contacts')"
-        @pointermove="scheduleRailHint('contacts')"
-        @pointerleave="hideRailHint('contacts')"
-        @click="activateTab('contacts', $event)"
-      >
-        <RailNavIcon name="contacts" />
-      </button>
-      <button
-        type="button"
-        class="rail-btn rail-hint rail-destination"
-        :aria-current="tab === 'cabinet' ? 'page' : undefined"
-        :class="{ active: tab === 'cabinet', 'show-hint': activeRailHint === 'cabinet' }"
-        :data-label="tr('文件柜')"
-        :aria-label="tr('文件柜')"
-        @pointerenter="prepareTab('cabinet')"
-        @focus="prepareTab('cabinet')"
-        @pointermove="scheduleRailHint('cabinet')"
-        @pointerleave="hideRailHint('cabinet')"
-        @click="openCabinet($event)"
-      >
-        <RailNavIcon name="cabinet" />
-      </button>
-      <button
-        type="button"
-        class="rail-btn rail-hint rail-destination"
-        :aria-current="tab === 'assistant' ? 'page' : undefined"
-        :class="{ active: tab === 'assistant', 'show-hint': activeRailHint === 'assistant' }"
-        :data-label="assistantLabel"
-        :aria-label="assistantLabel"
-        @pointermove="scheduleRailHint('assistant')"
-        @pointerleave="hideRailHint('assistant')"
-        @blur="hideRailHint('assistant')"
-        @click="openAssistant()"
-      >
-        <RailNavIcon name="assistant" />
-      </button>
-      <div class="spacer"></div>
-      <button
-        v-if="updateStore.available"
-        type="button"
-        class="rail-btn rail-update"
-        :class="{ active: showUpdatePanel }"
-        :title="updateHintLabel"
-        :aria-label="updateHintLabel"
-        @click="toggleUpdatePanel($event)"
-      >
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M12 19V7M7 12l5-5 5 5"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+    <SetupWizard v-if="showWizard && settings" :settings="settings" @done="showWizard = false" />
+    <Transition name="settings-scrim">
+      <div v-if="settingsWindowOpen" class="settings-scrim" aria-hidden="true"></div>
+    </Transition>
+    <div class="shell">
+      <nav class="rail" :class="{ mac: info?.platform === 'darwin' }">
+        <div class="avatar-wrap" :aria-label="tr('我的信息')">
+          <AvatarMark
+            class="avatar"
+            :avatar="settings?.avatar ?? -1"
+            :avatar-hash="settings?.avatarHash"
+            :name="settings?.nick ?? tr('茶')"
           />
-        </svg>
-        <span class="rail-dot" aria-hidden="true"></span>
-      </button>
-      <button
-        v-if="tab === 'contacts' || hasScanRanges || scanProgressVisible"
-        type="button"
-        class="rail-btn rail-hint"
-        :class="{
-          scanning: scanProgress.running,
-          'is-disabled': !canScanAllRanges,
-          'show-hint': activeRailHint === 'scan'
-        }"
-        :aria-disabled="!canScanAllRanges"
-        :data-label="scanButtonTitle"
-        :aria-label="scanProgress.running ? scanProgressTitle : scanButtonTitle"
-        @pointermove="scheduleRailHint('scan')"
-        @pointerleave="hideRailHint('scan')"
-        @click="askRefreshAllUsers($event)"
-      >
-        <span
-          class="scan-ring"
-          :class="{ visible: scanProgressVisible }"
-          :style="{ '--scan-p': scanRingPct }"
-          aria-hidden="true"
-        ></span>
-        <RailNavIcon name="refresh" />
-      </button>
-      <button
-        type="button"
-        class="rail-btn rail-hint"
-        :class="{ 'show-hint': activeRailHint === 'settings' }"
-        :data-label="tr('设置')"
-        :aria-label="tr('设置')"
-        @pointermove="scheduleRailHint('settings')"
-        @pointerleave="hideRailHint('settings')"
-        @click="openSettings($event)"
-      >
-        <RailNavIcon name="settings" />
-      </button>
-    </nav>
+          <div class="self-card" aria-hidden="true">
+            <div class="self-card-head">
+              <AvatarMark
+                class="self-card-avatar"
+                :avatar="settings?.avatar ?? -1"
+                :avatar-hash="settings?.avatarHash"
+                :name="settings?.nick ?? tr('茶')"
+              />
+              <div class="self-card-title">
+                <div class="self-card-name">{{ selfName }}</div>
+                <div class="self-card-subtitle">{{ tr('本机账户') }}</div>
+              </div>
+            </div>
+            <div class="self-card-body">
+              <div class="self-card-network">
+                <span class="self-card-network-label">{{ tr('本机 IP') }}</span>
+                <span class="self-card-ip">{{ selfIpText }}</span>
+              </div>
+              <dl class="self-card-details">
+                <div v-if="selfMac" class="self-card-detail">
+                  <dt>MAC</dt>
+                  <dd>{{ selfMac }}</dd>
+                </div>
+                <div class="self-card-detail">
+                  <dt>{{ tr('组织') }}</dt>
+                  <dd>{{ selfOrgPath }}</dd>
+                </div>
+                <div class="self-card-detail">
+                  <dt>{{ tr('设备') }}</dt>
+                  <dd>{{ selfHostText }}</dd>
+                </div>
+              </dl>
+              <div class="self-card-node">
+                <span>{{ tr('节点 ID') }}</span>
+                <strong>{{ selfNodeShort }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ChatRailButton
+          class="rail-btn rail-hint rail-destination"
+          :aria-current="tab === 'chat' ? 'page' : undefined"
+          :class="{ active: tab === 'chat', 'show-hint': activeRailHint === 'chat' }"
+          @pointermove="scheduleRailHint('chat')"
+          @pointerleave="hideRailHint('chat')"
+          @click="activateTab('chat', $event)"
+        />
+        <button
+          type="button"
+          class="rail-btn rail-hint rail-destination"
+          :aria-current="tab === 'contacts' ? 'page' : undefined"
+          :class="{ active: tab === 'contacts', 'show-hint': activeRailHint === 'contacts' }"
+          :data-label="tr('通讯录')"
+          :aria-label="tr('通讯录')"
+          @pointerenter="prepareTab('contacts')"
+          @focus="prepareTab('contacts')"
+          @pointermove="scheduleRailHint('contacts')"
+          @pointerleave="hideRailHint('contacts')"
+          @click="activateTab('contacts', $event)"
+        >
+          <RailNavIcon name="contacts" />
+        </button>
+        <button
+          type="button"
+          class="rail-btn rail-hint rail-destination"
+          :aria-current="tab === 'cabinet' ? 'page' : undefined"
+          :class="{ active: tab === 'cabinet', 'show-hint': activeRailHint === 'cabinet' }"
+          :data-label="tr('文件柜')"
+          :aria-label="tr('文件柜')"
+          @pointerenter="prepareTab('cabinet')"
+          @focus="prepareTab('cabinet')"
+          @pointermove="scheduleRailHint('cabinet')"
+          @pointerleave="hideRailHint('cabinet')"
+          @click="openCabinet($event)"
+        >
+          <RailNavIcon name="cabinet" />
+        </button>
+        <button
+          type="button"
+          class="rail-btn rail-hint rail-destination"
+          :aria-current="tab === 'assistant' ? 'page' : undefined"
+          :class="{ active: tab === 'assistant', 'show-hint': activeRailHint === 'assistant' }"
+          :data-label="assistantLabel"
+          :aria-label="assistantLabel"
+          @pointermove="scheduleRailHint('assistant')"
+          @pointerleave="hideRailHint('assistant')"
+          @blur="hideRailHint('assistant')"
+          @click="openAssistant()"
+        >
+          <RailNavIcon name="assistant" />
+        </button>
+        <div class="spacer"></div>
+        <button
+          v-if="updateStore.available"
+          type="button"
+          class="rail-btn rail-update"
+          :class="{ active: showUpdatePanel }"
+          :title="updateHintLabel"
+          :aria-label="updateHintLabel"
+          @click="toggleUpdatePanel($event)"
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 19V7M7 12l5-5 5 5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="rail-dot" aria-hidden="true"></span>
+        </button>
+        <button
+          v-if="tab === 'contacts' || hasScanRanges || scanProgressVisible"
+          type="button"
+          class="rail-btn rail-hint"
+          :class="{
+            scanning: scanProgress.running,
+            'is-disabled': !canScanAllRanges,
+            'show-hint': activeRailHint === 'scan'
+          }"
+          :aria-disabled="!canScanAllRanges"
+          :data-label="scanButtonTitle"
+          :aria-label="scanProgress.running ? scanProgressTitle : scanButtonTitle"
+          @pointermove="scheduleRailHint('scan')"
+          @pointerleave="hideRailHint('scan')"
+          @click="askRefreshAllUsers($event)"
+        >
+          <span
+            class="scan-ring"
+            :class="{ visible: scanProgressVisible }"
+            :style="{ '--scan-p': scanRingPct }"
+            aria-hidden="true"
+          ></span>
+          <RailNavIcon name="refresh" />
+        </button>
+        <button
+          type="button"
+          class="rail-btn rail-hint"
+          :class="{ 'show-hint': activeRailHint === 'settings' }"
+          :data-label="tr('设置')"
+          :aria-label="tr('设置')"
+          @pointermove="scheduleRailHint('settings')"
+          @pointerleave="hideRailHint('settings')"
+          @click="openSettings($event)"
+        >
+          <RailNavIcon name="settings" />
+        </button>
+      </nav>
 
-    <div v-if="showUpdatePanel && updateStore.available" class="update-pop" role="dialog">
-      <div class="update-pop-head">
-        <span>{{ tr('内网有新版') }}</span>
-        <span class="update-pop-help">
-          <button type="button" class="update-help-trigger" :aria-label="tr('内网更新说明')" aria-describedby="main-update-help">
-            ?
-          </button>
-          <span id="main-update-help" class="update-help-pop" role="tooltip">
-            {{ updateHelpText }}
+      <div v-if="showUpdatePanel && updateStore.available" class="update-pop" role="dialog">
+        <div class="update-pop-head">
+          <span>{{ tr('内网有新版') }}</span>
+          <span class="update-pop-help">
+            <button
+              type="button"
+              class="update-help-trigger"
+              :aria-label="tr('内网更新说明')"
+              aria-describedby="main-update-help"
+            >
+              ?
+            </button>
+            <span id="main-update-help" class="update-help-pop" role="tooltip">
+              {{ updateHelpText }}
+            </span>
           </span>
-        </span>
+        </div>
+        <div class="update-pop-ver">v{{ updateStore.available.version }}</div>
+        <div class="update-pop-from">
+          {{ tr('来自 {0}', { 0: updateStore.available.fromName }) }}
+        </div>
+        <div class="update-pop-cur">
+          {{ tr('当前版本 v{0}', { 0: updateStore.available.currentVersion }) }}
+        </div>
+        <p v-if="updateRequestMsg" class="update-pop-hint">{{ updateRequestMsg }}</p>
+        <NButton
+          type="primary"
+          size="small"
+          :loading="updateRequesting"
+          class="update-pop-ok"
+          :disabled="updateRequesting"
+          :aria-busy="updateRequesting"
+          @click="requestUpdatePackage"
+        >
+          {{ updateRequesting ? tr('请求中') : tr('同步更新') }}
+        </NButton>
       </div>
-      <div class="update-pop-ver">v{{ updateStore.available.version }}</div>
-      <div class="update-pop-from">{{ tr('来自 {0}', { 0: updateStore.available.fromName }) }}</div>
-      <div class="update-pop-cur">{{ tr('当前版本 v{0}', { 0: updateStore.available.currentVersion }) }}</div>
-      <p v-if="updateRequestMsg" class="update-pop-hint">{{ updateRequestMsg }}</p>
-      <NButton
-        type="primary"
-        size="small"
-        :loading="updateRequesting"
-        class="update-pop-ok"
-        :disabled="updateRequesting"
-        :aria-busy="updateRequesting"
-        @click="requestUpdatePackage"
+
+      <KeepAlive>
+        <AssistantPane
+          v-if="tab === 'assistant'"
+          :conv-id="assistantScope"
+          :settings="settings"
+          @settings="openAssistantSettings"
+          @located="showChat"
+        />
+      </KeepAlive>
+
+      <aside
+        v-if="tab !== 'assistant'"
+        class="list"
+        :class="{ finding: history && !history.nwtMode }"
       >
-        {{ updateRequesting ? tr('请求中') : tr('同步更新') }}
-      </NButton>
+        <HistorySearch
+          v-if="history"
+          ref="historyPane"
+          v-bind="history"
+          :nwt-name="nwtChat?.name"
+          :locate-nwt="nwtChatPane?.locate"
+          @close="closeHistory"
+          @located="showLocatedChat"
+        />
+        <div v-show="!history" class="list-home">
+          <ListHeading
+            v-if="tab !== 'cabinet'"
+            :compact="tab === 'chat'"
+            :title="tab === 'contacts' ? tr('通讯录') : tr('聊天')"
+          >
+            <template #summary>
+              <span
+                v-if="!searchQuery.trim()"
+                class="online-count"
+                :title="directoryCount"
+                data-window-drag
+              >
+                {{ directory.online }}/{{ directory.total }}
+                <span data-window-drag>{{ tr('在线') }}</span>
+              </span>
+            </template>
+            <template #default>
+              <NInput
+                ref="globalInput"
+                v-model:value="searchQuery"
+                :maxlength="128"
+                @focus="queryFocused = true"
+                @blur="queryFocused = false"
+                @keydown.enter="onGlobalEnter"
+                @keydown.down="focusFirstResult"
+                class="search"
+                size="small"
+                :bordered="false"
+                :clearable="Boolean(searchQuery)"
+                :aria-label="tr('搜索联系人、讨论组和聊天记录')"
+                :input-props="{
+                  title: tr('搜索，支持首字母'),
+                  'aria-label': tr('搜索联系人、讨论组和聊天记录'),
+                  'aria-describedby': 'search-hint'
+                }"
+                :placeholder="tr('搜索')"
+              >
+                <template #prefix><PantryIcon name="search" size="compact" /></template>
+                <template #suffix>
+                  <button
+                    type="button"
+                    class="history-shortcut icon-control compact-icon tool-wrap"
+                    :data-tip="tr('在全部聊天中查找')"
+                    :aria-label="tr('在全部聊天中查找')"
+                    @mousedown.prevent
+                    @keydown.enter.stop
+                    @click.stop="findEverywhere"
+                  >
+                    <PantryIcon name="clock" :size="16" />
+                  </button>
+                </template>
+              </NInput>
+              <span id="search-hint" hidden>{{ tr('搜索，支持首字母') }}</span>
+            </template>
+            <template #actions>
+              <NwtGroupMenu
+                v-if="nativeGroupsEnabled"
+                @native="showGroupCreator = true"
+                @compat="showNwtCreator = true"
+              />
+              <NButton
+                v-else-if="!nwtChat"
+                class="new-group"
+                size="small"
+                quaternary
+                :title="tr('发起讨论组')"
+                :aria-label="tr('发起讨论组')"
+                @click="showGroupCreator = true"
+              >
+                <PantryIcon name="plus" :size="22" />
+              </NButton>
+              <ConversationFilterMenu
+                v-if="tab === 'chat' && !searchQuery.trim()"
+                ref="filterMenu"
+                v-model="conversationFilter"
+                :counts="conversationList?.counts"
+                @focus-query="globalInput?.focus()"
+                @focus-list="conversationList?.focusFirst()"
+              />
+            </template>
+          </ListHeading>
+          <NwtGroupCreator
+            v-if="showNwtCreator && nativeGroupsEnabled"
+            :peers="nwt.directoryPeers"
+            @created="openCreatedNwtGroup"
+            @close="showNwtCreator = false"
+          />
+          <GroupCreator
+            v-if="showGroupCreator"
+            @created="showChat"
+            @close="showGroupCreator = false"
+          />
+          <!-- <MassSender v-if="showMassSender" @close="showMassSender = false" /> 群发已停用（决议 #62） -->
+          <SearchPanel
+            v-if="searchQuery.trim() && tab !== 'cabinet'"
+            ref="resultsPanel"
+            @focus-query="globalInput?.focus()"
+            :query="searchQuery.trim()"
+            :visible="!history"
+            :query-focused="queryFocused"
+            @chat="chatWith"
+            @compat="openNwtResult"
+            @navigate="showChat"
+            @history="openHistory"
+            @located="showLocatedChat"
+          />
+          <CabinetList v-else-if="tab === 'cabinet'" />
+          <ConvList
+            v-else-if="tab === 'chat'"
+            ref="conversationList"
+            v-model:filter="conversationFilter"
+            @focus-filter="filterMenu?.focusFilter()"
+            @compat="openNwtChat"
+            @native="nwt.activeKey = ''"
+          />
+          <PeerList
+            v-else
+            :selected-id="selectedPeerId"
+            :show-compat="Boolean(nwt.view.running || nwtSelected || nwt.contacts.length)"
+            :managing-compat="showNwt"
+            @create-compat="showNwtCreator = true"
+            @manage-compat="
+              nwtSelected = true;
+              selectedPeerId = null
+            "
+            @compat="openNwtChat"
+            @select="onSelectPeer"
+            @chat="chatWith"
+          />
+        </div>
+      </aside>
+
+      <main v-if="tab !== 'assistant'" class="content">
+        <CabinetPane v-if="tab === 'cabinet'" @chat="chatWith" />
+        <NwtChatPane
+          v-else-if="nwtChat"
+          ref="nwtChatPane"
+          :key="nwtDraftKey(nwt.view.mode, nwtKey(nwtChat))"
+          :peer="nwtChat"
+          :view="nwt.view"
+          :history-open="!!history?.nwtMode"
+          @find="findInChat"
+          @close-find="closeHistory"
+          @read="!assistantPage && nwt.markRead($event)"
+          @chat="chatWithNwtMember"
+          :settings="settings"
+        >
+          <template #history-status="{ messageId }">
+            <HistoryPosition
+              :position="historyPosition?.msgId === messageId ? historyPosition : null"
+            />
+          </template>
+        </NwtChatPane>
+        <NwtCompatPanel
+          v-else-if="showNwt"
+          :view="nwt.view"
+          :peers="directory.compatPeers"
+          :online="directory.compatOnline"
+          @create="showNwtCreator = true"
+          @changed="nwt.reload"
+          :can-scan-ranges="hasScanRanges"
+          @find-new="askRefreshAllUsers()"
+        />
+        <ContactDiscovery
+          v-else-if="showContactDiscovery"
+          :local-ip="settings?.localIp ?? info?.localIp"
+        />
+        <ProfileCard
+          v-else-if="tab === 'contacts' && selectedPeer"
+          :peer="selectedPeer"
+          :previous-nwt-chat="previousNwtChat"
+          :fallback-nwt-chat="fallbackNwtChat"
+          @compat="openNwtChat"
+          @chat="chatWith"
+        />
+        <ChatPane
+          :temporary-storage="temporaryStorage"
+          v-else-if="chatStore.activeConv"
+          ref="chatPane"
+          :history-open="!!history"
+          @ask-assistant="openAssistant"
+          @find="findInChat"
+          @chat="chatWith"
+        >
+          <template #history-status>
+            <HistoryPosition
+              :position="
+                historyPosition?.msgId === chatStore.scrollTarget?.historyId
+                  ? historyPosition
+                  : null
+              "
+            />
+          </template>
+        </ChatPane>
+        <section
+          v-else-if="
+            tab === 'chat' &&
+            settings?.setupDone &&
+            !chatStore.visibleConvs.length &&
+            !nwt.recent.length &&
+            !history &&
+            !searchQuery.trim()
+          "
+          class="pane-empty"
+          aria-labelledby="first-chat-title"
+        >
+          <span class="pane-empty-icon"><PantryIcon name="chat" :size="30" /></span>
+          <h2 id="first-chat-title">{{ tr('开始第一段对话') }}</h2>
+          <p>{{ tr('从通讯录选择一位同事，就能发送消息和文件。') }}</p>
+          <NButton type="primary" @click="findColleague">{{ tr('找同事') }}</NButton>
+        </section>
+        <div v-else class="empty">
+          <PantryBrandLogo :size="60" />
+          <p class="quote">{{ tr(quote.text) }}</p>
+          <p class="quote-author">{{ tr(quote.author) }}</p>
+          <div v-if="tab === 'chat' && !history && !searchQuery.trim()" class="empty-actions">
+            <NButton secondary @click="findColleague">
+              <template #icon><PantryIcon name="contacts" :size="17" /></template>{{ tr('找同事') }}
+            </NButton>
+            <NButton secondary @click="findEverywhere">
+              <template #icon><PantryIcon name="clock" :size="17" /></template>{{ tr('聊天记录') }}
+              <kbd>{{ info?.platform === 'darwin' ? '⌘F' : 'Ctrl+F' }}</kbd>
+            </NButton>
+          </div>
+        </div>
+        <div v-if="inlineTitleBar" class="content-drag" data-window-drag></div>
+      </main>
     </div>
 
-    <KeepAlive>
-      <AssistantPane v-if="tab === 'assistant'" :conv-id="assistantScope" :settings="settings"
-        @settings="openAssistantSettings" @located="showChat" />
-    </KeepAlive>
-
-    <aside v-if="tab !== 'assistant'" class="list" :class="{ finding: history && !history.nwtMode }">
-      <HistorySearch v-if="history" ref="historyPane" v-bind="history"
-        :nwt-name="nwtChat?.name" :locate-nwt="nwtChatPane?.locate"
-        @close="closeHistory" @located="showLocatedChat" />
-      <div v-show="!history" class="list-home">
-      <ListHeading v-if="tab !== 'cabinet'" :compact="tab === 'chat'"
-        :title="tab === 'contacts' ? tr('通讯录') : tr('聊天')">
-        <template #summary>
-          <span v-if="!searchQuery.trim()" class="online-count" :title="directoryCount" data-window-drag>
-            {{ directory.online }}/{{ directory.total }} <span data-window-drag>{{ tr('在线') }}</span>
-          </span>
-        </template>
-        <template #default>
-          <NInput
-            ref="globalInput"
-            v-model:value="searchQuery"
-            :maxlength="128"
-            @focus="queryFocused = true"
-            @blur="queryFocused = false"
-            @keydown.enter="onGlobalEnter"
-            @keydown.down="focusFirstResult"
-            class="search"
-            size="small"
-            :bordered="false"
-            :clearable="Boolean(searchQuery)"
-            :aria-label="tr('搜索联系人、讨论组和聊天记录')"
-            :input-props="{ title: tr('搜索，支持首字母'), 'aria-label': tr('搜索联系人、讨论组和聊天记录'), 'aria-describedby': 'search-hint' }"
-            :placeholder="tr('搜索')"
-          >
-            <template #prefix><PantryIcon name="search" size="compact" /></template>
-            <template #suffix>
-              <button type="button" class="history-shortcut icon-control compact-icon tool-wrap"
-                :data-tip="tr('在全部聊天中查找')" :aria-label="tr('在全部聊天中查找')"
-                @mousedown.prevent @keydown.enter.stop @click.stop="findEverywhere">
-                <PantryIcon name="clock" :size="16" />
-              </button>
-            </template>
-          </NInput>
-          <span id="search-hint" hidden>{{ tr('搜索，支持首字母') }}</span>
-        </template>
-        <template #actions>
-          <NwtGroupMenu v-if="nativeGroupsEnabled" @native="showGroupCreator = true" @compat="showNwtCreator = true" />
-          <NButton v-else-if="!nwtChat"
-            class="new-group"
-            size="small" quaternary
-            :title="tr('发起讨论组')"
-            :aria-label="tr('发起讨论组')"
-            @click="showGroupCreator = true"
-          >
-            <PantryIcon name="plus" :size="22" />
-          </NButton>
-          <ConversationFilterMenu v-if="tab === 'chat' && !searchQuery.trim()"
-            ref="filterMenu" v-model="conversationFilter" :counts="conversationList?.counts"
-            @focus-query="globalInput?.focus()" @focus-list="conversationList?.focusFirst()" />
-        </template>
-      </ListHeading>
-      <NwtGroupCreator v-if="showNwtCreator && nativeGroupsEnabled" :peers="nwt.directoryPeers"
-        @created="openCreatedNwtGroup" @close="showNwtCreator = false" />
-      <GroupCreator v-if="showGroupCreator" @created="showChat" @close="showGroupCreator = false" />
-      <!-- <MassSender v-if="showMassSender" @close="showMassSender = false" /> 群发已停用（决议 #62） -->
-      <SearchPanel
-        v-if="searchQuery.trim() && tab !== 'cabinet'"
-        ref="resultsPanel" @focus-query="globalInput?.focus()"
-        :query="searchQuery.trim()" :visible="!history" :query-focused="queryFocused"
-        @chat="chatWith" @compat="openNwtResult"
-        @navigate="showChat"
-        @history="openHistory"
-        @located="showLocatedChat"
+    <dialog
+      v-if="assistantPage"
+      ref="assistantDialog"
+      class="dialog-panel assistant-dialog"
+      aria-modal="true"
+      :aria-label="tr('助手设置')"
+      @cancel.prevent="closeAssistantSettings()"
+    >
+      <AssistantSettings
+        :initial-page="assistantPage === 'settings' ? undefined : assistantPage"
+        @close="closeAssistantSettings"
       />
-      <CabinetList v-else-if="tab === 'cabinet'" />
-      <ConvList v-else-if="tab === 'chat'" ref="conversationList" v-model:filter="conversationFilter"
-        @focus-filter="filterMenu?.focusFilter()" @compat="openNwtChat" @native="nwt.activeKey = ''" />
-      <PeerList v-else :selected-id="selectedPeerId" :show-compat="Boolean(nwt.view.running || nwtSelected || nwt.contacts.length)"
-        :managing-compat="showNwt" @create-compat="showNwtCreator = true" @manage-compat="nwtSelected = true; selectedPeerId = null"
-        @compat="openNwtChat" @select="onSelectPeer" @chat="chatWith" />
-      </div>
-    </aside>
+    </dialog>
 
-    <main v-if="tab !== 'assistant'" class="content">
-      <CabinetPane v-if="tab === 'cabinet'" @chat="chatWith" />
-      <NwtChatPane v-else-if="nwtChat" ref="nwtChatPane" :key="nwtDraftKey(nwt.view.mode, nwtKey(nwtChat))" :peer="nwtChat" :view="nwt.view"
-        :history-open="!!history?.nwtMode" @find="findInChat" @close-find="closeHistory"
-        @read="!assistantPage && nwt.markRead($event)" @chat="chatWithNwtMember" :settings="settings">
-        <template #history-status="{ messageId }">
-          <HistoryPosition :position="historyPosition?.msgId === messageId ? historyPosition : null" />
-        </template>
-      </NwtChatPane>
-      <NwtCompatPanel v-else-if="showNwt" :view="nwt.view" :peers="directory.compatPeers" :online="directory.compatOnline"
-        @create="showNwtCreator = true" @changed="nwt.reload" :can-scan-ranges="hasScanRanges" @find-new="askRefreshAllUsers()" />
-      <ContactDiscovery v-else-if="showContactDiscovery" :local-ip="settings?.localIp ?? info?.localIp" />
-      <ProfileCard
-        v-else-if="tab === 'contacts' && selectedPeer"
-        :peer="selectedPeer"
-        :previous-nwt-chat="previousNwtChat"
-        :fallback-nwt-chat="fallbackNwtChat"
-        @compat="openNwtChat"
-        @chat="chatWith"
-      />
-      <ChatPane
-        :temporary-storage="temporaryStorage"
-        v-else-if="chatStore.activeConv"
-        ref="chatPane"
-        :history-open="!!history"
-        @ask-assistant="openAssistant"
-        @find="findInChat"
-        @chat="chatWith"
+    <!-- 全量刷新二次确认（决议 #197）：标题 + 一句摘要 + CIDR 列表，确认后才扫 -->
+    <div v-if="showScanConfirm" class="scan-confirm-mask" @click.self="cancelScanConfirm">
+      <div
+        class="scan-confirm-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scan-confirm-title"
+        aria-describedby="scan-confirm-sub"
       >
-        <template #history-status>
-          <HistoryPosition :position="historyPosition?.msgId === chatStore.scrollTarget?.historyId ? historyPosition : null" />
-        </template>
-      </ChatPane>
-      <section v-else-if="tab === 'chat' && settings?.setupDone && !chatStore.visibleConvs.length && !nwt.recent.length && !history && !searchQuery.trim()" class="pane-empty" aria-labelledby="first-chat-title">
-        <span class="pane-empty-icon"><PantryIcon name="chat" :size="30" /></span>
-        <h2 id="first-chat-title">{{ tr('开始第一段对话') }}</h2>
-        <p>{{ tr('从通讯录选择一位同事，就能发送消息和文件。') }}</p>
-        <NButton type="primary" @click="findColleague">{{ tr('找同事') }}</NButton>
-      </section>
-      <div v-else class="empty">
-        <PantryBrandLogo :size="60" />
-        <p class="quote">{{ tr(quote.text) }}</p>
-        <p class="quote-author">{{ tr(quote.author) }}</p>
-        <div v-if="tab === 'chat' && !history && !searchQuery.trim()" class="empty-actions">
-          <NButton secondary @click="findColleague">
-            <template #icon><PantryIcon name="contacts" :size="17" /></template>{{ tr('找同事') }}
-          </NButton>
-          <NButton secondary @click="findEverywhere">
-            <template #icon><PantryIcon name="clock" :size="17" /></template>{{ tr('聊天记录') }}
-            <kbd>{{ info?.platform === 'darwin' ? '⌘F' : 'Ctrl+F' }}</kbd>
-          </NButton>
+        <div class="scan-confirm-mark" aria-hidden="true">
+          <PantryIcon name="warning" :size="22" />
+        </div>
+        <h3 id="scan-confirm-title">{{ tr('刷新全局用户') }}</h3>
+        <p id="scan-confirm-sub" class="scan-confirm-sub">{{ scanConfirmSub }}</p>
+        <ul class="scan-confirm-list" :aria-label="tr('将扫描的网段')">
+          <li v-for="cidr in scanConfirmPreview" :key="cidr">
+            <code>{{ cidr }}</code>
+          </li>
+          <li v-if="scanConfirmExtra > 0" class="scan-confirm-more">
+            {{ tr('另 {0} 个', { 0: scanConfirmExtra }) }}
+          </li>
+        </ul>
+        <div class="scan-confirm-actions">
+          <NButton size="small" secondary @click="cancelScanConfirm">{{ tr('取消') }}</NButton>
+          <NButton type="primary" size="small" @click="confirmRefreshAllUsers">{{
+            tr('开始扫描')
+          }}</NButton>
         </div>
       </div>
-      <div v-if="inlineTitleBar" class="content-drag" data-window-drag></div>
-    </main>
-  </div>
-
-  <dialog v-if="assistantPage" ref="assistantDialog" class="dialog-panel assistant-dialog"
-    aria-modal="true" :aria-label="tr('助手设置')" @cancel.prevent="closeAssistantSettings()">
-    <AssistantSettings :initial-page="assistantPage === 'settings' ? undefined : assistantPage"
-      @close="closeAssistantSettings" />
-  </dialog>
-
-  <!-- 全量刷新二次确认（决议 #197）：标题 + 一句摘要 + CIDR 列表，确认后才扫 -->
-  <div
-    v-if="showScanConfirm"
-    class="scan-confirm-mask"
-    @click.self="cancelScanConfirm"
-  >
-    <div
-      class="scan-confirm-card"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="scan-confirm-title"
-      aria-describedby="scan-confirm-sub"
-    >
-      <div class="scan-confirm-mark" aria-hidden="true">
-        <PantryIcon name="warning" :size="22" />
-      </div>
-      <h3 id="scan-confirm-title">{{ tr('刷新全局用户') }}</h3>
-      <p id="scan-confirm-sub" class="scan-confirm-sub">{{ scanConfirmSub }}</p>
-      <ul class="scan-confirm-list" :aria-label="tr('将扫描的网段')">
-        <li v-for="cidr in scanConfirmPreview" :key="cidr">
-          <code>{{ cidr }}</code>
-        </li>
-        <li v-if="scanConfirmExtra > 0" class="scan-confirm-more">{{ tr('另 {0} 个', { 0: scanConfirmExtra }) }}</li>
-      </ul>
-      <div class="scan-confirm-actions">
-        <NButton size="small" secondary @click="cancelScanConfirm">{{ tr('取消') }}</NButton>
-        <NButton type="primary" size="small" @click="confirmRefreshAllUsers">{{ tr('开始扫描') }}</NButton>
-      </div>
     </div>
-  </div>
 
-  <!-- 移除聊天后的 10 秒撤回提示（决议 #125）：倒计时结束才真正删除聊天记录 -->
-  <div v-if="chatStore.pendingRemoval" class="undo-toast" role="status">
-    <span class="undo-text">{{ tr('已删除与「{0}」的聊天记录', { 0: chatStore.pendingRemoval.name }) }}</span>
-    <button type="button" class="undo-btn" @click="chatStore.undoRemoveConversation()">{{ tr('撤回 {0}s', { 0: chatStore.pendingRemoval.secondsLeft }) }}</button>
-  </div>
-  <Transition name="notice">
-    <div
-      v-if="visibleNotice"
-      class="capture-toast"
-      role="status"
-      aria-live="assertive"
-    >
-      <PantryIcon name="warning" :size="18" />
-      <span>{{ visibleNoticeText }}</span>
-      <button type="button" class="icon-control compact-icon" :aria-label="visibleNotice === 'capture' ? tr('关闭截图提示') : tr('关闭')"
-        @click="dismissVisibleNotice"><PantryIcon name="x" size="inline" /></button>
+    <!-- 移除聊天后的 10 秒撤回提示（决议 #125）：倒计时结束才真正删除聊天记录 -->
+    <div v-if="chatStore.pendingRemoval" class="undo-toast" role="status">
+      <span class="undo-text">{{
+        tr('已删除与「{0}」的聊天记录', { 0: chatStore.pendingRemoval.name })
+      }}</span>
+      <button type="button" class="undo-btn" @click="chatStore.undoRemoveConversation()">
+        {{ tr('撤回 {0}s', { 0: chatStore.pendingRemoval.secondsLeft }) }}
+      </button>
     </div>
-  </Transition>
+    <Transition name="notice">
+      <div v-if="visibleNotice" class="capture-toast" role="status" aria-live="assertive">
+        <PantryIcon name="warning" :size="18" />
+        <span>{{ visibleNoticeText }}</span>
+        <button
+          type="button"
+          class="icon-control compact-icon"
+          :aria-label="visibleNotice === 'capture' ? tr('关闭截图提示') : tr('关闭')"
+          @click="dismissVisibleNotice"
+        >
+          <PantryIcon name="x" size="inline" />
+        </button>
+      </div>
+    </Transition>
   </NConfigProvider>
 </template>
 
 <style scoped>
-
 .settings-scrim {
   position: fixed;
   inset: 0;
@@ -1135,11 +1398,19 @@ html[data-theme='dark'] .settings-scrim {
   width: min(372px, 100vw - 32px);
   height: min(306px, 100vh - 32px);
 }
-.assistant-dialog::backdrop { background: var(--scrim); }
+.assistant-dialog::backdrop {
+  background: var(--scrim);
+}
 
 /* 欢迎页、通讯录资料页等没有标题行，保留原本的 32px 拖动区。 */
-.content-drag { position: absolute; inset: 0 var(--window-buttons) auto 0; height: 32px; }
-:is(.chat, .cabinet-pane) + .content-drag { display: none; }
+.content-drag {
+  position: absolute;
+  inset: 0 var(--window-buttons) auto 0;
+  height: 32px;
+}
+:is(.chat, .cabinet-pane) + .content-drag {
+  display: none;
+}
 
 /* 栏① 导航 */
 .rail {
@@ -1154,7 +1425,9 @@ html[data-theme='dark'] .settings-scrim {
   position: relative;
   z-index: 3;
 }
-.rail.mac { flex-basis: 68px; } /* 给左上角系统窗口按钮留足横向空间。 */
+.rail.mac {
+  flex-basis: 68px;
+} /* 给左上角系统窗口按钮留足横向空间。 */
 .avatar-wrap {
   position: relative;
   width: 40px;
@@ -1339,12 +1612,21 @@ html[data-theme='dark'] .settings-scrim {
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: color var(--motion-feedback) ease, background-color var(--motion-feedback) ease;
+  transition:
+    color var(--motion-feedback) ease,
+    background-color var(--motion-feedback) ease;
 }
 @media (max-height: 500px) {
-  .rail { padding-bottom: 10px; gap: 6px; }
-  .rail-btn { height: 38px; }
-  .avatar-wrap { margin-bottom: 4px; }
+  .rail {
+    padding-bottom: 10px;
+    gap: 6px;
+  }
+  .rail-btn {
+    height: 38px;
+  }
+  .avatar-wrap {
+    margin-bottom: 4px;
+  }
 }
 .rail-btn:focus {
   outline: none;
@@ -1379,7 +1661,8 @@ html[data-theme='dark'] .settings-scrim {
     opacity 90ms ease,
     visibility 0s linear 90ms;
 }
-.rail-hint.show-hint::after, .rail-hint:focus-visible::after {
+.rail-hint.show-hint::after,
+.rail-hint:focus-visible::after {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
@@ -1622,12 +1905,32 @@ html[data-theme='dark'] .settings-scrim {
   position: relative;
   z-index: 2;
 }
-.list.finding { width: clamp(264px, 34vw, 352px); flex-basis: clamp(264px, 34vw, 352px); }
-.list-home { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.search-box .search :deep(.n-input-wrapper) { min-width: 0; overflow: visible; padding-inline-end: 4px; }
-.history-shortcut.tool-wrap { visibility: hidden; }
-.search-box:is(:hover, :focus-within) .history-shortcut { visibility: visible; }
-.history-shortcut.tool-wrap::after { left: auto; right: 0; transform: none; }
+.list.finding {
+  width: clamp(264px, 34vw, 352px);
+  flex-basis: clamp(264px, 34vw, 352px);
+}
+.list-home {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.search-box .search :deep(.n-input-wrapper) {
+  min-width: 0;
+  overflow: visible;
+  padding-inline-end: 4px;
+}
+.history-shortcut.tool-wrap {
+  visibility: hidden;
+}
+.search-box:is(:hover, :focus-within) .history-shortcut {
+  visibility: visible;
+}
+.history-shortcut.tool-wrap::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
 .online-count {
   margin-inline-end: auto;
   display: flex;
@@ -1670,9 +1973,22 @@ html[data-theme='dark'] .settings-scrim {
   max-width: 420px;
   padding: 32px;
 }
-.empty > img { margin: 0 auto 20px; }
-.empty-actions { margin-top: 24px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.empty-actions kbd { font: inherit; font-size: 11px; margin-left: 8px; color: var(--text-2); }
+.empty > img {
+  margin: 0 auto 20px;
+}
+.empty-actions {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.empty-actions kbd {
+  font: inherit;
+  font-size: 11px;
+  margin-left: 8px;
+  color: var(--text-2);
+}
 .quote {
   font-size: 17px;
   color: var(--text-1);

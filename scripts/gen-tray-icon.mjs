@@ -107,7 +107,9 @@ function decodePngRgba(buffer) {
 
 function renderSvg(svgPath, workDir) {
   const out = join(workDir, `${basename(svgPath)}.png`)
-  execFileSync('rsvg-convert', ['-w', String(SIZE), '-h', String(SIZE), svgPath, '-o', out], { stdio: 'pipe' })
+  execFileSync('rsvg-convert', ['-w', String(SIZE), '-h', String(SIZE), svgPath, '-o', out], {
+    stdio: 'pipe'
+  })
   const png = readFileSync(out)
   const decoded = decodePngRgba(png)
   if (decoded.width !== SIZE || decoded.height !== SIZE) {

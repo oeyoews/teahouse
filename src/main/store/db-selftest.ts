@@ -8,7 +8,15 @@ import { verifyBackupExport } from './backup-export-selftest'
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -92,13 +100,39 @@ try {
   for (const sql of MIGRATIONS.slice(0, 20)) recoveryDb.exec(sql)
   recoveryDb.pragma('user_version = 20')
   const oldMessages = new MsgRepo(recoveryDb)
-  const common = { convId: 'single:recovery', senderId: 'self', isMine: true, content: '', ts: 1 } as const
+  const common = {
+    convId: 'single:recovery',
+    senderId: 'self',
+    isMine: true,
+    content: '',
+    ts: 1
+  } as const
   oldMessages.insert({ ...common, id: 'sending', kind: 'text', status: 'sending' })
-  oldMessages.insert({ ...common, id: 'other', kind: 'text', status: 'sending', isMine: false, senderId: 'peer' })
+  oldMessages.insert({
+    ...common,
+    id: 'other',
+    kind: 'text',
+    status: 'sending',
+    isMine: false,
+    senderId: 'peer'
+  })
   oldMessages.insert({ ...common, id: 'queued', kind: 'text', status: 'queued' })
-  oldMessages.insert({ ...common, id: 'broken', kind: 'system', status: 'sent', fileRef: '{旧格式' })
-  oldMessages.insert({ ...common, id: 'active', kind: 'system', status: 'sent',
-    fileRef: JSON.stringify({ screen: { v: 1, role: 'viewer', phase: 'active', requestedAt: 1, startedAt: 2 } }) })
+  oldMessages.insert({
+    ...common,
+    id: 'broken',
+    kind: 'system',
+    status: 'sent',
+    fileRef: '{旧格式'
+  })
+  oldMessages.insert({
+    ...common,
+    id: 'active',
+    kind: 'system',
+    status: 'sent',
+    fileRef: JSON.stringify({
+      screen: { v: 1, role: 'viewer', phase: 'active', requestedAt: 1, startedAt: 2 }
+    })
+  })
   applyMigrations(recoveryDb)
   applyMigrations(recoveryDb)
   const recovered = new MsgRepo(recoveryDb)
@@ -107,8 +141,13 @@ try {
     ['unfinishedScreensStmt', 'idx_messages_unfinished_screens']
   ]) {
     const statement = Reflect.get(recovered, key) as Database.Statement
-    const plan = recoveryDb.prepare('EXPLAIN QUERY PLAN ' + statement.source).all() as { detail: string }[]
-    assert.ok(plan.some(row => row.detail.includes(index)), `启动恢复应命中部分索引 ${index}`)
+    const plan = recoveryDb.prepare('EXPLAIN QUERY PLAN ' + statement.source).all() as {
+      detail: string
+    }[]
+    assert.ok(
+      plan.some((row) => row.detail.includes(index)),
+      `启动恢复应命中部分索引 ${index}`
+    )
   }
   recovered.interruptScreenRecords()
   assert.equal(recovered.resetStaleSending(), 1)
@@ -127,36 +166,73 @@ try {
   const screenConvs = new ConvRepo(screenDb)
   const screenConv = screenConvs.ensureSingle('screen-peer')
   const screenBase: ScreenRecord = { v: 1, role: 'viewer', phase: 'requesting', requestedAt: 1000 }
-  for (const id of ['done', 'waiting', 'active', 'bad']) screenMessages.insert({
-    id, convId: screenConv, senderId: 'self', isMine: true, kind: 'system', content: '屏幕协助',
-    fileRef: JSON.stringify({ screen: screenBase }), ts: 1000, status: 'sent'
+  for (const id of ['done', 'waiting', 'active', 'bad'])
+    screenMessages.insert({
+      id,
+      convId: screenConv,
+      senderId: 'self',
+      isMine: true,
+      kind: 'system',
+      content: '屏幕协助',
+      fileRef: JSON.stringify({ screen: screenBase }),
+      ts: 1000,
+      status: 'sent'
+    })
+  screenMessages.updateScreen('done', {
+    ...screenBase,
+    phase: 'ended',
+    startedAt: 5000,
+    endedAt: 4000,
+    durationMs: 65000,
+    reason: 'user'
   })
-  screenMessages.updateScreen('done', { ...screenBase, phase: 'ended', startedAt: 5000, endedAt: 4000, durationMs: 65000, reason: 'user' })
   screenMessages.updateScreen('active', { ...screenBase, phase: 'active', startedAt: 5000 })
   screenDb.prepare('UPDATE messages SET file_ref = ? WHERE id = ?').run('{损坏记录', 'bad')
   const originalSeq = screenMessages.get('done')!.seq
   assert.equal(msgRowToView(screenMessages.get('done')!).screenRef?.durationMs, 65000)
   assert.equal(screenConvs.list()[0].preview_kind, 'system')
-  assert.equal(convRowToView(screenConvs.list()[0]).lastSeq, screenMessages.get('bad')!.seq, '同一毫秒内多条消息以本地序号定位末条')
+  assert.equal(
+    convRowToView(screenConvs.list()[0]).lastSeq,
+    screenMessages.get('bad')!.seq,
+    '同一毫秒内多条消息以本地序号定位末条'
+  )
   assert.equal(screenConvs.list()[0].unread, 0)
-  assert.equal((screenDb.prepare('SELECT COUNT(*) n FROM messages_fts').get() as { n: number }).n, 0, '卡片不进入文本搜索索引')
-  const screenBackup = join(dir, 'screen.pantry-bak'), screenText = join(dir, 'screen.txt')
+  assert.equal(
+    (screenDb.prepare('SELECT COUNT(*) n FROM messages_fts').get() as { n: number }).n,
+    0,
+    '卡片不进入文本搜索索引'
+  )
+  const screenBackup = join(dir, 'screen.pantry-bak'),
+    screenText = join(dir, 'screen.txt')
   const screenPorter = new PorterService(screenDb, 'self', '本机', join(dir, 'screen-media'))
   screenPorter.export('backup', screenBackup)
   screenPorter.export('txt', screenText)
   assert.ok(readFileSync(screenText, 'utf8').includes('01:05'), '文字导出包含协助时长')
   const screenRestored = openDatabase(join(dir, 'screen-restored.db'))
-  new PorterService(screenRestored, 'self', '本机', join(dir, 'screen-restored-media')).importBackup(screenBackup)
+  new PorterService(
+    screenRestored,
+    'self',
+    '本机',
+    join(dir, 'screen-restored-media')
+  ).importBackup(screenBackup)
   const restoredScreenMessages = new MsgRepo(screenRestored)
   assert.equal(parseScreenRecord(restoredScreenMessages.get('done')!.file_ref)?.durationMs, 65000)
-  assert.equal(parseScreenRecord(restoredScreenMessages.get('active')!.file_ref)?.reason, 'interrupted', '导入未结束记录不能冒充仍在共享')
+  assert.equal(
+    parseScreenRecord(restoredScreenMessages.get('active')!.file_ref)?.reason,
+    'interrupted',
+    '导入未结束记录不能冒充仍在共享'
+  )
   screenRestored.close()
   screenDb.close()
   screenDb = openDatabase(screenDbPath)
   screenMessages = new MsgRepo(screenDb)
   screenMessages.interruptScreenRecords()
   assert.equal(screenMessages.get('done')!.seq, originalSeq, '更新保留消息顺序')
-  assert.equal(parseScreenRecord(screenMessages.get('done')!.file_ref)?.durationMs, 65000, '重启保留完整时长')
+  assert.equal(
+    parseScreenRecord(screenMessages.get('done')!.file_ref)?.durationMs,
+    65000,
+    '重启保留完整时长'
+  )
   for (const id of ['waiting', 'active']) {
     const recovered = parseScreenRecord(screenMessages.get(id)!.file_ref)!
     assert.equal(recovered.phase, 'ended')
@@ -171,22 +247,34 @@ try {
   screenDb.close()
 
   // 1. 迁移就位
-  assert.equal(db.pragma('user_version', { simple: true }), MIGRATIONS.length, '迁移版本应为当前版本')
+  assert.equal(
+    db.pragma('user_version', { simple: true }),
+    MIGRATIONS.length,
+    '迁移版本应为当前版本'
+  )
   assert.equal(db.pragma('journal_mode', { simple: true }), 'wal', '应为 WAL 模式')
   const messageIndexes = new Set(
     (
-      db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'messages'").all() as Array<{
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'messages'")
+        .all() as Array<{
         name: string
       }>
     ).map((row) => row.name)
   )
   assert.equal(messageIndexes.has('idx_messages_seq'), true, 'messages(seq) 索引应存在')
-  assert.equal(messageIndexes.has('idx_messages_conv_seq'), true, 'messages(conv_id, seq) 索引应存在')
+  assert.equal(
+    messageIndexes.has('idx_messages_conv_seq'),
+    true,
+    'messages(conv_id, seq) 索引应存在'
+  )
   assert.ok(messageIndexes.has('idx_messages_sending'))
   assert.ok(messageIndexes.has('idx_messages_unfinished_screens'))
   const transferIndexes = new Set(
     (
-      db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'transfers'").all() as Array<{
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'transfers'")
+        .all() as Array<{
         name: string
       }>
     ).map((row) => row.name)
@@ -197,25 +285,31 @@ try {
   const legacyDb = new Database(legacyDbPath)
   for (let index = 0; index < 10; index += 1) legacyDb.exec(MIGRATIONS[index])
   legacyDb.pragma('user_version = 10')
-  legacyDb.prepare(
-    `INSERT INTO groups (
+  legacyDb
+    .prepare(
+      `INSERT INTO groups (
        group_id, name, members, rev, updated_by, updated_ts,
        creator_ip, creator_id, admin_secret_hash, admin_hint
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    'g-v10',
-    '旧群',
-    JSON.stringify(['node-member', 'node-creator']),
-    2,
-    'node-member',
-    1000,
-    '10.0.0.1',
-    'node-creator',
-    '',
-    ''
-  )
+    )
+    .run(
+      'g-v10',
+      '旧群',
+      JSON.stringify(['node-member', 'node-creator']),
+      2,
+      'node-member',
+      1000,
+      '10.0.0.1',
+      'node-creator',
+      '',
+      ''
+    )
   applyMigrations(legacyDb)
-  assert.equal(legacyDb.pragma('user_version', { simple: true }), MIGRATIONS.length, 'v10 数据库应迁移至当前版本')
+  assert.equal(
+    legacyDb.pragma('user_version', { simple: true }),
+    MIGRATIONS.length,
+    'v10 数据库应迁移至当前版本'
+  )
   const migratedGroup = new GroupRepo(legacyDb).get('g-v10')
   assert.equal(migratedGroup?.ownerId, 'node-creator', '旧群优先以仍在群内的创建者作为群主')
   assert.deepEqual(migratedGroup?.adminIds, [], '旧群管理员默认应为空')
@@ -225,29 +319,51 @@ try {
   for (let index = 0; index < 11; index += 1) legacyV11.exec(MIGRATIONS[index])
   legacyV11.pragma('user_version = 11')
   applyMigrations(legacyV11)
-  assert.equal(legacyV11.pragma('user_version', { simple: true }), MIGRATIONS.length, 'v11 数据库应迁移至当前版本')
+  assert.equal(
+    legacyV11.pragma('user_version', { simple: true }),
+    MIGRATIONS.length,
+    'v11 数据库应迁移至当前版本'
+  )
   const peerColumns = legacyV11.pragma('table_info(peers)') as Array<{ name: string }>
   const groupColumns = legacyV11.pragma('table_info(groups)') as Array<{ name: string }>
-  assert.equal(peerColumns.some((column) => column.name === 'avatar_hash'), true)
-  assert.equal(groupColumns.some((column) => column.name === 'avatar_hash'), true)
+  assert.equal(
+    peerColumns.some((column) => column.name === 'avatar_hash'),
+    true
+  )
+  assert.equal(
+    groupColumns.some((column) => column.name === 'avatar_hash'),
+    true
+  )
   legacyV11.close()
 
   const legacyV12 = new Database(join(dir, 'legacy-v12.db'))
   for (let index = 0; index < 12; index += 1) legacyV12.exec(MIGRATIONS[index])
   legacyV12.pragma('user_version = 12')
-  legacyV12.prepare(
-    `INSERT INTO transfers
+  legacyV12
+    .prepare(
+      `INSERT INTO transfers
      (transfer_id, msg_id, peer_id, direction, files, status, bytes_done, total, ts)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run('legacy-transfer', 'legacy-message', 'node-bob', 'out', '{}', 'offering', 0, 10, 1)
+    )
+    .run('legacy-transfer', 'legacy-message', 'node-bob', 'out', '{}', 'offering', 0, 10, 1)
   applyMigrations(legacyV12)
-  assert.equal(legacyV12.pragma('user_version', { simple: true }), MIGRATIONS.length, 'v12 数据库应迁移至当前版本')
+  assert.equal(
+    legacyV12.pragma('user_version', { simple: true }),
+    MIGRATIONS.length,
+    'v12 数据库应迁移至当前版本'
+  )
   const legacyTransfer = legacyV12
     .prepare('SELECT expires_at FROM transfers WHERE transfer_id = ?')
     .get('legacy-transfer') as { expires_at: number }
   assert.equal(legacyTransfer.expires_at, 0, '旧传输默认无可恢复领取期限')
   assert.equal(
-    (legacyV12.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='outgoing_file_manifests'").get() as { name?: string } | undefined)?.name,
+    (
+      legacyV12
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='outgoing_file_manifests'"
+        )
+        .get() as { name?: string } | undefined
+    )?.name,
     'outgoing_file_manifests',
     'v13 应创建出站源文件清单表'
   )
@@ -258,7 +374,11 @@ try {
   for (let index = 0; index < 13; index += 1) legacyV13.exec(MIGRATIONS[index])
   legacyV13.pragma('user_version = 13')
   applyMigrations(legacyV13)
-  assert.equal(legacyV13.pragma('user_version', { simple: true }), MIGRATIONS.length, 'v13 数据库应迁移至当前版本')
+  assert.equal(
+    legacyV13.pragma('user_version', { simple: true }),
+    MIGRATIONS.length,
+    'v13 数据库应迁移至当前版本'
+  )
   const v14Grants = new ShareGrantsRepo(legacyV13)
   assert.equal(v14Grants.list().length, 0, '升级到 v14 不得凭空产生例外')
   legacyV13.close()
@@ -268,7 +388,11 @@ try {
   repo.upsertMany([makePeer('alice'), makePeer('bob')])
   let loaded = repo.loadAll()
   assert.equal(loaded.length, 2)
-  assert.equal(loaded.every((p) => p.online === false), true, '载入应一律离线态')
+  assert.equal(
+    loaded.every((p) => p.online === false),
+    true,
+    '载入应一律离线态'
+  )
 
   // 3. 资料更新覆盖、first_seen/remark 不被覆盖
   const firstSeenBefore = (
@@ -309,11 +433,7 @@ try {
   const hits = db
     .prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?')
     .all(toFtsQuery('文档')) as Array<{ msg_id: string }>
-  assert.deepEqual(
-    hits.map((h) => h.msg_id).sort(),
-    ['msg-0', 'msg-2'],
-    '「文档」应命中两条'
-  )
+  assert.deepEqual(hits.map((h) => h.msg_id).sort(), ['msg-0', 'msg-2'], '「文档」应命中两条')
   const none = db
     .prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?')
     .all(toFtsQuery('文邮')) as unknown[]
@@ -369,8 +489,14 @@ try {
   const quotedMsg = msgRepo.get('m-1')
   assert.equal(quotedMsg?.reply_to, null, '无引用消息的 reply_to 应为 null')
   msgRepo.insert({
-    id: 'g-source', convId: 'group:g-1', senderId: 'node-bob', isMine: false,
-    kind: 'text', content: '群内原文', ts: 2500, status: 'sent'
+    id: 'g-source',
+    convId: 'group:g-1',
+    senderId: 'node-bob',
+    isMine: false,
+    kind: 'text',
+    content: '群内原文',
+    ts: 2500,
+    status: 'sent'
   })
   msgRepo.insert({
     id: 'm-reply',
@@ -404,7 +530,11 @@ try {
     .prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?')
     .all(toFtsQuery('第一条')) as unknown[]
   assert.equal(recalledHits.length, 0, '撤回后原正文不得继续被 FTS 搜到')
-  assert.equal(convRepo.markRead(convId, msgRepo.get('m-2')!.seq), true, '其他会话的新消息不影响当前会话置读')
+  assert.equal(
+    convRepo.markRead(convId, msgRepo.get('m-2')!.seq),
+    true,
+    '其他会话的新消息不影响当前会话置读'
+  )
   assert.equal(convRepo.get(convId)?.unread, 0)
   convRepo.incUnread(convId)
   assert.equal(convRepo.markRead(convId), true, '兼容未指定末条序号的调用')
@@ -432,14 +562,20 @@ try {
   convRepo.incUnread(delConvId)
   const visibleSeq = convRowToView(convRepo.get(delConvId)!).lastSeq
   msgRepo.insert({
-    id: 'm-del-2', convId: delConvId, senderId: 'node-del', isMine: false,
-    kind: 'text', content: '时钟回退后的消息', ts: 2900, status: 'sent'
+    id: 'm-del-2',
+    convId: delConvId,
+    senderId: 'node-del',
+    isMine: false,
+    kind: 'text',
+    content: '时钟回退后的消息',
+    ts: 2900,
+    status: 'sent'
   })
   convRepo.bump(delConvId, 2900)
   convRepo.incUnread(delConvId)
   convRepo.markMentioned(delConvId)
   const latestSeq = msgRepo.get('m-del-2')!.seq
-  for (const row of [convRepo.get(delConvId), convRepo.list().find(c => c.id === delConvId)]) {
+  for (const row of [convRepo.get(delConvId), convRepo.list().find((c) => c.id === delConvId)]) {
     const latest = convRowToView(row!)
     assert.equal(latest.lastTs, 3000)
     assert.equal(latest.preview, '时钟回退后的消息')
@@ -521,7 +657,10 @@ try {
   assert.equal(t?.status, 'accepted')
   assert.equal(t?.bytes_done, 512)
   assert.ok(t?.files.includes('savedPath'))
-  assert.equal(transferRepo.listRecoverable().some((row) => row.transfer_id === 't-1'), true)
+  assert.equal(
+    transferRepo.listRecoverable().some((row) => row.transfer_id === 't-1'),
+    true
+  )
   assert.equal(transferRepo.resetLegacyActive(), 0, '带领取期限的活动传输保留给服务层恢复')
   transferRepo.saveOutgoingManifest(
     'm-1',
@@ -619,7 +758,10 @@ try {
   const sr = searchSvc.query('文档')
   assert.ok(sr.messageGroups.length >= 1, '聊天记录应有聚合命中')
   assert.equal(sr.messageGroups[0].convId, 'conv-1', '命中应来自含「文档」的会话')
-  assert.ok(sr.files.some((f) => f.name === '需求文档v3.docx'), '文件名应命中')
+  assert.ok(
+    sr.files.some((f) => f.name === '需求文档v3.docx'),
+    '文件名应命中'
+  )
   assert.equal(searchSvc.query('alice').peers.length, 1, '联系人按昵称命中')
   assert.equal(searchSvc.query('   ').messageGroups.length, 0, '空查询返回空')
   assert.ok(
@@ -641,16 +783,12 @@ try {
     '会话内图片搜索应返回缩略图所需的 transferId'
   )
   assert.deepEqual(
-    searchSvc
-      .conversation({ convId, query: '', kind: 'all', limit: 2 })
-      .map((h) => h.msgId),
+    searchSvc.conversation({ convId, query: '', kind: 'all', limit: 2 }).map((h) => h.msgId),
     ['m-pk-search', 'm-img-search'],
     '会话内搜索无关键词时应返回当前会话最近记录'
   )
   assert.deepEqual(
-    searchSvc
-      .conversation({ convId, query: 'PK', kind: 'all', limit: 1 })
-      .map((h) => h.snippet),
+    searchSvc.conversation({ convId, query: 'PK', kind: 'all', limit: 1 }).map((h) => h.snippet),
     ['[PK] 骰子'],
     '会话内 PK 搜索只展示安全摘要'
   )
@@ -671,7 +809,10 @@ try {
   )
 
   const ctx = msgRepo.around(convId, 2, 25)
-  assert.ok(ctx.some((m) => m.id === 'm-2'), '上下文窗口应包含目标')
+  assert.ok(
+    ctx.some((m) => m.id === 'm-2'),
+    '上下文窗口应包含目标'
+  )
 
   // 10. 群元数据 LWW 与群会话
   const groupRepo = new GroupRepo(db)
@@ -782,7 +923,13 @@ try {
     isMine: true,
     kind: 'image',
     content: '[图片]',
-    fileRef: JSON.stringify({ transferId: 't-img', name: 'image.webp', size: 11, count: 1, dir: false }),
+    fileRef: JSON.stringify({
+      transferId: 't-img',
+      name: 'image.webp',
+      size: 11,
+      count: 1,
+      dir: false
+    }),
     ts: 5000,
     status: 'sent'
   })
@@ -809,18 +956,36 @@ try {
   ] as const
   for (const [status] of deliveryCases) {
     msgRepo.insert({
-      id: `delivery-${status}`, convId, senderId: 'node-self', isMine: true, kind: 'text',
-      content: status === 'recalled' ? '' : '报价 900.00', ts: 5100, status
+      id: `delivery-${status}`,
+      convId,
+      senderId: 'node-self',
+      isMine: true,
+      kind: 'text',
+      content: status === 'recalled' ? '' : '报价 900.00',
+      ts: 5100,
+      status
     })
   }
   queueRepo.enqueue('delivery-queued', 'node-bob', '{}', Date.now())
   msgRepo.insert({
-    id: 'delivery-group', convId: 'group:g-1', senderId: 'node-self', isMine: true,
-    kind: 'text', content: '群消息', ts: 5200, status: 'queued'
+    id: 'delivery-group',
+    convId: 'group:g-1',
+    senderId: 'node-self',
+    isMine: true,
+    kind: 'text',
+    content: '群消息',
+    ts: 5200,
+    status: 'queued'
   })
   msgRepo.insert({
-    id: 'delivery-file', convId, senderId: 'node-self', isMine: true,
-    kind: 'file', content: '[文件] 报价单', ts: 5300, status: 'failed'
+    id: 'delivery-file',
+    convId,
+    senderId: 'node-self',
+    isMine: true,
+    kind: 'file',
+    content: '[文件] 报价单',
+    ts: 5300,
+    status: 'failed'
   })
 
   // 列表只展示有界的纯文本摘要，历史、全文检索和换机仍须保留原文和格式。
@@ -828,11 +993,21 @@ try {
   const markdown = prefix + '正文'.repeat(9000) + '\n    末尾检索词  \n'
   const mentionLinks = [{ start: 2, end: 5, memberId: 'node-bob' }]
   msgRepo.insert({
-    id: 'm-markdown', convId: 'group:g-1', senderId: 'node-self', isMine: true,
-    kind: 'text', content: markdown, fileRef: textMetadata('markdown', mentionLinks),
-    ts: 5400, status: 'sent', replyTo: 'g-source'
+    id: 'm-markdown',
+    convId: 'group:g-1',
+    senderId: 'node-self',
+    isMine: true,
+    kind: 'text',
+    content: markdown,
+    fileRef: textMetadata('markdown', mentionLinks),
+    ts: 5400,
+    status: 'sent',
+    replyTo: 'g-source'
   })
-  for (const row of [convRepo.get('group:g-1'), convRepo.list().find(c => c.id === 'group:g-1')]) {
+  for (const row of [
+    convRepo.get('group:g-1'),
+    convRepo.list().find((c) => c.id === 'group:g-1')
+  ]) {
     const latest = convRowToView(row!)
     assert.equal(latest.preview, prefix + '…')
     assert.equal(latest.previewMessage?.text, latest.preview)
@@ -840,7 +1015,13 @@ try {
     assert.equal(row?.preview_ref, null)
   }
   assert.equal(msgRepo.page('group:g-1', null, 1)[0].content, markdown)
-  assert.equal(db.prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?').pluck().get(toFtsQuery('末尾检索词')), 'm-markdown')
+  assert.equal(
+    db
+      .prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?')
+      .pluck()
+      .get(toFtsQuery('末尾检索词')),
+    'm-markdown'
+  )
 
   const backupPath = join(dir, 'pantry.pantry-bak')
   const exportAvatarDir = join(dir, 'avatars-export')
@@ -867,8 +1048,20 @@ try {
   assert.equal(scoped.counts.groups, 0)
   assert.equal(scoped.counts.stickers, 0)
   assert.ok(!selected.get('peers.jsonl')!.toString().includes('node-alice'))
-  const selectedIds = new Set(selected.get('messages.jsonl')!.toString().trim().split('\n').map((line) => JSON.parse(line).id))
-  const selectedTransfers = selected.get('transfers.jsonl')!.toString().trim().split('\n').map((line) => JSON.parse(line))
+  const selectedIds = new Set(
+    selected
+      .get('messages.jsonl')!
+      .toString()
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line).id)
+  )
+  const selectedTransfers = selected
+    .get('transfers.jsonl')!
+    .toString()
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
   assert.ok(selectedTransfers.some((row) => row.transferId === 't-img'))
   assert.ok(selectedTransfers.every((row) => selectedIds.has(row.msgId)))
   assert.ok(selectedTransfers.every((row) => JSON.parse(row.files).savedPath === undefined))
@@ -881,7 +1074,14 @@ try {
   assert.equal(scopedGroup.adminSecretHash, undefined)
   assert.equal(scopedGroup.adminHint, undefined)
   const emptyRange = exporter.prepareBackup({ fromTs: 0, toTs: 0 }).counts
-  assert.equal(emptyRange.messages + emptyRange.conversations + emptyRange.peers + emptyRange.groups + emptyRange.media, 0)
+  assert.equal(
+    emptyRange.messages +
+      emptyRange.conversations +
+      emptyRange.peers +
+      emptyRange.groups +
+      emptyRange.media,
+    0
+  )
   const exportedGroups = readZip(backupPath).get('groups.jsonl')?.toString('utf8') ?? ''
   const exportedGroup = exportedGroups
     .split('\n')
@@ -956,7 +1156,11 @@ try {
     assert.ok(result.imported >= 1, '备份导入应至少带入新增图片消息')
     const restoredMessages = new MsgRepo(db2)
     for (const [status, expected] of deliveryCases) {
-      assert.equal(restoredMessages.get(`delivery-${status}`)?.status, expected, `私聊文本导入状态：${status}`)
+      assert.equal(
+        restoredMessages.get(`delivery-${status}`)?.status,
+        expected,
+        `私聊文本导入状态：${status}`
+      )
     }
     assert.deepEqual(new QueueRepo(db2).listByPeer('node-bob'), [], '换机不能自动补发历史消息')
     assert.equal(restoredMessages.get('delivery-group')?.status, 'sent', '群聊沿用原有导入规则')
@@ -968,7 +1172,13 @@ try {
     assert.equal(restoredMarkdown.format, 'markdown')
     assert.equal(restoredMarkdown.replyTo, 'g-source')
     assert.deepEqual(restoredMarkdown.mentionLinks, mentionLinks)
-    assert.equal(db2.prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?').pluck().get(toFtsQuery('末尾检索词')), 'm-markdown')
+    assert.equal(
+      db2
+        .prepare('SELECT msg_id FROM messages_fts WHERE messages_fts MATCH ?')
+        .pluck()
+        .get(toFtsQuery('末尾检索词')),
+      'm-markdown'
+    )
     const importedMsg = db2.prepare('SELECT * FROM messages WHERE id = ?').get('m-img') as {
       sender_id: string
       is_mine: number
@@ -981,7 +1191,9 @@ try {
     const restoredPath = JSON.parse(importedTransfer.files).savedPath as string
     assert.ok(restoredPath && restoredPath !== imagePath, '媒体应恢复到新用户数据目录')
     assert.equal(existsSync(restoredPath), true, '恢复后的图片媒体文件应存在')
-    const importedSticker = db2.prepare('SELECT path FROM stickers WHERE id = ?').get('s-media') as {
+    const importedSticker = db2
+      .prepare('SELECT path FROM stickers WHERE id = ?')
+      .get('s-media') as {
       path: string
     }
     assert.equal(existsSync(importedSticker.path), true, '恢复后的表情媒体文件应存在')
@@ -990,17 +1202,30 @@ try {
     const repeated = importer.importBackup(backupPath)
     assert.equal(repeated.imported, 0)
     assert.equal(repeated.skipped, result.imported)
-    assert.deepEqual(readdirSync(restoredDir).sort(), filesAfterImport, '重复导入不产生多余的图片和表情文件')
+    assert.deepEqual(
+      readdirSync(restoredDir).sort(),
+      filesAfterImport,
+      '重复导入不产生多余的图片和表情文件'
+    )
     assert.equal(readFileSync(restoredPath, 'utf8'), 'image-bytes')
     assert.equal(readFileSync(importedSticker.path, 'utf8'), 'sticker-bytes')
-    assert.equal(restoredMessages.get('delivery-queued')?.status, 'sent', '重复导入不回退新设备上的送达状态')
+    assert.equal(
+      restoredMessages.get('delivery-queued')?.status,
+      'sent',
+      '重复导入不回退新设备上的送达状态'
+    )
     // 介质丢失时，重新导入只补缺失文件，保留本机的元数据。
     rmSync(restoredPath)
     rmSync(importedSticker.path)
     db2.prepare('UPDATE stickers SET sort = 99 WHERE id = ?').run('s-media')
     assert.equal(importer.importBackup(backupPath).imported, 0)
-    const repairedFiles = db2.prepare('SELECT files FROM transfers WHERE transfer_id = ?').pluck().get('t-img') as string
-    const repairedSticker = db2.prepare('SELECT path, sort FROM stickers WHERE id = ?').get('s-media') as {
+    const repairedFiles = db2
+      .prepare('SELECT files FROM transfers WHERE transfer_id = ?')
+      .pluck()
+      .get('t-img') as string
+    const repairedSticker = db2
+      .prepare('SELECT path, sort FROM stickers WHERE id = ?')
+      .get('s-media') as {
       path: string
       sort: number
     }
@@ -1036,7 +1261,10 @@ try {
     const messages = new MsgRepo(reopened)
     messages.resetStaleSending()
     for (const [status, expected] of deliveryCases) {
-      assert.equal(messages.get(`delivery-${status}`)?.status, status === 'queued' ? 'sent' : expected)
+      assert.equal(
+        messages.get(`delivery-${status}`)?.status,
+        status === 'queued' ? 'sent' : expected
+      )
     }
     assert.deepEqual(new QueueRepo(reopened).listByPeer('node-bob'), [])
   } finally {
@@ -1057,7 +1285,15 @@ try {
           exportedAt: Date.now(),
           exportedBy: 'node-old',
           nick: '旧我',
-          counts: { conversations: 1, messages: 1, peers: 0, groups: 3, stickers: 1, transfers: 1, media: 0 }
+          counts: {
+            conversations: 1,
+            messages: 1,
+            peers: 0,
+            groups: 3,
+            stickers: 1,
+            transfers: 1,
+            media: 0
+          }
         }),
         'utf8'
       )
@@ -1076,7 +1312,13 @@ try {
           isMine: true,
           kind: 'image',
           content: '[图片]',
-          fileRef: JSON.stringify({ transferId: 't-bad', name: 'bad.webp', size: 1, count: 1, dir: false }),
+          fileRef: JSON.stringify({
+            transferId: 't-bad',
+            name: 'bad.webp',
+            size: 1,
+            count: 1,
+            dir: false
+          }),
           ts: 6000,
           status: 'sent'
         }
@@ -1128,7 +1370,9 @@ try {
     },
     {
       name: 'stickers.jsonl',
-      data: badJsonl([{ id: 's-bad', path: externalPath, w: 64, h: 64, animated: 0, sort: 0, added: 6000 }])
+      data: badJsonl([
+        { id: 's-bad', path: externalPath, w: 64, h: 64, animated: 0, sort: 0, added: 6000 }
+      ])
     },
     {
       name: 'transfers.jsonl',
@@ -1165,11 +1409,17 @@ try {
       description: '本地简介',
       announce: '本地公告'
     })
-    new PorterService(db3, 'node-new', '新我', join(dir, 'bad-restored')).importBackup(badBackupPath)
+    new PorterService(db3, 'node-new', '新我', join(dir, 'bad-restored')).importBackup(
+      badBackupPath
+    )
     const importedBadTransfer = db3
       .prepare('SELECT files FROM transfers WHERE transfer_id = ?')
       .get('t-bad') as { files: string }
-    assert.equal(JSON.parse(importedBadTransfer.files).savedPath, undefined, '无归档媒体时不得保留外部传输路径')
+    assert.equal(
+      JSON.parse(importedBadTransfer.files).savedPath,
+      undefined,
+      '无归档媒体时不得保留外部传输路径'
+    )
     const badSticker = db3.prepare('SELECT path FROM stickers WHERE id = ?').get('s-bad')
     assert.equal(badSticker, undefined, '无归档媒体时不得导入外部表情路径')
     const importedLegacyGroup = new GroupRepo(db3).get('g-legacy-backup')
@@ -1214,7 +1464,9 @@ try {
     },
     {
       name: 'conversations.jsonl',
-      data: badJsonl([{ id: 'single:node-peer', type: 'single', peerId: 'node-peer', lastTs: 7000 }])
+      data: badJsonl([
+        { id: 'single:node-peer', type: 'single', peerId: 'node-peer', lastTs: 7000 }
+      ])
     },
     {
       name: 'messages.jsonl',
@@ -1240,9 +1492,12 @@ try {
   const db4 = openDatabase(join(dir, 'bulk-imported.db'))
   try {
     const start = Date.now()
-    const bulkResult = new PorterService(db4, 'node-new', '新我', join(dir, 'bulk-restored')).importBackup(
-      bulkBackupPath
-    )
+    const bulkResult = new PorterService(
+      db4,
+      'node-new',
+      '新我',
+      join(dir, 'bulk-restored')
+    ).importBackup(bulkBackupPath)
     const elapsed = Date.now() - start
     console.log(`[db-selftest] porter bulk import ${bulkMessageCount} messages: ${elapsed}ms`)
     assert.equal(bulkResult.imported, bulkMessageCount, '批量备份导入应完整带入 2 万条消息')
@@ -1250,13 +1505,15 @@ try {
     db4.close()
   }
 
-  console.log('[db-selftest] PASS —— 迁移/联系人/会话消息/队列去重/传输/搜索/porter/中文FTS 全部通过')
+  console.log(
+    '[db-selftest] PASS —— 迁移/联系人/会话消息/队列去重/传输/搜索/porter/中文FTS 全部通过'
+  )
 } finally {
   db.close()
   rmSync(dir, { recursive: true, force: true })
 }
 
-void verifyAssistant().catch(error => {
+void verifyAssistant().catch((error) => {
   console.error(error)
   process.exitCode = 1
 })

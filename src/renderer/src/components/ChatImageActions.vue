@@ -4,12 +4,25 @@ import { tr } from '../utils/i18n'
 import { useStickersStore } from '../stores/stickers'
 import { sourceToPngBlob } from '../utils/clipboard'
 import { RECALL_WINDOW_MS } from '../../../shared/protocol'
-import { canRecallAt, formatRecallMenuMeta, isRecallMenuUrgent, recallRemainingMs } from '../utils/recall'
+import {
+  canRecallAt,
+  formatRecallMenuMeta,
+  isRecallMenuUrgent,
+  recallRemainingMs
+} from '../utils/recall'
 import PantryIcon from './PantryIcon.vue'
 
-const props = withDefaults(defineProps<{
-  mediaId: string; mine?: boolean; forwardEnabled?: boolean; recallVisible?: boolean; sentAt?: number; recallDisabledReason?: string
-}>(), { sentAt: 0, recallDisabledReason: '' })
+const props = withDefaults(
+  defineProps<{
+    mediaId: string
+    mine?: boolean
+    forwardEnabled?: boolean
+    recallVisible?: boolean
+    sentAt?: number
+    recallDisabledReason?: string
+  }>(),
+  { sentAt: 0, recallDisabledReason: '' }
+)
 const emit = defineEmits<{ forward: []; recall: [] }>()
 const stickersStore = useStickersStore()
 const menuAt = ref<{ x: number; y: number } | null>(null)
@@ -23,7 +36,9 @@ let addTipTimer: number | undefined
 let recallCountdownTimer: number | undefined
 
 const menuHeight = computed(
-  () => MENU_PADDING + MENU_ITEM_HEIGHT * (2 + Number(!!props.forwardEnabled) + Number(!!props.recallVisible))
+  () =>
+    MENU_PADDING +
+    MENU_ITEM_HEIGHT * (2 + Number(!!props.forwardEnabled) + Number(!!props.recallVisible))
 )
 const recallNowTs = ref(Date.now())
 const recallRemaining = computed(() =>
@@ -35,8 +50,8 @@ const recallMeta = computed(() =>
 const recallUrgent = computed(() =>
   isRecallMenuUrgent(recallRemaining.value, props.recallDisabledReason)
 )
-const recallDisabled = computed(() =>
-  !canRecallAt(recallNowTs.value, props.sentAt, RECALL_WINDOW_MS, props.recallDisabledReason)
+const recallDisabled = computed(
+  () => !canRecallAt(recallNowTs.value, props.sentAt, RECALL_WINDOW_MS, props.recallDisabledReason)
 )
 
 function startRecallCountdownTimer(): void {
@@ -121,7 +136,19 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="img-bubble" :class="{ mine, peer: !mine }" @mouseleave="menuAt = null" @keydown.esc="event => { if (menuAt) { event.stopPropagation(); menuAt = null } }">
+  <div
+    class="img-bubble"
+    :class="{ mine, peer: !mine }"
+    @mouseleave="menuAt = null"
+    @keydown.esc="
+      (event) => {
+        if (menuAt) {
+          event.stopPropagation()
+          menuAt = null
+        }
+      }
+    "
+  >
     <slot :open-menu="onContextMenu" />
     <div
       v-if="menuAt"
@@ -145,13 +172,7 @@ onUnmounted(() => {
         </span>
       </button>
     </div>
-    <span
-      v-if="addTip"
-      class="tip"
-      :class="addTipKind"
-      role="status"
-      aria-live="polite"
-    >
+    <span v-if="addTip" class="tip" :class="addTipKind" role="status" aria-live="polite">
       <PantryIcon v-if="addTipKind === 'ok'" name="check" :size="12" class="tip-icon" />
       <span v-else class="tip-mark">!</span>
       <span>{{ addTip }}</span>

@@ -58,7 +58,15 @@ function fillAlpha(distance: number): number {
   return clamp(0.5 - distance / aa)
 }
 
-function roundedRectSdf(px: number, py: number, x: number, y: number, w: number, h: number, r: number): number {
+function roundedRectSdf(
+  px: number,
+  py: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): number {
   const qx = Math.abs(px - (x + w / 2)) - w / 2 + r
   const qy = Math.abs(py - (y + h / 2)) - h / 2 + r
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
@@ -72,7 +80,14 @@ function renderTrayBitmap(count: number): { size: number; raw: Buffer } {
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       const src = (y * SIZE + x) * 4
-      paint(raw, SIZE, x, y, [BASE_COLOR_RGBA[src], BASE_COLOR_RGBA[src + 1], BASE_COLOR_RGBA[src + 2]], BASE_COLOR_RGBA[src + 3])
+      paint(
+        raw,
+        SIZE,
+        x,
+        y,
+        [BASE_COLOR_RGBA[src], BASE_COLOR_RGBA[src + 1], BASE_COLOR_RGBA[src + 2]],
+        BASE_COLOR_RGBA[src + 3]
+      )
     }
   }
   drawBadge(raw, SIZE, unreadBadgeText(count))
@@ -143,7 +158,14 @@ function drawRoundedRect(
   }
 }
 
-function drawBitmapText(raw: Buffer, size: number, text: string, x: number, y: number, scale: number): void {
+function drawBitmapText(
+  raw: Buffer,
+  size: number,
+  text: string,
+  x: number,
+  y: number,
+  scale: number
+): void {
   let cursor = x
   for (const char of text) {
     const glyph = DIGITS[char]
@@ -162,7 +184,14 @@ function drawBitmapText(raw: Buffer, size: number, text: string, x: number, y: n
   }
 }
 
-function paint(raw: Buffer, size: number, x: number, y: number, color: readonly number[], alpha: number): void {
+function paint(
+  raw: Buffer,
+  size: number,
+  x: number,
+  y: number,
+  color: readonly number[],
+  alpha: number
+): void {
   if (x < 0 || y < 0 || x >= size || y >= size || alpha <= 0) return
   const offset = y * (1 + size * 4) + 1 + x * 4
   raw[offset] = color[0]
@@ -171,7 +200,14 @@ function paint(raw: Buffer, size: number, x: number, y: number, color: readonly 
   raw[offset + 3] = alpha
 }
 
-function paintOver(raw: Buffer, size: number, x: number, y: number, color: readonly number[], alpha: number): void {
+function paintOver(
+  raw: Buffer,
+  size: number,
+  x: number,
+  y: number,
+  color: readonly number[],
+  alpha: number
+): void {
   if (x < 0 || y < 0 || x >= size || y >= size || alpha <= 0) return
   const offset = y * (1 + size * 4) + 1 + x * 4
   const dstA = raw[offset + 3] / 255

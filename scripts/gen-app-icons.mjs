@@ -21,7 +21,13 @@ const width = input.readUInt32BE(16)
 const height = input.readUInt32BE(20)
 const bitDepth = input[24]
 const colorType = input[25]
-if (signature !== '89504e470d0a1a0a' || width !== 1024 || height !== 1024 || bitDepth !== 8 || colorType !== 6) {
+if (
+  signature !== '89504e470d0a1a0a' ||
+  width !== 1024 ||
+  height !== 1024 ||
+  bitDepth !== 8 ||
+  colorType !== 6
+) {
   throw new Error(
     `图标母版必须是 1024x1024、8-bit RGBA PNG，当前为 ${width}x${height} bitDepth=${bitDepth} colorType=${colorType}`
   )
@@ -29,7 +35,10 @@ if (signature !== '89504e470d0a1a0a' || width !== 1024 || height !== 1024 || bit
 writeFileSync(png, input)
 
 // Win7 对 PNG 压缩的 ico 大图支持不稳，用 BMP（usePNG=false）
-writeFileSync(join(dir, 'pantry-logo-icon.ico'), png2icons.createICO(input, png2icons.BICUBIC, 0, false))
+writeFileSync(
+  join(dir, 'pantry-logo-icon.ico'),
+  png2icons.createICO(input, png2icons.BICUBIC, 0, false)
+)
 writeFileSync(join(dir, 'pantry-logo-icon.icns'), png2icons.createICNS(input, png2icons.BICUBIC, 0))
 console.log('已生成 pantry-logo-icon.png(1024) / .ico / .icns')
 

@@ -38,7 +38,10 @@ describe('表情包导入', () => {
     vi.stubGlobal('window', {
       pantry: { pickStickerImages, fetchStickerImportSource, addSticker }
     })
-    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 256, close }))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 1024, height: 256, close })
+    )
     vi.stubGlobal('document', {
       createElement: vi.fn(() => ({
         width: 0,

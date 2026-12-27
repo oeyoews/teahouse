@@ -1,5 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
-import { closeSync, constants, fstatSync, fsyncSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 
 export interface SystemCipher {
@@ -33,8 +42,13 @@ function localKey(root: string, create: boolean): Buffer {
   }
   try {
     const stat = fstatSync(fd)
-    if (!stat.isFile() || stat.nlink !== 1 || stat.size !== 32 ||
-        (process.platform !== 'win32' && (stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0))) {
+    if (
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.size !== 32 ||
+      (process.platform !== 'win32' &&
+        (stat.uid !== process.getuid?.() || (stat.mode & 0o077) !== 0))
+    ) {
       throw new Error('storage')
     }
     return readFileSync(fd)
@@ -43,7 +57,11 @@ function localKey(root: string, create: boolean): Buffer {
   }
 }
 
-export async function sealCredential(root: string, value: string, system?: SystemCipher): Promise<string> {
+export async function sealCredential(
+  root: string,
+  value: string,
+  system?: SystemCipher
+): Promise<string> {
   if (system) return (await system.encryptString(value)).toString('base64')
   const nonce = randomBytes(nonceSize)
   const cipher = createCipheriv('aes-256-gcm', localKey(root, true), nonce)
@@ -54,13 +72,25 @@ export async function sealCredential(root: string, value: string, system?: Syste
 function openLocalCredential(root: string, sealed: string): string {
   const encoded = sealed.slice(localPrefix.length)
   const raw = Buffer.from(encoded, 'base64')
-  if (raw.length <= nonceSize + tagSize || raw.toString('base64') !== encoded) throw new Error('storage')
-  const decipher = createDecipheriv('aes-256-gcm', localKey(root, false), raw.subarray(0, nonceSize))
+  if (raw.length <= nonceSize + tagSize || raw.toString('base64') !== encoded)
+    throw new Error('storage')
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    localKey(root, false),
+    raw.subarray(0, nonceSize)
+  )
   decipher.setAuthTag(raw.subarray(nonceSize, nonceSize + tagSize))
-  return Buffer.concat([decipher.update(raw.subarray(nonceSize + tagSize)), decipher.final()]).toString('utf8')
+  return Buffer.concat([
+    decipher.update(raw.subarray(nonceSize + tagSize)),
+    decipher.final()
+  ]).toString('utf8')
 }
 
-export async function openCredential(root: string, sealed: string, system?: SystemCipher): Promise<string> {
+export async function openCredential(
+  root: string,
+  sealed: string,
+  system?: SystemCipher
+): Promise<string> {
   if (!sealed.startsWith(localPrefix)) {
     if (!system) throw new Error('storage')
     return system.decryptString(Buffer.from(sealed, 'base64'))

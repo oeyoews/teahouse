@@ -5,8 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AssistantHabit, AssistantResult } from '../../../shared/assistant'
 import { tr } from '../utils/i18n'
 
-const source = readFileSync(new URL('../components/AssistantMemoryPage.vue', import.meta.url), 'utf8')
-  .split('<script setup lang="ts">')[1].split('</script>')[0]
+const source = readFileSync(
+  new URL('../components/AssistantMemoryPage.vue', import.meta.url),
+  'utf8'
+)
+  .split('<script setup lang="ts">')[1]
+  .split('</script>')[0]
 const script = ts.transpileModule(source.replace(/^import .*$/gm, ''), {
   compilerOptions: { target: ts.ScriptTarget.ES2022 }
 }).outputText
@@ -15,24 +19,45 @@ function harness() {
   const chat = reactive({ selfId: 'self', pendingRemoval: null as { convId: string } | null })
   const assistant = reactive({ settings: { revision: 1, enabled: true, excluded: [] as string[] } })
   const api = {
-    assistantHabits: vi.fn(() => new Promise<AssistantResult<AssistantHabit[]>>(resolve => requests.push(resolve))),
+    assistantHabits: vi.fn(
+      () => new Promise<AssistantResult<AssistantHabit[]>>((resolve) => requests.push(resolve))
+    ),
     onAssistantHabitsChanged: vi.fn()
   }
   const requests: Array<(reply: AssistantResult<AssistantHabit[]>) => void> = []
   const deps = {
-    computed, ref, shallowRef, watch, tr, window: { pantry: api },
-    onActivated: vi.fn(), onDeactivated: vi.fn(), onUnmounted: vi.fn(),
-    useAssistantStore: () => assistant, useChatStore: () => chat,
-    defineEmits: () => vi.fn(), defineProps: vi.fn()
+    computed,
+    ref,
+    shallowRef,
+    watch,
+    tr,
+    window: { pantry: api },
+    onActivated: vi.fn(),
+    onDeactivated: vi.fn(),
+    onUnmounted: vi.fn(),
+    useAssistantStore: () => assistant,
+    useChatStore: () => chat,
+    defineEmits: () => vi.fn(),
+    defineProps: vi.fn()
   }
-  const page = new Function(...Object.keys(deps), script +
-    '\nreturn { showingHabits, items, error, run, busy }')(...Object.values(deps))
+  const page = new Function(
+    ...Object.keys(deps),
+    script + '\nreturn { showingHabits, items, error, run, busy }'
+  )(...Object.values(deps))
   const reply = async (index: number, token: string) => {
     requests[index]({ ok: true, value: [{ token, sources: [], convId: 'group:team' }] })
     await Promise.resolve()
   }
-  return { page, api, chat, assistant, requests, reply,
-    leave: deps.onDeactivated.mock.calls[0][0], enter: deps.onActivated.mock.calls[0][0] }
+  return {
+    page,
+    api,
+    chat,
+    assistant,
+    requests,
+    reply,
+    leave: deps.onDeactivated.mock.calls[0][0],
+    enter: deps.onActivated.mock.calls[0][0]
+  }
 }
 
 describe('个人记忆与表达习惯分开读取', () => {

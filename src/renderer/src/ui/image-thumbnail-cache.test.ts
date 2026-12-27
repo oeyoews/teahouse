@@ -6,8 +6,14 @@ const directiveSource = readFileSync(
   new URL('../directives/cached-image.ts', import.meta.url),
   'utf8'
 )
-const imageBubbleSource = readFileSync(new URL('../components/ImageBubble.vue', import.meta.url), 'utf8')
-const historySearchSource = readFileSync(new URL('../components/HistorySearch.vue', import.meta.url), 'utf8')
+const imageBubbleSource = readFileSync(
+  new URL('../components/ImageBubble.vue', import.meta.url),
+  'utf8'
+)
+const historySearchSource = readFileSync(
+  new URL('../components/HistorySearch.vue', import.meta.url),
+  'utf8'
+)
 const imageViewerAppSource = readFileSync(new URL('../ImageViewerApp.vue', import.meta.url), 'utf8')
 const rendererHtml = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
 const mainSource = readFileSync(new URL('../../../main/index.ts', import.meta.url), 'utf8')
@@ -30,9 +36,7 @@ describe('聊天图片近视口缩略图', () => {
 
   it('聊天流与记录搜索使用缩略图，大图查看器固定读取原图', () => {
     expect(imageBubbleSource).toContain('v-cached-image="{ transferId, cache: !isSticker }"')
-    expect(historySearchSource).toContain(
-      'v-cached-image="{ transferId: imageId(hit) }"'
-    )
+    expect(historySearchSource).toContain('v-cached-image="{ transferId: imageId(hit) }"')
     expect(imageViewerAppSource).toContain('`pantry-img://${transferId.value}`')
     expect(imageViewerAppSource).not.toContain('pantry-thumb:')
     expect(rendererHtml).toContain('pantry-thumb:')
@@ -40,9 +44,13 @@ describe('聊天图片近视口缩略图', () => {
 
   it('主进程对发送分类和两个图片协议复用内联像素门禁', () => {
     expect(mainSource).toContain("imagePreview.isInlineNamedBytes(name, bytes) ? 'image' : 'file'")
-    expect(mainSource).toContain("(await imagePreview.inspectInlinePath(staged)) ? 'image' : 'file'")
+    expect(mainSource).toContain(
+      "(await imagePreview.inspectInlinePath(staged)) ? 'image' : 'file'"
+    )
     expect(mainSource).toContain("protocol.registerFileProtocol('pantry-img'")
     expect(mainSource).toContain("protocol.registerFileProtocol('pantry-thumb'")
-    expect(mainSource.match(/managedInlineImageView\(transferId\)/g)?.length ?? 0).toBeGreaterThanOrEqual(6)
+    expect(
+      mainSource.match(/managedInlineImageView\(transferId\)/g)?.length ?? 0
+    ).toBeGreaterThanOrEqual(6)
   })
 })

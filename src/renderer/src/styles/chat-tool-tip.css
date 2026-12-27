@@ -41,5 +41,8 @@
   transition-delay: 400ms;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tool-wrap::before, .tool-wrap::after { transition: none; }
+  .tool-wrap::before,
+  .tool-wrap::after {
+    transition: none;
+  }
 }

@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto'
 import { inspectImageMetadata } from '../../../shared/image-metadata'
 import type { NwtPeer } from '../../../shared/nwt'
 
-interface Photo { data: Buffer; mimeType: string }
+interface Photo {
+  data: Buffer
+  mimeType: string
+}
 interface Pending {
   digest: string
   promise: Promise<Photo | null>
@@ -26,7 +29,9 @@ export class NwtAvatars {
     previous?.finish(null)
 
     let resolvePhoto!: (photo: Photo | null) => void
-    const promise = new Promise<Photo | null>(resolve => { resolvePhoto = resolve })
+    const promise = new Promise<Photo | null>((resolve) => {
+      resolvePhoto = resolve
+    })
     const finish = (photo: Photo | null): void => {
       clearTimeout(timer)
       this.pending.delete(uid)
@@ -46,8 +51,14 @@ export class NwtAvatars {
     if (typeof data === 'string' && data.length <= Math.ceil(maxBytes / 3) * 4) {
       const bytes = Buffer.from(data, 'base64')
       const info = inspectImageMetadata(bytes)
-      if (bytes.length <= maxBytes && info && !info.animated && info.width <= 512 && info.height <= 512 &&
-          createHash('md5').update(bytes).digest('hex') === digest) {
+      if (
+        bytes.length <= maxBytes &&
+        info &&
+        !info.animated &&
+        info.width <= 512 &&
+        info.height <= 512 &&
+        createHash('md5').update(bytes).digest('hex') === digest
+      ) {
         photo = { data: bytes, mimeType: 'image/' + info.format }
         this.cache.set(uid, photo)
       }
@@ -55,7 +66,9 @@ export class NwtAvatars {
     load.finish(photo)
   }
 
-  offline(uid: string): void { this.pending.get(uid)?.finish(null) }
+  offline(uid: string): void {
+    this.pending.get(uid)?.finish(null)
+  }
 
   forget(uid: string): void {
     this.offline(uid)

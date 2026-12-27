@@ -36,7 +36,9 @@ const rpsSrc = computed(() => {
   return twemojiUrl(emojiToTwemojiCode(emoji[rpsResult.value]))
 })
 // 骰子：CSS 3D 立方体，6 面真实点数；投掷时翻滚，定格时转到结果面朝前
-const diceValue = computed(() => (typeof finalRef.value?.result === 'number' ? finalRef.value.result : 1))
+const diceValue = computed(() =>
+  typeof finalRef.value?.result === 'number' ? finalRef.value.result : 1
+)
 // 每个点数面朝前（且点阵正立）时立方体应处的 [rotateX, rotateY]
 const FACE_ANGLE: Record<number, [number, number]> = {
   1: [0, 0],
@@ -80,16 +82,24 @@ function finishReveal(): void {
 onMounted(() => {
   const duration = 800
   const elapsed = Date.now() - props.msg.ts
-  if (!finalRef.value || !revealElement.value || document.hidden || elapsed < 0 || elapsed >= duration) return
+  if (
+    !finalRef.value ||
+    !revealElement.value ||
+    document.hidden ||
+    elapsed < 0 ||
+    elapsed >= duration
+  )
+    return
   motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   if (motionPreference.matches) return
 
   const [x, y] = FACE_ANGLE[diceValue.value]
-  const transforms = game.value === 'dice'
-    ? [pose(x - 160, y - 245), dicePose.value]
-    : ['rotateY(-180deg)', 'rotateY(0deg)']
+  const transforms =
+    game.value === 'dice'
+      ? [pose(x - 160, y - 245), dicePose.value]
+      : ['rotateY(-180deg)', 'rotateY(0deg)']
   reveal = revealElement.value.animate(
-    transforms.map(transform => ({ transform })),
+    transforms.map((transform) => ({ transform })),
     { duration, easing: 'cubic-bezier(.22,.66,.25,1)' }
   )
   // 按消息时间衔接进度，来回切换会话时也在同一时刻定格。
@@ -105,7 +115,13 @@ onUnmounted(finishReveal)
 <template>
   <div class="pk-bubble" :class="{ mine, 'has-action': showAction }">
     <div class="pk-stage">
-      <div v-if="game === 'dice'" ref="revealElement" class="dice-cube" :style="{ transform: dicePose }" :aria-label="tr('{0} 点', { 0: diceValue })">
+      <div
+        v-if="game === 'dice'"
+        ref="revealElement"
+        class="dice-cube"
+        :style="{ transform: dicePose }"
+        :aria-label="tr('{0} 点', { 0: diceValue })"
+      >
         <div v-for="face in 6" :key="face" class="dice-side" :class="'s' + face">
           <span v-for="cell in 9" :key="cell" class="dice-cell">
             <span v-if="FACE_DOTS[face].has(cell - 1)" class="dice-dot"></span>
@@ -291,7 +307,10 @@ html[data-theme='dark'] .pk-bubble {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 .pk-join:hover:not(:disabled) {
   background: var(--primary);
@@ -312,6 +331,8 @@ html[data-theme='dark'] .pk-bubble {
   cursor: default;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pk-join { transition: none; }
+  .pk-join {
+    transition: none;
+  }
 }
 </style>

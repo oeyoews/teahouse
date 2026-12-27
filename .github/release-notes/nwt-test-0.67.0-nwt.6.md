@@ -1,13 +1,13 @@
 这是供局域网互通测试的独立版本。首次启动默认使用内网通原生协议，安装包自带运行环境，可直接与同一网段的内网通经典版 3.4.3055 联调。
 
-| 系统 | 安装包 | 其他格式 |
-| --- | --- | --- |
-| 统信 UOS / Debian，Intel 或 AMD 64 位 | `linux-amd64.deb` | `linux-x86_64.AppImage` |
-| 统信 UOS / Debian，ARM64 | `linux-arm64.deb` | `linux-arm64.AppImage` |
-| macOS，Apple 芯片 | `mac-arm64.dmg` | `mac-arm64.zip` |
-| macOS，Intel 芯片 | `mac-x64.dmg` | `mac-x64.zip` |
-| Windows，64 位 | `win-x64-setup.exe` | `win-x64-portable.exe` |
-| Windows，32 位 | `win-ia32-setup.exe` | `win-ia32-portable.exe` |
+| 系统                                  | 安装包               | 其他格式                |
+| ------------------------------------- | -------------------- | ----------------------- |
+| 统信 UOS / Debian，Intel 或 AMD 64 位 | `linux-amd64.deb`    | `linux-x86_64.AppImage` |
+| 统信 UOS / Debian，ARM64              | `linux-arm64.deb`    | `linux-arm64.AppImage`  |
+| macOS，Apple 芯片                     | `mac-arm64.dmg`      | `mac-arm64.zip`         |
+| macOS，Intel 芯片                     | `mac-x64.dmg`        | `mac-x64.zip`           |
+| Windows，64 位                        | `win-x64-setup.exe`  | `win-x64-portable.exe`  |
+| Windows，32 位                        | `win-ia32-setup.exe` | `win-ia32-portable.exe` |
 
 在下方 Assets 中按文件名末尾选择。可用 `SHA256SUMS.txt` 核对下载内容。
 

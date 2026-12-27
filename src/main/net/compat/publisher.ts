@@ -30,17 +30,24 @@ export class NwtPublisher {
   private bufferedBytes = 0
   private connections = new Set<Socket>()
 
-  constructor(private readonly port: number, private readonly address: string) {}
+  constructor(
+    private readonly port: number,
+    private readonly address: string
+  ) {}
 
   listen(): Promise<void> {
     if (this.ready) return this.ready
-    const server = createServer(socket => this.accept(socket))
+    const server = createServer((socket) => this.accept(socket))
     this.server = server
     server.maxConnections = 32
     this.ready = new Promise<void>((resolve, reject) => {
       server.once('error', reject)
       server.listen(this.port, this.address, () => {
-        if (this.closed) { server.close(); reject(new Error('closed')); return }
+        if (this.closed) {
+          server.close()
+          reject(new Error('closed'))
+          return
+        }
         server.removeListener('error', reject)
         server.on('error', () => void this.close())
         resolve()
@@ -49,12 +56,22 @@ export class NwtPublisher {
     return this.ready
   }
 
-  async offer(ip: string, packet: string, attachment: NwtAttachment, utf8: boolean, changed: Share['changed']) {
+  async offer(
+    ip: string,
+    packet: string,
+    attachment: NwtAttachment,
+    utf8: boolean,
+    changed: Share['changed']
+  ) {
     if (this.closed || this.shares.size >= 32) throw new Error('offer-limit')
-    const name = sanitizeRelPath(basename(typeof attachment === 'string' ? attachment : attachment.name))
+    const name = sanitizeRelPath(
+      basename(typeof attachment === 'string' ? attachment : attachment.name)
+    )
     if (!name || textEncodingError(name, utf8)) throw new Error('encoding')
-    const source = typeof attachment === 'string'
-      ? await open(attachment, constants.O_RDONLY | constants.O_NONBLOCK) : attachment.bytes
+    const source =
+      typeof attachment === 'string'
+        ? await open(attachment, constants.O_RDONLY | constants.O_NONBLOCK)
+        : attachment.bytes
     try {
       let size: number, mtime: number
       if (Buffer.isBuffer(source)) {
@@ -67,8 +84,14 @@ export class NwtPublisher {
         mtime = stat.mtimeMs
       }
       if (this.closed) throw new Error('closed')
-      try { await this.listen() } catch (err) { this.ready = undefined; throw err }
-      if (this.closed || this.shares.size >= 32 || this.shares.has(packet)) throw new Error('offer-limit')
+      try {
+        await this.listen()
+      } catch (err) {
+        this.ready = undefined
+        throw err
+      }
+      if (this.closed || this.shares.size >= 32 || this.shares.has(packet))
+        throw new Error('offer-limit')
       if (Buffer.isBuffer(source)) {
         if (this.bufferedBytes + size > MAX_BUFFERED_BYTES) throw new Error('offer-limit')
         this.bufferedBytes += size
@@ -76,7 +99,14 @@ export class NwtPublisher {
       const timeout = setTimeout(() => this.remove(packet, 'expired'), 10 * 60 * 1000)
       timeout.unref()
       this.shares.set(packet, { ip, source, size, mtime, timeout, changed })
-      const extension = '0:' + name.replace(/:/g, '::') + ':' + size.toString(16) + ':' + Math.floor(mtime / 1000).toString(16) + ':1:\x07'
+      const extension =
+        '0:' +
+        name.replace(/:/g, '::') +
+        ':' +
+        size.toString(16) +
+        ':' +
+        Math.floor(mtime / 1000).toString(16) +
+        ':1:\x07'
       return { name, size, extension }
     } catch (err) {
       if (!Buffer.isBuffer(source)) await source.close()
@@ -104,13 +134,19 @@ export class NwtPublisher {
   private accept(socket: Socket): void {
     socket.on('error', () => {})
     const ip = socket.remoteAddress
-    if (![...this.shares.values()].some(share => share.ip === ip)) { socket.destroy(); return }
+    if (![...this.shares.values()].some((share) => share.ip === ip)) {
+      socket.destroy()
+      return
+    }
     this.connections.add(socket)
     socket.once('close', () => this.connections.delete(socket))
     socket.setTimeout(10000, () => socket.destroy())
     let header = Buffer.alloc(0)
     const read = (chunk: Buffer): void => {
-      if (header.length + chunk.length > 2048) { socket.destroy(); return }
+      if (header.length + chunk.length > 2048) {
+        socket.destroy()
+        return
+      }
       header = Buffer.concat([header, chunk])
       const packet = readIpmsg(header)
       const fields = packet?.body.match(/^([0-9a-f]{1,16}):0:([0-9a-f]{1,14}):$/i)
@@ -122,7 +158,16 @@ export class NwtPublisher {
       const number = BigInt('0x' + fields[1]).toString()
       const share = this.shares.get(number)
       const offset = Number.parseInt(fields[2], 16)
-      if (!share || share.ip !== ip || share.socket || !Number.isSafeInteger(offset) || offset > share.size) { socket.destroy(); return }
+      if (
+        !share ||
+        share.ip !== ip ||
+        share.socket ||
+        !Number.isSafeInteger(offset) ||
+        offset > share.size
+      ) {
+        socket.destroy()
+        return
+      }
       share.socket = socket
       clearTimeout(share.timeout)
       socket.setTimeout(30000)
@@ -136,16 +181,25 @@ export class NwtPublisher {
       const { source } = share
       if (!Buffer.isBuffer(source)) {
         const stat = await source.stat()
-        if (stat.size !== share.size || stat.mtimeMs !== share.mtime) throw new Error('changed-file')
+        if (stat.size !== share.size || stat.mtimeMs !== share.mtime)
+          throw new Error('changed-file')
       }
-      if (offset === share.size) await new Promise<void>((resolve, reject) => {
-        socket.once('close', () => reject(new Error('closed')))
-        socket.end(resolve)
-      })
-      else await pipeline(Buffer.isBuffer(source) ? Readable.from(source.subarray(offset))
-        : source.createReadStream({ start: offset, end: share.size - 1, autoClose: false }), socket)
+      if (offset === share.size)
+        await new Promise<void>((resolve, reject) => {
+          socket.once('close', () => reject(new Error('closed')))
+          socket.end(resolve)
+        })
+      else
+        await pipeline(
+          Buffer.isBuffer(source)
+            ? Readable.from(source.subarray(offset))
+            : source.createReadStream({ start: offset, end: share.size - 1, autoClose: false }),
+          socket
+        )
       this.remove(packet, 'served')
-    } catch { this.remove(packet, 'failed') }
+    } catch {
+      this.remove(packet, 'failed')
+    }
   }
 
   stopListening(): Promise<void> {
@@ -154,7 +208,7 @@ export class NwtPublisher {
     this.ready = undefined
     if (!server) return Promise.resolve()
     for (const socket of this.connections) socket.destroy()
-    return new Promise(resolve => server.close(() => resolve()))
+    return new Promise((resolve) => server.close(() => resolve()))
   }
 
   async close(): Promise<void> {

@@ -22,16 +22,26 @@ function encodeUnknownFrame(frame: unknown): Buffer {
 describe('FrameReader', () => {
   it('正文转义、引用、格式和补发标记恰好填满 64 KiB 时可读，多 1 字节在发送前拦截', () => {
     const env = makeEnvelope<TextPayload>(MSG_TYPES.msg, 'self', {
-      kind: 'text', text: '"'.repeat(30000), replyTo: 'source', format: 'markdown'
+      kind: 'text',
+      text: '"'.repeat(30000),
+      replyTo: 'source',
+      format: 'markdown'
     })
-    const frame = () => encodeFrame({ type: 'msg', envelope: { ...env, payload: { ...env.payload, resend: true } } })
-    const plan = () => planTextDelivery(env, ['new', 'legacy-format'],
-      id => id === 'new' ? [CAPS.longText, CAPS.markdown] : [CAPS.longText])
+    const frame = () =>
+      encodeFrame({ type: 'msg', envelope: { ...env, payload: { ...env.payload, resend: true } } })
+    const plan = () =>
+      planTextDelivery(env, ['new', 'legacy-format'], (id) =>
+        id === 'new' ? [CAPS.longText, CAPS.markdown] : [CAPS.longText]
+      )
     env.payload.text += 'a'.repeat(65536 - frame().readUInt32BE(0))
     expect(frame().readUInt32BE(0)).toBe(65536)
     expect(plan().result).toBe('ok')
     const observed: string[] = []
-    new FrameReader(f => observed.push(f.type), () => {}, e => observed.push(e)).feed(frame())
+    new FrameReader(
+      (f) => observed.push(f.type),
+      () => {},
+      (e) => observed.push(e)
+    ).feed(frame())
     expect(observed).toEqual(['msg'])
     env.payload.text += 'a'
     expect(encodeFrame({ type: 'msg', envelope: env }).readUInt32BE(0)).toBeLessThan(65536)

@@ -14,7 +14,7 @@ it('selects another loopback port when Windows excludes a UDP candidate', async 
       expect(peer.address().address).toBe('127.0.0.2')
       expect(peer.address().port).toBeLessThan(32_768)
     } finally {
-      await new Promise<void>(resolve => peer.close(resolve))
+      await new Promise<void>((resolve) => peer.close(resolve))
     }
   } finally {
     bind.mockRestore()

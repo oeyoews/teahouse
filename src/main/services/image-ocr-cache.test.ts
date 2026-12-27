@@ -60,8 +60,12 @@ describe('ImageOcrResultCache', () => {
       tokens: [],
       lines: []
     })
-    expect(normalizeImageOcrResult({ text: 'x', scale: Number.NaN, tokens: [], lines: [] })).toBeNull()
-    expect(normalizeImageOcrResult({ text: 'x', scale: 1, tokens: new Array(20_001), lines: [] })).toBeNull()
+    expect(
+      normalizeImageOcrResult({ text: 'x', scale: Number.NaN, tokens: [], lines: [] })
+    ).toBeNull()
+    expect(
+      normalizeImageOcrResult({ text: 'x', scale: 1, tokens: new Array(20_001), lines: [] })
+    ).toBeNull()
   })
 
   it('缓存整行 token 允许超过 64 字，仍拒绝超过 2000 字的输入', () => {

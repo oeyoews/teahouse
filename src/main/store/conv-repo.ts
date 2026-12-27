@@ -32,12 +32,20 @@ export function groupConvId(groupId: string): string {
 
 /** 行 → 渲染层视图（chat / files / groups 服务共用） */
 export function convRowToView(row: ConvRow): ConversationView {
-  const content = row.preview_kind === 'text' ? textPreview(row.preview ?? '', PREVIEW_CHARS) : row.preview ?? ''
+  const content =
+    row.preview_kind === 'text'
+      ? textPreview(row.preview ?? '', PREVIEW_CHARS)
+      : (row.preview ?? '')
   // 会话摘要只携带展示必需字段，避免把图片表格文本等大字段广播给每个会话。
-  const preview = row.preview_kind ? messagePreview({
-    kind: row.preview_kind, content,
-    file_ref: ['file', 'pk', 'system'].includes(row.preview_kind) ? row.preview_ref ?? null : null
-  }) : undefined
+  const preview = row.preview_kind
+    ? messagePreview({
+        kind: row.preview_kind,
+        content,
+        file_ref: ['file', 'pk', 'system'].includes(row.preview_kind)
+          ? (row.preview_ref ?? null)
+          : null
+      })
+    : undefined
   if (preview?.fileRef && preview.kind !== 'file') preview.fileRef = undefined
   return {
     id: row.id,
@@ -50,7 +58,16 @@ export function convRowToView(row: ConvRow): ConversationView {
     muted: row.muted !== 0,
     mentioned: row.mentioned !== 0,
     preview: content,
-    ...(preview ? { previewMessage: { ...preview, fileRef: preview.fileRef ? { name: preview.fileRef.name, dir: preview.fileRef.dir } : undefined } } : {})
+    ...(preview
+      ? {
+          previewMessage: {
+            ...preview,
+            fileRef: preview.fileRef
+              ? { name: preview.fileRef.name, dir: preview.fileRef.dir }
+              : undefined
+          }
+        }
+      : {})
   }
 }
 
@@ -146,7 +163,7 @@ export class ConvRepo {
 
   unreadCounts(): Map<string, number> {
     const rows = this.unreadStmt.all() as Pick<ConvRow, 'id' | 'unread'>[]
-    return new Map(rows.map(row => [row.id, row.unread]))
+    return new Map(rows.map((row) => [row.id, row.unread]))
   }
 
   list(): ConvRow[] {

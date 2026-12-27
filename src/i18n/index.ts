@@ -18,10 +18,14 @@ export function initialLanguage(existing: boolean, saved: unknown, system: strin
 export async function setLanguage(next: Language): Promise<boolean> {
   const id = ++request
   if (next === 'en') {
-    loading ??= import('./en').then((module) => { english = module.default }).catch((error: unknown) => {
-      loading = undefined
-      throw error
-    })
+    loading ??= import('./en')
+      .then((module) => {
+        english = module.default
+      })
+      .catch((error: unknown) => {
+        loading = undefined
+        throw error
+      })
     await loading
   }
   if (id === request) language = next
@@ -40,8 +44,9 @@ export function formatTemplate(template: string, params: TranslationParams = {})
 
 /** 只接收应用自有模板；参数保持原文，禁止传入聊天正文自动匹配翻译。 */
 export function tr(source: string, params?: TranslationParams): string {
-  const text = language === 'en' && Object.prototype.hasOwnProperty.call(english, source)
-    ? english[source]
-    : source
+  const text =
+    language === 'en' && Object.prototype.hasOwnProperty.call(english, source)
+      ? english[source]
+      : source
   return formatTemplate(text, params)
 }

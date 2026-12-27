@@ -12,21 +12,35 @@ import { tr } from '../utils/i18n'
 const source = readFileSync(new URL('../components/NwtFileCard.vue', import.meta.url), 'utf8')
 const script = parse(source).descriptor.scriptSetup!.content
 const ast = ts.createSourceFile('card.ts', script, ts.ScriptTarget.Latest, true)
-const body = ast.statements.filter(node => !ts.isImportDeclaration(node)).map(node => node.getText(ast)).join('\n')
-const setup = new Function('deps', ts.transpileModule(`
+const body = ast.statements
+  .filter((node) => !ts.isImportDeclaration(node))
+  .map((node) => node.getText(ast))
+  .join('\n')
+const setup = new Function(
+  'deps',
+  ts.transpileModule(
+    `
   const { window, defineProps, defineEmits, computed, ref, fileProgress, formatBytes, tr } = deps
   ${body}
   return { pending, showDirect, meta, progress, requestDirect }
-`, { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText)
+`,
+    { compilerOptions: { target: ts.ScriptTarget.ES2020 } }
+  ).outputText
+)
 
 function card(directNwtFile: (id: string) => Promise<NwtResult>) {
   const file: NonNullable<NwtMessage['file']> = { name: '说明.txt', size: 1024, state: 'waiting' }
   const props = reactive({ id: 'file-id', canDirect: true, canCancel: true, file })
   const actions: Promise<NwtResult>[] = []
   const ui = setup({
-    window: { pantry: { directNwtFile } }, defineProps: () => props,
+    window: { pantry: { directNwtFile } },
+    defineProps: () => props,
     defineEmits: () => (_: string, run: () => Promise<NwtResult>) => actions.push(run()),
-    computed, ref, fileProgress, formatBytes, tr
+    computed,
+    ref,
+    fileProgress,
+    formatBytes,
+    tr
   }) as {
     pending: Ref<boolean>
     showDirect: Ref<boolean>
@@ -77,7 +91,7 @@ it('已发出的请求只关联点击时的消息，不能覆盖另一份同名�
   expect(ui.meta.value).toBe('1.0 KB · 等待对端领取')
 })
 
-it.each(['waiting', 'saving'] as const)('只展示真实的文件进度，终态移除进度条（%s）', state => {
+it.each(['waiting', 'saving'] as const)('只展示真实的文件进度，终态移除进度条（%s）', (state) => {
   const ui = card(async () => 'ok')
   ui.props.file.state = state
   expect(ui.progress.value).toBeUndefined()

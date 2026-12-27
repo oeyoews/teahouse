@@ -2,8 +2,14 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const settingsPage = readFileSync(new URL('../SettingsApp.vue', import.meta.url), 'utf8')
-const appearance = readFileSync(new URL('../components/AppearanceSettings.vue', import.meta.url), 'utf8')
-const assistant = readFileSync(new URL('../components/AssistantSettings.vue', import.meta.url), 'utf8')
+const appearance = readFileSync(
+  new URL('../components/AppearanceSettings.vue', import.meta.url),
+  'utf8'
+)
+const assistant = readFileSync(
+  new URL('../components/AssistantSettings.vue', import.meta.url),
+  'utf8'
+)
 const settingsSource = settingsPage + appearance
 const iconSource = readFileSync(new URL('../components/PantryIcon.vue', import.meta.url), 'utf8')
 const choices = readFileSync(new URL('../styles/choices.css', import.meta.url), 'utf8')
@@ -13,16 +19,21 @@ const table = readFileSync(new URL('../components/ImageBubble.vue', import.meta.
 describe('设置与视图切换', () => {
   it('跟进提醒单独保存，关闭输入框提示时禁用开关并保留原值', () => {
     const toggles = assistant.match(/<NSwitch\s[^>]*>/g) ?? []
-    const followUps = toggles.find(toggle => toggle.includes('跟进提醒'))
+    const followUps = toggles.find((toggle) => toggle.includes('跟进提醒'))
     expect(followUps).toContain(':value="settings.followUps"')
     expect(followUps).toContain(':disabled="saving || !settings.hints"')
     expect(followUps).toContain(':aria-description="followUpHelp"')
     expect(followUps).toContain('save({ followUps: $event })')
-    expect(toggles.find(toggle => toggle.includes('在输入框旁提示'))).toContain('save({ hints: $event })')
+    expect(toggles.find((toggle) => toggle.includes('在输入框旁提示'))).toContain(
+      'save({ hints: $event })'
+    )
   })
 
   it('通用保留语言、启动和应用重置，外观单独保存、恢复外观偏好', () => {
-    const general = settingsPage.slice(settingsPage.indexOf("section === 'general'"), settingsPage.indexOf('<AppearanceSettings'))
+    const general = settingsPage.slice(
+      settingsPage.indexOf("section === 'general'"),
+      settingsPage.indexOf('<AppearanceSettings')
+    )
     expect(general).toContain('language-select')
     expect(general).toContain('toggleAutoLaunch')
     expect(general).toContain('resetAppSettings')
@@ -30,8 +41,9 @@ describe('设置与视图切换', () => {
     expect(appearance).toContain("emit('save', DEFAULT_APPEARANCE)")
     expect(settingsPage).toContain('...DEFAULT_APPEARANCE')
     expect(appearance.match(/:virtual-scroll="false"/g)).toHaveLength(2)
-    expect(Array.from(appearance.matchAll(/value: '(\w+)', swatch:/g), match => match[1]))
-      .toEqual(['blue', 'tea', 'graphite'])
+    expect(
+      Array.from(appearance.matchAll(/value: '(\w+)', swatch:/g), (match) => match[1])
+    ).toEqual(['blue', 'tea', 'graphite'])
   })
 
   it('外观示例不查聊天数据，直接使用主窗口的主题和消息间距变量', () => {
@@ -71,8 +83,8 @@ describe('设置与视图切换', () => {
   it('主题用本地太阳与月亮图标并保留无障碍名称', () => {
     expect(settingsSource).toContain('name="sun"')
     expect(settingsSource).toContain('name="moon"')
-    expect(settingsSource).toContain(":aria-label=\"tr('浅色主题')\"")
-    expect(settingsSource).toContain(":aria-label=\"tr('深色主题')\"")
+    expect(settingsSource).toContain(':aria-label="tr(\'浅色主题\')"')
+    expect(settingsSource).toContain(':aria-label="tr(\'深色主题\')"')
     expect(iconSource).toContain("name === 'sun'")
     expect(iconSource).toContain("name === 'moon'")
   })
@@ -83,7 +95,9 @@ describe('设置与视图切换', () => {
     expect(container).not.toMatch(/background|border|padding/)
     expect(choices).not.toMatch(/box-shadow|::before|transform:|animation:/)
     for (const component of [cabinet, table, settingsSource]) {
-      expect(component).not.toMatch(/\.(seg-view|table-switch|avatar-mode|theme-segment|send-key-segment)[^{]*\{[^}]*(box-shadow|background:)/)
+      expect(component).not.toMatch(
+        /\.(seg-view|table-switch|avatar-mode|theme-segment|send-key-segment)[^{]*\{[^}]*(box-shadow|background:)/
+      )
     }
   })
 

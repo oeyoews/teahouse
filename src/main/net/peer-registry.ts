@@ -40,8 +40,14 @@ export class PeerRegistry extends EventEmitter {
   }
 
   /** 收到对端任意报文时调用；带 profile 的报文（entry/alive/profile）会更新资料 */
-  touch(nodeId: string, ip: string, udpPort: number, profile?: Profile, profileTs?: number,
-    confirmed = false): PeerRecord | null {
+  touch(
+    nodeId: string,
+    ip: string,
+    udpPort: number,
+    profile?: Profile,
+    profileTs?: number,
+    confirmed = false
+  ): PeerRecord | null {
     if (nodeId === this.selfNodeId) return null
     if (profile && profile.nodeId !== nodeId) return null
 
@@ -78,14 +84,25 @@ export class PeerRegistry extends EventEmitter {
     }
     const newer = profile && profile.profileRev > existing.profile.profileRev
     const sameRevision = profile && profile.profileRev === existing.profile.profileRev
-    const ordered = profileTs === undefined || !this.profileTimes.has(nodeId) ||
+    const ordered =
+      profileTs === undefined ||
+      !this.profileTimes.has(nodeId) ||
       profileTs > this.profileTimes.get(nodeId)!
-    if (profile && (newer || (sameRevision && ((ordered && !this.profileConfirmationOnly.has(nodeId)) || confirmed)))) {
+    if (
+      profile &&
+      (newer ||
+        (sameRevision && ((ordered && !this.profileConfirmationOnly.has(nodeId)) || confirmed)))
+    ) {
       if (!isDeepStrictEqual(profile, existing.profile)) {
         changed = true
       }
       if (newer) this.profileConfirmationOnly.delete(nodeId)
-      if (confirmed && sameRevision && profileTs !== undefined && profileTs <= (this.profileTimes.get(nodeId) ?? -Infinity)) {
+      if (
+        confirmed &&
+        sameRevision &&
+        profileTs !== undefined &&
+        profileTs <= (this.profileTimes.get(nodeId) ?? -Infinity)
+      ) {
         // 发送端时钟回拨后，同版本仅接受关联应答，防旧时钟报文再次覆盖。
         this.profileConfirmationOnly.add(nodeId)
       }

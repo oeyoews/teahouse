@@ -282,7 +282,7 @@ export function applyMigrations(db: DatabaseT.Database): void {
       db.exec(MIGRATIONS[v])
       if (v + 1 === 20 && current > 0) {
         // 早期写入若在正文与全文索引之间中断，按缺失 id 补录中文候选，不重分词已索引正文。
-        db.function('fts_tokens_v20', text => toFtsTokens(String(text)))
+        db.function('fts_tokens_v20', (text) => toFtsTokens(String(text)))
         db.exec(`
           INSERT INTO messages_fts(msg_id, text)
           SELECT id, fts_tokens_v20(content) FROM messages

@@ -1,6 +1,14 @@
 import { batchConversationChanges } from './conversation-updates'
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +25,12 @@ import {
   type FileCtlPayload,
   type GroupMeta
 } from '../../shared/protocol'
-import { TEXT_FILE_MAX_BYTES, type ConversationView, type MessageView, type TransferView } from '../../shared/ipc'
+import {
+  TEXT_FILE_MAX_BYTES,
+  type ConversationView,
+  type MessageView,
+  type TransferView
+} from '../../shared/ipc'
 import type { Messenger } from '../net/messenger'
 import type { PeerRegistry } from '../net/peer-registry'
 import type { ConvRepo } from '../store/conv-repo'
@@ -31,7 +44,9 @@ const tmpDirs: string[] = []
 const reliabilityServices: FilesService[] = []
 
 // 原有编排单测不启动真实监听器；端口占用专项会恢复真实 getter 验证。
-beforeEach(() => { vi.spyOn(transferNet.TransferServer.prototype, 'listening', 'get').mockReturnValue(true) })
+beforeEach(() => {
+  vi.spyOn(transferNet.TransferServer.prototype, 'listening', 'get').mockReturnValue(true)
+})
 
 afterEach(async () => {
   vi.useRealTimers()
@@ -220,7 +235,9 @@ class FakeTransferRepo {
     this.manifests.set(msgId, { msg_id: msgId, files, expires_at: expiresAt })
   }
 
-  getOutgoingManifest(msgId: string): { msg_id: string; files: string; expires_at: number } | undefined {
+  getOutgoingManifest(
+    msgId: string
+  ): { msg_id: string; files: string; expires_at: number } | undefined {
     return this.manifests.get(msgId)
   }
 
@@ -274,9 +291,20 @@ describe('FilesService 长文本转普通附件', () => {
     const transferRepo = new FakeTransferRepo()
     const msgRepo = new FakeMsgRepo()
     const group = new FakeGroupRepo({
-      groupId: 'team', name: '项目组', members: ['node-self', 'node-bob', 'node-offline'],
-      rev: 2, updatedBy: 'node-self', updatedTs: 1, creatorIp: '127.0.0.1', creatorId: 'node-self',
-      ownerId: 'node-self', adminIds: [], adminSecretHash: '', adminHint: '', description: '', announce: ''
+      groupId: 'team',
+      name: '项目组',
+      members: ['node-self', 'node-bob', 'node-offline'],
+      rev: 2,
+      updatedBy: 'node-self',
+      updatedTs: 1,
+      creatorIp: '127.0.0.1',
+      creatorId: 'node-self',
+      ownerId: 'node-self',
+      adminIds: [],
+      adminSecretHash: '',
+      adminHint: '',
+      description: '',
+      announce: ''
     })
     function start() {
       const service = createFilesService(root, {
@@ -304,7 +332,12 @@ describe('FilesService 长文本转普通附件', () => {
     expect(readdirSync(root)).toEqual(['text-attachments'])
     expect(readFileSync(path, 'utf8')).toBe(text)
     const offer = messenger.sent[0].env.payload as FileCtlOffer
-    expect(offer).toMatchObject({ op: 'offer', rootName: ref.name, files: [{ path: ref.name }], expiresAt: expect.any(Number) })
+    expect(offer).toMatchObject({
+      op: 'offer',
+      rootName: ref.name,
+      files: [{ path: ref.name }],
+      expiresAt: expect.any(Number)
+    })
     expect(offer.purpose).toBeUndefined()
     expect(messenger.sent).toHaveLength(1)
     expect(transferRepo.getOutgoingManifest(msg!.id)).toBeDefined()
@@ -314,13 +347,23 @@ describe('FilesService 长文本转普通附件', () => {
     const view = next.transferView(ref.transferId)!
     expect(view).toMatchObject({ savedPath: path, direct: false, status: 'offering' })
     await next.start()
-    messenger.emit('incoming', makeEnvelope<FileCtlPayload>(MSG_TYPES.fileCtl, 'node-bob',
-      { op: 'accept', transferId: ref.transferId }))
+    messenger.emit(
+      'incoming',
+      makeEnvelope<FileCtlPayload>(MSG_TYPES.fileCtl, 'node-bob', {
+        op: 'accept',
+        transferId: ref.transferId
+      })
+    )
     const saveDir = join(root, 'received')
     await transferNet.pullTransfer({
-      host: '127.0.0.1', port: next.availability().port, selfId: 'node-bob', transferId: ref.transferId, saveDir,
+      host: '127.0.0.1',
+      port: next.availability().port,
+      selfId: 'node-bob',
+      transferId: ref.transferId,
+      saveDir,
       files: [{ fileId: offer.files[0].fileId, relPath: ref.name, size: ref.size }],
-      cancelRef: { canceled: false, socket: null }, onProgress: () => undefined
+      cancelRef: { canceled: false, socket: null },
+      onProgress: () => undefined
     })
     expect(readFileSync(join(saveDir, ref.name), 'utf8')).toBe(text)
     const forwarded = await next.offerGroupPaths('team', [view.savedPath])
@@ -335,9 +378,17 @@ describe('FilesService 长文本转普通附件', () => {
     const msg = await service.sendTextFile('team', true, text)
     expect(msg).toMatchObject({ convId: 'group:team', kind: 'file' })
     expect(messenger.sent).toHaveLength(1)
-    expect(messenger.sent[0]).toMatchObject({ peerId: 'node-bob', env: { payload: {
-      op: 'offer', groupId: 'team', groupRev: 2, totalSize: TEXT_FILE_MAX_BYTES
-    } } })
+    expect(messenger.sent[0]).toMatchObject({
+      peerId: 'node-bob',
+      env: {
+        payload: {
+          op: 'offer',
+          groupId: 'team',
+          groupRev: 2,
+          totalSize: TEXT_FILE_MAX_BYTES
+        }
+      }
+    })
     const other = await service.sendTextFile('node-bob', false, '另一份附件')
     expect(other?.fileRef?.name).not.toBe(msg!.fileRef!.name)
     expect(readFileSync(join(dir, msg!.fileRef!.name), 'utf8')).toBe(text)
@@ -369,7 +420,10 @@ describe('FilesService 长文本转普通附件', () => {
 })
 
 describe('issue #48 传输结果与监听失败', () => {
-  function setup(caps: string[] = [CAPS.transferAck, CAPS.transferWait], overrides: Partial<FilesDeps> = {}) {
+  function setup(
+    caps: string[] = [CAPS.transferAck, CAPS.transferWait],
+    overrides: Partial<FilesDeps> = {}
+  ) {
     const dir = mkdtempSync(join(tmpdir(), 'teahouse-transfer-ack-'))
     tmpDirs.push(dir)
     const path = join(dir, 'CON.txt')
@@ -378,11 +432,16 @@ describe('issue #48 传输结果与监听失败', () => {
     const msgRepo = new FakeMsgRepo()
     const transferRepo = new FakeTransferRepo()
     const deps: FilesDeps = {
-      selfId: 'node-self', messenger: messenger as unknown as Messenger,
+      selfId: 'node-self',
+      messenger: messenger as unknown as Messenger,
       registry: new FakeRegistry(['node-bob'], caps) as unknown as PeerRegistry,
       convRepo: new FakeConvRepo() as unknown as ConvRepo,
-      msgRepo: msgRepo as unknown as MsgRepo, transferRepo: transferRepo as unknown as TransferRepo,
-      getSaveDir: () => dir, getImagesDir: () => dir, tcpPort: 0, bindAddress: '127.0.0.1',
+      msgRepo: msgRepo as unknown as MsgRepo,
+      transferRepo: transferRepo as unknown as TransferRepo,
+      getSaveDir: () => dir,
+      getImagesDir: () => dir,
+      tcpPort: 0,
+      bindAddress: '127.0.0.1',
       ...overrides
     }
     const service = new FilesService(deps)
@@ -391,9 +450,17 @@ describe('issue #48 传输结果与监听失败', () => {
     const ctl = (payload: FileCtlPayload, from = 'node-bob', ts = Date.now()) =>
       messenger.emit('incoming', { ...makeEnvelope(MSG_TYPES.fileCtl, from, payload), ts })
     const incoming = (purpose?: 'image') => {
-      ctl({ op: 'offer', transferId: 'incoming', seq: 1, total: 1, rootName: 'CON.txt',
-        files: [{ fileId: 'f1', path: 'CON.txt', size: 5 }], totalSize: 5, fileCount: 1,
-        ...(purpose ? { purpose } : {}) })
+      ctl({
+        op: 'offer',
+        transferId: 'incoming',
+        seq: 1,
+        total: 1,
+        rootName: 'CON.txt',
+        files: [{ fileId: 'f1', path: 'CON.txt', size: 5 }],
+        totalSize: 5,
+        fileCount: 1,
+        ...(purpose ? { purpose } : {})
+      })
       return 'incoming'
     }
     return { service, deps, dir, path, messenger, msgRepo, transferRepo, server, ctl, incoming }
@@ -406,9 +473,10 @@ describe('issue #48 传输结果与监听失败', () => {
     await service.start()
     const message = await service.offerPaths('node-bob', [path])
     const transferId = message!.fileRef!.transferId
-    const offer = messenger.sent.find(item => item.env.payload.op === 'offer')!.env.payload as FileCtlOffer
+    const offer = messenger.sent.find((item) => item.env.payload.op === 'offer')!.env
+      .payload as FileCtlOffer
     const views: TransferView[] = []
-    service.on('transfer', view => views.push({ ...view }))
+    service.on('transfer', (view) => views.push({ ...view }))
     ctl({ op: 'accept', transferId })
 
     for (const [attempt, offset] of [8, 4, body.length].entries()) {
@@ -420,21 +488,31 @@ describe('issue #48 传输结果与监听失败', () => {
       let received = 0
       let transferred = 0
       await transferNet.pullTransfer({
-        host: '127.0.0.1', port: service.availability().port, selfId: 'node-bob',
-        transferId, saveDir: dst, supportsWait: true,
+        host: '127.0.0.1',
+        port: service.availability().port,
+        selfId: 'node-bob',
+        transferId,
+        saveDir: dst,
+        supportsWait: true,
         files: [{ fileId: offer.files[0].fileId, relPath: 'resume', size: body.length }],
         cancelRef: { canceled: false, socket: null },
-        onProgress: (delta, networkDelta = delta) => { received += delta; transferred += networkDelta }
+        onProgress: (delta, networkDelta = delta) => {
+          received += delta
+          transferred += networkDelta
+        }
       })
       await waitFor(() => service.transferView(transferId)?.bytesDone === body.length)
       const wireBefore = attempt === 1 ? 8 : 0
-      expect(views.slice(start)).toEqual(expect.arrayContaining([
-        expect.objectContaining({ bytesDone: offset, bytesTransferred: wireBefore })
-      ]))
+      expect(views.slice(start)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ bytesDone: offset, bytesTransferred: wireBefore })
+        ])
+      )
       expect(service.transferView(transferId)).toMatchObject({
-        bytesDone: body.length, bytesTransferred: wireBefore + body.length - offset
+        bytesDone: body.length,
+        bytesTransferred: wireBefore + body.length - offset
       })
-      expect(views.slice(start).every(view => view.bytesDone <= body.length)).toBe(true)
+      expect(views.slice(start).every((view) => view.bytesDone <= body.length)).toBe(true)
       expect(received).toBe(body.length)
       expect(transferred).toBe(body.length - offset)
       expect(readFileSync(join(dst, 'resume'))).toEqual(body)
@@ -448,32 +526,46 @@ describe('issue #48 传输结果与监听失败', () => {
     await service.start()
     const message = await service.offerPaths('node-bob', [path, second])
     const transferId = message!.fileRef!.transferId
-    const offer = messenger.sent.find(item => item.env.payload.op === 'offer')!.env.payload as FileCtlOffer
+    const offer = messenger.sent.find((item) => item.env.payload.op === 'offer')!.env
+      .payload as FileCtlOffer
     const dst = mkdtempSync(join(tmpdir(), 'teahouse-multi-progress-'))
     tmpDirs.push(dst)
     writeFileSync(join(dst, 'first.part'), 'he')
     writeFileSync(join(dst, 'second.part'), '123')
     const views: TransferView[] = []
-    service.on('transfer', view => views.push({ ...view }))
+    service.on('transfer', (view) => views.push({ ...view }))
     ctl({ op: 'accept', transferId })
     await transferNet.pullTransfer({
-      host: '127.0.0.1', port: service.availability().port, selfId: 'node-bob',
-      transferId, saveDir: dst, supportsWait: true,
-      files: offer.files.map((file, i) => ({ fileId: file.fileId, relPath: i ? 'second' : 'first', size: file.size })),
-      cancelRef: { canceled: false, socket: null }, onProgress: () => undefined
+      host: '127.0.0.1',
+      port: service.availability().port,
+      selfId: 'node-bob',
+      transferId,
+      saveDir: dst,
+      supportsWait: true,
+      files: offer.files.map((file, i) => ({
+        fileId: file.fileId,
+        relPath: i ? 'second' : 'first',
+        size: file.size
+      })),
+      cancelRef: { canceled: false, socket: null },
+      onProgress: () => undefined
     })
     await waitFor(() => service.transferView(transferId)?.bytesDone === 12)
-    expect(views).toEqual(expect.arrayContaining([
-      expect.objectContaining({ bytesDone: 2, bytesTransferred: 0 }),
-      expect.objectContaining({ bytesDone: 8, bytesTransferred: 3 })
-    ]))
+    expect(views).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ bytesDone: 2, bytesTransferred: 0 }),
+        expect.objectContaining({ bytesDone: 8, bytesTransferred: 3 })
+      ])
+    )
     expect(service.transferView(transferId)).toMatchObject({ bytesDone: 12, bytesTransferred: 7 })
   })
 
   it('监听异常可控注入：阻止发送并保留接收控制通道，同一服务可重新启动', async () => {
     vi.restoreAllMocks()
     vi.spyOn(Server.prototype, 'listen').mockImplementation(function (this: Server) {
-      queueMicrotask(() => this.emit('error', Object.assign(new Error('occupied'), { code: 'EADDRINUSE' })))
+      queueMicrotask(() =>
+        this.emit('error', Object.assign(new Error('occupied'), { code: 'EADDRINUSE' }))
+      )
       return this
     })
     const { service, messenger, msgRepo, transferRepo, incoming } = setup([], { tcpPort: 0 })
@@ -501,7 +593,9 @@ describe('issue #48 传输结果与监听失败', () => {
     const occupied = createServer()
     await new Promise<void>((resolve) => occupied.listen(0, '127.0.0.1', resolve))
     const port = (occupied.address() as AddressInfo).port
-    const { service, path, dir, messenger, transferRepo, msgRepo, incoming } = setup([], { tcpPort: port })
+    const { service, path, dir, messenger, transferRepo, msgRepo, incoming } = setup([], {
+      tcpPort: port
+    })
     const blocked = vi.fn()
     service.on('send-blocked', blocked)
     try {
@@ -532,68 +626,95 @@ describe('issue #48 传输结果与监听失败', () => {
     const msg = (await service.offerPaths('node-bob', [path], 'image'))!
     const transferId = msg.fileRef!.transferId
     await waitTick()
-    expect(service.transferView(transferId)).toMatchObject({ status: 'offering', notified: true, deliveryConfirmed: false })
+    expect(service.transferView(transferId)).toMatchObject({
+      status: 'offering',
+      notified: true,
+      deliveryConfirmed: false
+    })
     ctl({ op: 'result', transferId, status: 'delivered' }, 'stranger')
     expect(service.transferView(transferId)?.status).toBe('offering')
     ctl({ op: 'result', transferId, status: 'delivered' })
-    expect(service.transferView(transferId)).toMatchObject({ status: 'done', deliveryConfirmed: true })
+    expect(service.transferView(transferId)).toMatchObject({
+      status: 'done',
+      deliveryConfirmed: true
+    })
     expect(JSON.parse(transferRepo.get(transferId)!.files).deliveryConfirmed).toBe(true)
     expect(msgRepo.get(msg.id)?.status).toBe('sent')
     ctl({ op: 'result', transferId, status: 'failed', reason: 'connection-error' })
     expect(service.transferView(transferId)?.status).toBe('done')
     // 实际原图解码晚于落盘回执时仍可纠正结果。
     ctl({ op: 'result', transferId, status: 'failed', reason: 'decode-error' })
-    expect(service.transferView(transferId)).toMatchObject({ status: 'failed', failureReason: 'decode-error' })
-  })
-
-  it.each(TRANSFER_FAILURE_REASONS)('接收回执 %s 优先于迟到 offer ACK 与供流完成，重试后可完成', async (reason) => {
-    const { service, path, ctl, server, messenger, msgRepo } = setup()
-    let offerAck!: (value: boolean) => void
-    vi.spyOn(messenger, 'sendReliable').mockImplementation(async (_peer, env) =>
-      env.payload.op === 'offer' ? new Promise<boolean>((resolve) => { offerAck = resolve }) : true)
-    const msg = (await service.offerPaths('node-bob', [path]))!
-    const transferId = msg.fileRef!.transferId
-    ctl({ op: 'accept', transferId }, 'node-bob', 10)
-    ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 20)
-    offerAck(true)
-    await waitTick()
-    server.emit('served', transferId)
     expect(service.transferView(transferId)).toMatchObject({
-      status: reason === 'canceled' ? 'canceled' : 'failed', failureReason: reason
+      status: 'failed',
+      failureReason: 'decode-error'
     })
-    expect(msgRepo.get(msg.id)?.status).toBe(reason === 'canceled' ? 'sent' : 'failed')
-    ctl({ op: 'accept', transferId }, 'node-bob', 10)
-    expect(service.transferView(transferId)?.status).toBe(reason === 'canceled' ? 'canceled' : 'failed')
-    ctl({ op: 'accept', transferId }, 'node-bob', 30)
-    ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 20)
-    ctl({ op: 'cancel', transferId }, 'node-bob', 20)
-    expect(service.transferView(transferId)).toMatchObject({ status: 'accepted' })
-    expect(service.transferView(transferId)?.failureReason).toBeUndefined()
-    // 失败回执尚未到达时，较新的 accept 也必须开启新一轮，不能把旧错误套上来。
-    ctl({ op: 'accept', transferId }, 'node-bob', 50)
-    ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 40)
-    expect(service.transferView(transferId)?.status).toBe('accepted')
-    ctl({ op: 'result', transferId, status: 'delivered' }, 'node-bob', 60)
-    expect(service.transferView(transferId)).toMatchObject({ status: 'done', deliveryConfirmed: true })
   })
 
-  it.each(['done', 'declined', 'failed'] as const)('卡片取消请求晚于 %s 时保留传输和消息结果', async (status) => {
-    const { service, path, ctl, messenger, msgRepo } = setup()
-    const msg = (await service.offerPaths('node-bob', [path]))!
-    const transferId = msg.fileRef!.transferId
-    await waitTick()
-    if (status === 'done') ctl({ op: 'result', transferId, status: 'delivered' })
-    else if (status === 'declined') ctl({ op: 'decline', transferId })
-    else ctl({ op: 'result', transferId, status: 'failed', reason: 'write-error' })
-    const before = service.transferView(transferId)
-    expect(before?.status).toBe(status)
-    const messageStatus = msgRepo.get(msg.id)?.status
-    const sent = messenger.sent.length
-    await service.cancel(transferId)
-    expect(service.transferView(transferId)).toEqual(before)
-    expect(msgRepo.get(msg.id)?.status).toBe(messageStatus)
-    expect(messenger.sent).toHaveLength(sent)
-  })
+  it.each(TRANSFER_FAILURE_REASONS)(
+    '接收回执 %s 优先于迟到 offer ACK 与供流完成，重试后可完成',
+    async (reason) => {
+      const { service, path, ctl, server, messenger, msgRepo } = setup()
+      let offerAck!: (value: boolean) => void
+      vi.spyOn(messenger, 'sendReliable').mockImplementation(async (_peer, env) =>
+        env.payload.op === 'offer'
+          ? new Promise<boolean>((resolve) => {
+              offerAck = resolve
+            })
+          : true
+      )
+      const msg = (await service.offerPaths('node-bob', [path]))!
+      const transferId = msg.fileRef!.transferId
+      ctl({ op: 'accept', transferId }, 'node-bob', 10)
+      ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 20)
+      offerAck(true)
+      await waitTick()
+      server.emit('served', transferId)
+      expect(service.transferView(transferId)).toMatchObject({
+        status: reason === 'canceled' ? 'canceled' : 'failed',
+        failureReason: reason
+      })
+      expect(msgRepo.get(msg.id)?.status).toBe(reason === 'canceled' ? 'sent' : 'failed')
+      ctl({ op: 'accept', transferId }, 'node-bob', 10)
+      expect(service.transferView(transferId)?.status).toBe(
+        reason === 'canceled' ? 'canceled' : 'failed'
+      )
+      ctl({ op: 'accept', transferId }, 'node-bob', 30)
+      ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 20)
+      ctl({ op: 'cancel', transferId }, 'node-bob', 20)
+      expect(service.transferView(transferId)).toMatchObject({ status: 'accepted' })
+      expect(service.transferView(transferId)?.failureReason).toBeUndefined()
+      // 失败回执尚未到达时，较新的 accept 也必须开启新一轮，不能把旧错误套上来。
+      ctl({ op: 'accept', transferId }, 'node-bob', 50)
+      ctl({ op: 'result', transferId, status: 'failed', reason }, 'node-bob', 40)
+      expect(service.transferView(transferId)?.status).toBe('accepted')
+      ctl({ op: 'result', transferId, status: 'delivered' }, 'node-bob', 60)
+      expect(service.transferView(transferId)).toMatchObject({
+        status: 'done',
+        deliveryConfirmed: true
+      })
+    }
+  )
+
+  it.each(['done', 'declined', 'failed'] as const)(
+    '卡片取消请求晚于 %s 时保留传输和消息结果',
+    async (status) => {
+      const { service, path, ctl, messenger, msgRepo } = setup()
+      const msg = (await service.offerPaths('node-bob', [path]))!
+      const transferId = msg.fileRef!.transferId
+      await waitTick()
+      if (status === 'done') ctl({ op: 'result', transferId, status: 'delivered' })
+      else if (status === 'declined') ctl({ op: 'decline', transferId })
+      else ctl({ op: 'result', transferId, status: 'failed', reason: 'write-error' })
+      const before = service.transferView(transferId)
+      expect(before?.status).toBe(status)
+      const messageStatus = msgRepo.get(msg.id)?.status
+      const sent = messenger.sent.length
+      await service.cancel(transferId)
+      expect(service.transferView(transferId)).toEqual(before)
+      expect(msgRepo.get(msg.id)?.status).toBe(messageStatus)
+      expect(messenger.sent).toHaveLength(sent)
+    }
+  )
 
   it('发送方主动取消后不接受任何迟到结果', async () => {
     const { service, path, ctl, server } = setup()
@@ -606,27 +727,36 @@ describe('issue #48 传输结果与监听失败', () => {
     expect(service.transferView(transferId)?.status).toBe('canceled')
   })
 
-  it.each([false, true])('完整供流按 fileId 去重，支持回执=%s 时按兼容策略收敛', async (supportsAck) => {
-    vi.useFakeTimers()
-    const { service, path, dir, ctl, server, messenger } = setup(supportsAck ? [CAPS.transferAck] : [])
-    const second = join(dir, 'second.txt')
-    writeFileSync(second, 'more')
-    const msg = (await service.offerPaths('node-bob', [path, second]))!
-    const transferId = msg.fileRef!.transferId
-    await vi.advanceTimersByTimeAsync(0)
-    const offer = messenger.sent.find((entry) => entry.env.payload.op === 'offer')!.env.payload as FileCtlOffer
-    ctl({ op: 'accept', transferId })
-    server.emit('file-served', transferId, offer.files[0].fileId)
-    server.emit('file-served', transferId, offer.files[0].fileId)
-    await vi.advanceTimersByTimeAsync(TRANSFER_ACK_TIMEOUT + 1)
-    expect(service.transferView(transferId)?.status).toBe('accepted')
-    server.emit('file-served', transferId, offer.files[1].fileId)
-    expect(service.transferView(transferId)?.status).toBe(supportsAck ? 'accepted' : 'done')
-    await vi.advanceTimersByTimeAsync(TRANSFER_ACK_TIMEOUT + 1)
-    expect(service.transferView(transferId)).toMatchObject({ status: 'done', deliveryConfirmed: false })
-    ctl({ op: 'result', transferId, status: 'failed', reason: 'write-error' })
-    expect(service.transferView(transferId)?.status).toBe(supportsAck ? 'failed' : 'done')
-  })
+  it.each([false, true])(
+    '完整供流按 fileId 去重，支持回执=%s 时按兼容策略收敛',
+    async (supportsAck) => {
+      vi.useFakeTimers()
+      const { service, path, dir, ctl, server, messenger } = setup(
+        supportsAck ? [CAPS.transferAck] : []
+      )
+      const second = join(dir, 'second.txt')
+      writeFileSync(second, 'more')
+      const msg = (await service.offerPaths('node-bob', [path, second]))!
+      const transferId = msg.fileRef!.transferId
+      await vi.advanceTimersByTimeAsync(0)
+      const offer = messenger.sent.find((entry) => entry.env.payload.op === 'offer')!.env
+        .payload as FileCtlOffer
+      ctl({ op: 'accept', transferId })
+      server.emit('file-served', transferId, offer.files[0].fileId)
+      server.emit('file-served', transferId, offer.files[0].fileId)
+      await vi.advanceTimersByTimeAsync(TRANSFER_ACK_TIMEOUT + 1)
+      expect(service.transferView(transferId)?.status).toBe('accepted')
+      server.emit('file-served', transferId, offer.files[1].fileId)
+      expect(service.transferView(transferId)?.status).toBe(supportsAck ? 'accepted' : 'done')
+      await vi.advanceTimersByTimeAsync(TRANSFER_ACK_TIMEOUT + 1)
+      expect(service.transferView(transferId)).toMatchObject({
+        status: 'done',
+        deliveryConfirmed: false
+      })
+      ctl({ op: 'result', transferId, status: 'failed', reason: 'write-error' })
+      expect(service.transferView(transferId)?.status).toBe(supportsAck ? 'failed' : 'done')
+    }
+  )
 
   it('回执等待期间的失败清除回退定时器，重启仍保留失败原因', async () => {
     vi.useFakeTimers()
@@ -640,7 +770,10 @@ describe('issue #48 传输结果与监听失败', () => {
     await service.stop()
     const restarted = new FilesService(deps)
     reliabilityServices.push(restarted)
-    expect(restarted.transferView(transferId)).toMatchObject({ status: 'failed', failureReason: 'hash-mismatch' })
+    expect(restarted.transferView(transferId)).toMatchObject({
+      status: 'failed',
+      failureReason: 'hash-mismatch'
+    })
   })
 
   it('完整供流后的等待状态重启时回退为送达', async () => {
@@ -651,43 +784,79 @@ describe('issue #48 传输结果与监听失败', () => {
     await service.stop()
     const restarted = new FilesService(deps)
     reliabilityServices.push(restarted)
-    expect(restarted.transferView(transferId)).toMatchObject({ status: 'done', deliveryConfirmed: false })
+    expect(restarted.transferView(transferId)).toMatchObject({
+      status: 'done',
+      deliveryConfirmed: false
+    })
   })
 
   it.each([
-    ['write-error', 'write-error'], ['part-read-error', 'write-error'], ['hash-mismatch', 'hash-mismatch'],
-    ['socket-error', 'connection-error'], ['closed', 'connection-error'], ['timeout', 'connection-error'],
-    ['size-mismatch', 'invalid-data'], ['decode-error', 'decode-error']
+    ['write-error', 'write-error'],
+    ['part-read-error', 'write-error'],
+    ['hash-mismatch', 'hash-mismatch'],
+    ['socket-error', 'connection-error'],
+    ['closed', 'connection-error'],
+    ['timeout', 'connection-error'],
+    ['size-mismatch', 'invalid-data'],
+    ['decode-error', 'decode-error']
   ])('接收失败 %s 会经可靠消息发送原因 %s', async (error, reason) => {
     vi.spyOn(transferNet, 'pullTransfer').mockRejectedValue(new Error(error))
     const { service, messenger, incoming } = setup()
     const transferId = incoming()
     expect(await service.accept(transferId)).toBe(true)
     await waitTick()
-    expect(service.transferView(transferId)).toMatchObject({ status: 'failed', failureReason: reason })
-    expect(messenger.sent.some(({ env }) => JSON.stringify(env.payload) === JSON.stringify({
-      op: 'result', transferId, status: 'failed', reason
-    }))).toBe(true)
+    expect(service.transferView(transferId)).toMatchObject({
+      status: 'failed',
+      failureReason: reason
+    })
+    expect(
+      messenger.sent.some(
+        ({ env }) =>
+          JSON.stringify(env.payload) ===
+          JSON.stringify({
+            op: 'result',
+            transferId,
+            status: 'failed',
+            reason
+          })
+      )
+    ).toBe(true)
   })
 
   it.each([true, false])('图片落盘后的校验结果=%s 决定回执', async (valid) => {
     vi.spyOn(transferNet, 'pullTransfer').mockResolvedValue()
-    const { service, messenger, incoming } = setup(undefined, { validateReceivedImage: async () => valid })
+    const { service, messenger, incoming } = setup(undefined, {
+      validateReceivedImage: async () => valid
+    })
     const transferId = incoming('image')
     await waitTick()
     expect(service.transferView(transferId)?.status).toBe(valid ? 'done' : 'failed')
-    expect(messenger.sent.filter(({ env }) => env.payload.op === 'result').map(({ env }) => env.payload))
-      .toEqual([valid ? { op: 'result', transferId, status: 'delivered' } :
-        { op: 'result', transferId, status: 'failed', reason: 'decode-error' }])
+    expect(
+      messenger.sent.filter(({ env }) => env.payload.op === 'result').map(({ env }) => env.payload)
+    ).toEqual([
+      valid
+        ? { op: 'result', transferId, status: 'delivered' }
+        : { op: 'result', transferId, status: 'failed', reason: 'decode-error' }
+    ])
     if (valid) {
       service.reportImageDecodeFailure(transferId)
-      expect(messenger.sent[messenger.sent.length - 1]?.env.payload).toEqual({ op: 'result', transferId, status: 'failed', reason: 'decode-error' })
+      expect(messenger.sent[messenger.sent.length - 1]?.env.payload).toEqual({
+        op: 'result',
+        transferId,
+        status: 'failed',
+        reason: 'decode-error'
+      })
     }
   })
 
   it('接收方取消发送 canceled 原因，不把迟到断链错误当失败；旧端只收到旧 cancel', async () => {
     let rejectPull!: (error: Error) => void
-    vi.spyOn(transferNet, 'pullTransfer').mockImplementation(() => new Promise((_resolve, reject) => { rejectPull = reject }))
+    vi.spyOn(transferNet, 'pullTransfer').mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectPull = reject
+        })
+    )
     const { service, messenger, incoming } = setup()
     const transferId = incoming()
     await service.accept(transferId)
@@ -695,8 +864,9 @@ describe('issue #48 传输结果与监听失败', () => {
     rejectPull(new Error('closed'))
     await waitTick()
     expect(service.transferView(transferId)).toMatchObject({ status: 'canceled', retryable: true })
-    expect(messenger.sent.filter(({ env }) => env.payload.op === 'result').map(({ env }) => env.payload))
-      .toEqual([{ op: 'result', transferId, status: 'failed', reason: 'canceled' }])
+    expect(
+      messenger.sent.filter(({ env }) => env.payload.op === 'result').map(({ env }) => env.payload)
+    ).toEqual([{ op: 'result', transferId, status: 'failed', reason: 'canceled' }])
     const legacy = setup([])
     await legacy.service.cancel(legacy.incoming())
     expect(legacy.messenger.sent.map(({ env }) => env.payload.op)).toEqual(['cancel'])
@@ -715,30 +885,46 @@ describe('issue #48 传输结果与监听失败', () => {
     expect(messenger.sent.every(({ env }) => env.payload.op === 'accept')).toBe(true)
   })
 
-  it.each([false, true])('真实回环拉取、磁盘保存不可用=%s 时，发送端收到最终结果', async (unwritable) => {
-    const sender = setup()
-    await sender.service.start()
-    const port = sender.service.availability().port
-    expect(port).toBeGreaterThan(0)
-    const receiver = setup(undefined, { selfId: 'node-bob',
-      registry: new FakeRegistry(['node-self'], [CAPS.transferAck, CAPS.transferWait], port) as unknown as PeerRegistry })
-    vi.spyOn(sender.messenger, 'sendReliable').mockImplementation(async (_id, env) => {
-      queueMicrotask(() => receiver.messenger.emit('incoming', env))
-      return true
-    })
-    vi.spyOn(receiver.messenger, 'sendReliable').mockImplementation(async (_id, env) => {
-      queueMicrotask(() => sender.messenger.emit('incoming', env))
-      return true
-    })
-    const msg = (await sender.service.offerPaths('node-bob', [sender.path]))!
-    const transferId = msg.fileRef!.transferId
-    await waitTick()
-    expect(await receiver.service.accept(transferId, unwritable ? receiver.path : receiver.dir)).toBe(true)
-    await waitFor(() => sender.service.transferView(transferId)?.status === (unwritable ? 'failed' : 'done'))
-    expect(sender.service.transferView(transferId)).toMatchObject(unwritable
-      ? { status: 'failed', failureReason: 'write-error' } : { status: 'done', deliveryConfirmed: true })
-    expect(receiver.service.transferView(transferId)?.savedPath).toContain('_CON.txt')
-  })
+  it.each([false, true])(
+    '真实回环拉取、磁盘保存不可用=%s 时，发送端收到最终结果',
+    async (unwritable) => {
+      const sender = setup()
+      await sender.service.start()
+      const port = sender.service.availability().port
+      expect(port).toBeGreaterThan(0)
+      const receiver = setup(undefined, {
+        selfId: 'node-bob',
+        registry: new FakeRegistry(
+          ['node-self'],
+          [CAPS.transferAck, CAPS.transferWait],
+          port
+        ) as unknown as PeerRegistry
+      })
+      vi.spyOn(sender.messenger, 'sendReliable').mockImplementation(async (_id, env) => {
+        queueMicrotask(() => receiver.messenger.emit('incoming', env))
+        return true
+      })
+      vi.spyOn(receiver.messenger, 'sendReliable').mockImplementation(async (_id, env) => {
+        queueMicrotask(() => sender.messenger.emit('incoming', env))
+        return true
+      })
+      const msg = (await sender.service.offerPaths('node-bob', [sender.path]))!
+      const transferId = msg.fileRef!.transferId
+      await waitTick()
+      expect(
+        await receiver.service.accept(transferId, unwritable ? receiver.path : receiver.dir)
+      ).toBe(true)
+      await waitFor(
+        () => sender.service.transferView(transferId)?.status === (unwritable ? 'failed' : 'done')
+      )
+      expect(sender.service.transferView(transferId)).toMatchObject(
+        unwritable
+          ? { status: 'failed', failureReason: 'write-error' }
+          : { status: 'done', deliveryConfirmed: true }
+      )
+      expect(receiver.service.transferView(transferId)?.savedPath).toContain('_CON.txt')
+    }
+  )
 })
 
 describe('FilesService 群聊媒体', () => {
@@ -752,7 +938,10 @@ describe('FilesService 群聊媒体', () => {
 
     const service = createFilesService(dir)
     const events: Set<string>[] = []
-    service.on('conversation-changed', batchConversationChanges(ids => events.push(ids)))
+    service.on(
+      'conversation-changed',
+      batchConversationChanges((ids) => events.push(ids))
+    )
 
     const first = service.offerPaths('node-bob', [firstPath])
     const second = service.offerPaths('node-bob', [secondPath])
@@ -1765,15 +1954,11 @@ describe('FilesService 取消可恢复（决议 #211）', () => {
     expect(transferRepo.get('t-retry')?.status).toBe('canceled')
     expect(service.transferView('t-retry')?.retryable).toBe(true)
     // 仍会通知发送方（发送方据此把卡片置为已取消，但保留供流授权）
-    expect(
-      messenger.sent.some((item) => item.env.payload.op === 'cancel')
-    ).toBe(true)
+    expect(messenger.sent.some((item) => item.env.payload.op === 'cancel')).toBe(true)
 
     const ok = await service.accept('t-retry')
     expect(ok).toBe(true)
-    expect(
-      messenger.sent.some((item) => item.env.payload.op === 'accept')
-    ).toBe(true)
+    expect(messenger.sent.some((item) => item.env.payload.op === 'accept')).toBe(true)
     // 无真实供流端口，重拉很快失败 → 回到 failed 且上下文仍在，可继续重试
     await waitFor(() => transferRepo.get('t-retry')?.status === 'failed')
     expect(service.transferView('t-retry')?.retryable).toBe(true)
@@ -1847,7 +2032,11 @@ describe('FilesService 取消可恢复（决议 #211）', () => {
     const transferRepo = new FakeTransferRepo()
     const service = createFilesService(dir, {
       messenger: messenger as unknown as Messenger,
-      registry: new FakeRegistry(['node-bob'], [CAPS.transferWait], port) as unknown as PeerRegistry,
+      registry: new FakeRegistry(
+        ['node-bob'],
+        [CAPS.transferWait],
+        port
+      ) as unknown as PeerRegistry,
       transferRepo: transferRepo as unknown as TransferRepo,
       groupRepo: new FakeGroupRepo({
         groupId: 'g-1',
@@ -1891,8 +2080,9 @@ describe('FilesService 取消可恢复（决议 #211）', () => {
       expect(transferRepo.get('t-midpull')?.status).toBe('accepted')
       await waitFor(
         () =>
-          (service as unknown as { incoming: Map<string, { cancelRef: { socket: unknown } }> })
-            .incoming.get('t-midpull')?.cancelRef.socket !== null
+          (
+            service as unknown as { incoming: Map<string, { cancelRef: { socket: unknown } }> }
+          ).incoming.get('t-midpull')?.cancelRef.socket !== null
       )
 
       // 用户点「取消」
@@ -2017,8 +2207,8 @@ describe('FilesService 普通文件 24 小时领取期限（决议 #263）', () 
     const view = await service.offerPaths('node-bob', [filePath])
     await waitTick()
     const transferId = view!.fileRef!.transferId
-    const offer = messenger.sent.find((item) => item.env.payload.op === 'offer')!
-      .env.payload as FileCtlOffer
+    const offer = messenger.sent.find((item) => item.env.payload.op === 'offer')!.env
+      .payload as FileCtlOffer
     expect(offer.expiresAt).toBe(transferRepo.get(transferId)?.expires_at)
     expect(offer.expiresAt).toBeGreaterThan(Date.now() + FILE_OFFER_TTL - 1_000)
     expect(transferRepo.manifests.size).toBe(1)
@@ -2167,9 +2357,9 @@ describe('FilesService 普通文件 24 小时领取期限（决议 #263）', () 
       ...common,
       messenger: secondMessenger as unknown as Messenger
     })
-    expect(
-      (second as unknown as { outgoing: Map<string, unknown> }).outgoing.has(outgoingId)
-    ).toBe(true)
+    expect((second as unknown as { outgoing: Map<string, unknown> }).outgoing.has(outgoingId)).toBe(
+      true
+    )
     expect(transferRepo.get(outgoingId)?.status).toBe('canceled')
     secondMessenger.emit(
       'incoming',
@@ -2211,7 +2401,11 @@ describe('FilesService 普通文件 24 小时领取期限（决议 #263）', () 
     const transferRepo = new FakeTransferRepo()
     const service = createFilesService(dir, {
       messenger: messenger as unknown as Messenger,
-      registry: new FakeRegistry(['node-bob'], [CAPS.transferWait], port) as unknown as PeerRegistry,
+      registry: new FakeRegistry(
+        ['node-bob'],
+        [CAPS.transferWait],
+        port
+      ) as unknown as PeerRegistry,
       transferRepo: transferRepo as unknown as TransferRepo
     })
     const env = makeEnvelope<FileCtlPayload>(MSG_TYPES.fileCtl, 'node-bob', {
@@ -2344,7 +2538,6 @@ describe('FilesService 共享文件柜下载（决议 #275）', () => {
     expect(messenger.sent.some((m) => (m.env.payload as FileCtlPayload).op === 'accept')).toBe(true)
     await svc.stop()
   })
-
 })
 
 describe('FilesService 共享文件柜上传（决议 #272/#274）', () => {
@@ -2373,7 +2566,9 @@ describe('FilesService 共享文件柜上传（决议 #272/#274）', () => {
       msgRepo: msgRepo as unknown as MsgRepo,
       transferRepo: transferRepo as unknown as TransferRepo,
       peerDisplayName: () => '鲍勃',
-      ...(options.authorizeShareUpload ? { authorizeShareUpload: options.authorizeShareUpload } : {})
+      ...(options.authorizeShareUpload
+        ? { authorizeShareUpload: options.authorizeShareUpload }
+        : {})
     })
     return { svc, messenger, msgRepo, transferRepo, convRepo }
   }
@@ -2543,7 +2738,13 @@ describe('最近有人放进来（决议 #283）', () => {
       isMine: false,
       kind: 'system',
       content: 'Bob 上传了 3 个文件到你的文件柜',
-      fileRef: JSON.stringify({ transferId: 't-put', name: '文件柜', size: 0, count: 3, dir: true }),
+      fileRef: JSON.stringify({
+        transferId: 't-put',
+        name: '文件柜',
+        size: 0,
+        count: 3,
+        dir: true
+      }),
       ts: 3000,
       status: 'sent'
     })
@@ -2560,7 +2761,14 @@ describe('最近有人放进来（决议 #283）', () => {
     })
 
     expect(svc.listShareUploads(10)).toEqual([
-      { transferId: 't-put', peerId: 'node-bob', fileName: '设计稿', fileCount: 3, totalSize: 2048, ts: 3000 }
+      {
+        transferId: 't-put',
+        peerId: 'node-bob',
+        fileName: '设计稿',
+        fileCount: 3,
+        totalSize: 2048,
+        ts: 3000
+      }
     ])
   })
 
@@ -2578,7 +2786,14 @@ describe('最近有人放进来（决议 #283）', () => {
     })
 
     expect(svc.listShareUploads(10)).toEqual([
-      { transferId: 't-orphan', peerId: 'node-bob', fileName: '归档', fileCount: 0, totalSize: 10, ts: 1000 }
+      {
+        transferId: 't-orphan',
+        peerId: 'node-bob',
+        fileName: '归档',
+        fileCount: 0,
+        totalSize: 10,
+        ts: 1000
+      }
     ])
   })
 })

@@ -56,10 +56,13 @@ export class GroupsService extends EventEmitter {
 
   constructor(private readonly deps: GroupsDeps) {
     super()
-    deps.messenger.on('incoming', (env: Envelope, rinfo?: RemoteInfo, afterCommit?: AfterCommit) => {
-      if (env.type === MSG_TYPES.group) this.onGroupCtl(env, rinfo)
-      else if (env.type === MSG_TYPES.msg) this.onIncomingMsg(env, afterCommit)
-    })
+    deps.messenger.on(
+      'incoming',
+      (env: Envelope, rinfo?: RemoteInfo, afterCommit?: AfterCommit) => {
+        if (env.type === MSG_TYPES.group) this.onGroupCtl(env, rinfo)
+        else if (env.type === MSG_TYPES.msg) this.onIncomingMsg(env, afterCommit)
+      }
+    )
   }
 
   // ---------- 查询 ----------
@@ -107,8 +110,8 @@ export class GroupsService extends EventEmitter {
     const groupId = randomUUID()
     const secret = normalizeAdminPassword(adminPassword)
     const meta: GroupMeta = {
-      announce: "",
-      description: "",
+      announce: '',
+      description: '',
       groupId,
       name: name.trim().slice(0, 32) || '讨论组',
       members,
@@ -178,8 +181,9 @@ export class GroupsService extends EventEmitter {
     if (members.length === 0) return null
     const rawDesc = patch.kind === 'set-description' ? patch.description : undefined
     const rawAnnounce = patch.kind === 'set-announce' ? patch.announce : undefined
-    const descChanged = rawDesc !== undefined && (rawDesc.trim() !== (meta.description ?? ''))
-    const announceChanged = rawAnnounce !== undefined && (rawAnnounce.trim() !== (meta.announce ?? ''))
+    const descChanged = rawDesc !== undefined && rawDesc.trim() !== (meta.description ?? '')
+    const announceChanged =
+      rawAnnounce !== undefined && rawAnnounce.trim() !== (meta.announce ?? '')
     const changed =
       name !== meta.name ||
       !sameStringArray(members, meta.members) ||
@@ -237,13 +241,20 @@ export class GroupsService extends EventEmitter {
   // ---------- 群消息 ----------
 
   private groupTextMetadata(payload: GroupText, meta?: GroupMeta): string | undefined {
-    const links = payload.mentions?.length && meta && this.deps.mentionNames
-      ? groupMentionLinks(payload.text, payload.mentions, meta.members, this.deps.mentionNames)
-      : undefined
+    const links =
+      payload.mentions?.length && meta && this.deps.mentionNames
+        ? groupMentionLinks(payload.text, payload.mentions, meta.members, this.deps.mentionNames)
+        : undefined
     return textMetadata(payload.format, links)
   }
 
-  private prepareText(groupId: string, text: string, mentions: string[], replyTo?: string, format?: 'markdown') {
+  private prepareText(
+    groupId: string,
+    text: string,
+    mentions: string[],
+    replyTo?: string,
+    format?: 'markdown'
+  ) {
     const meta = this.deps.groupRepo.get(groupId)
     if (!meta || !meta.members.includes(this.deps.selfId)) return { result: 'invalid' as const }
     // @所有人（决议 #318）是保留值，不参与成员合法性过滤；真实成员 ID 仍须在群里且排除自己
@@ -260,15 +271,27 @@ export class GroupsService extends EventEmitter {
       ...(cleanMentions.length > 0 ? { mentions: cleanMentions } : {}),
       replyTo: replyTo ? replyTo : ''
     })
-    const recipients = meta.members.filter(id => id !== this.deps.selfId)
+    const recipients = meta.members.filter((id) => id !== this.deps.selfId)
     return { ...planTextDelivery(env, recipients, this.deps.peerCaps), meta, env }
   }
 
-  checkText(groupId: string, text: string, mentions: string[] = [], replyTo?: string, format?: 'markdown'): TextCheckResult {
+  checkText(
+    groupId: string,
+    text: string,
+    mentions: string[] = [],
+    replyTo?: string,
+    format?: 'markdown'
+  ): TextCheckResult {
     return this.prepareText(groupId, text, mentions, replyTo, format).result
   }
 
-  sendText(groupId: string, text: string, mentions: string[] = [], replyTo?: string, format?: 'markdown'): MessageView | null {
+  sendText(
+    groupId: string,
+    text: string,
+    mentions: string[] = [],
+    replyTo?: string,
+    format?: 'markdown'
+  ): MessageView | null {
     const plan = this.prepareText(groupId, text, mentions, replyTo, format)
     if (plan.result !== 'ok') return null
     const { meta, env } = plan
@@ -336,13 +359,14 @@ export class GroupsService extends EventEmitter {
 
   // ---------- 入站 ----------
 
-  private onIncomingMsg(env: Envelope, afterCommit: AfterCommit = effect => effect()): void {
+  private onIncomingMsg(env: Envelope, afterCommit: AfterCommit = (effect) => effect()): void {
     const payload = env.payload as MsgPayload
     if ((payload.kind !== 'group-text' && payload.kind !== 'pk') || !payload.groupId) return
 
     const convId = this.deps.convRepo.ensureGroup(payload.groupId)
     // 实时群消息校准时钟偏移；显示时间矫正到本机钟（决议 #65）；排序仍用本地 seq
-    if (payload.kind === 'pk' || !payload.resend) this.deps.peerClock?.observe(env.from, env.ts, Date.now())
+    if (payload.kind === 'pk' || !payload.resend)
+      this.deps.peerClock?.observe(env.from, env.ts, Date.now())
     const ts = this.deps.peerClock?.correct(env.from, env.ts) ?? env.ts
     if (payload.kind === 'pk') {
       const inserted = this.deps.msgRepo.insert({
@@ -374,7 +398,10 @@ export class GroupsService extends EventEmitter {
       isMine: false,
       kind: 'text',
       content: payload.text,
-      fileRef: this.groupTextMetadata(payload, payload.mentions?.length ? this.deps.groupRepo.get(payload.groupId) : undefined),
+      fileRef: this.groupTextMetadata(
+        payload,
+        payload.mentions?.length ? this.deps.groupRepo.get(payload.groupId) : undefined
+      ),
       ts,
       status: 'sent',
       replyTo: payload.replyTo
@@ -410,8 +437,10 @@ export class GroupsService extends EventEmitter {
   }
 
   private requestGroupInfo(groupId: string, from: string): void {
-    void this.deps.messenger.sendReliable(from,
-      makeEnvelope<GroupPayload>(MSG_TYPES.group, this.deps.selfId, { op: 'need', groupId }))
+    void this.deps.messenger.sendReliable(
+      from,
+      makeEnvelope<GroupPayload>(MSG_TYPES.group, this.deps.selfId, { op: 'need', groupId })
+    )
   }
 
   private onGroupCtl(env: Envelope, rinfo?: RemoteInfo): void {
@@ -422,10 +451,16 @@ export class GroupsService extends EventEmitter {
       if (!this.canApplyRemoteInfo(local, incoming, env.from, rinfo?.address)) {
         // 普通成员只能转发重邀线索。向本地已知管理者索取本人快照，再走相同入站校验。
         const author = incoming.updatedBy
-        if (local && incoming.rev > local.rev && author !== env.from &&
-          !local.members.includes(this.deps.selfId) && incoming.members.includes(this.deps.selfId) &&
-          local.members.includes(env.from) && (author === local.ownerId || local.adminIds.includes(author)) &&
-          this.canApplyRemoteInfo(local, incoming, author, undefined)) {
+        if (
+          local &&
+          incoming.rev > local.rev &&
+          author !== env.from &&
+          !local.members.includes(this.deps.selfId) &&
+          incoming.members.includes(this.deps.selfId) &&
+          local.members.includes(env.from) &&
+          (author === local.ownerId || local.adminIds.includes(author)) &&
+          this.canApplyRemoteInfo(local, incoming, author, undefined)
+        ) {
           const now = Date.now()
           if (now - (this.lastReinviteRequest.get(local.groupId) ?? -Infinity) >= 10_000) {
             this.lastReinviteRequest.set(local.groupId, now)
@@ -438,7 +473,11 @@ export class GroupsService extends EventEmitter {
       if (applied) {
         this.lastReinviteRequest.delete(incoming.groupId)
         this.deps.convRepo.ensureGroup(incoming.groupId)
-        this.insertGroupChangeTip(local, incoming, local?.members.includes(this.deps.selfId) ?? false)
+        this.insertGroupChangeTip(
+          local,
+          incoming,
+          local?.members.includes(this.deps.selfId) ?? false
+        )
         this.emit('conversation-changed', groupConvId(incoming.groupId))
         this.emit('group', this.toView(incoming))
       }
@@ -496,34 +535,49 @@ export class GroupsService extends EventEmitter {
     if (row) this.emit('message', msgRowToView(row))
   }
 
-  private describeGroupChange(previous: GroupMeta | undefined, next: GroupMeta): ReturnType<typeof systemMessage> | null {
+  private describeGroupChange(
+    previous: GroupMeta | undefined,
+    next: GroupMeta
+  ): ReturnType<typeof systemMessage> | null {
     const actor = this.memberLabel(next.updatedBy)
-    if (!previous) return next.rev > 1 && next.members.includes(this.deps.selfId)
-      ? systemMessage('group.invited', { actor }) : null
+    if (!previous)
+      return next.rev > 1 && next.members.includes(this.deps.selfId)
+        ? systemMessage('group.invited', { actor })
+        : null
     const added = next.members.filter((id) => !previous.members.includes(id))
     const removed = previous.members.filter((id) => !next.members.includes(id))
     if (previous.ownerId !== next.ownerId && removed.includes(next.updatedBy)) {
       return systemMessage('group.owner-left', { actor, owner: this.memberLabel(next.ownerId) })
     }
-    if (added.length > 0) return systemMessage('group.added', { actor, members: this.memberListLabel(added) })
-    if (removed.length > 0) return removed.includes(next.updatedBy)
-      ? systemMessage('group.left', { actor })
-      : systemMessage('group.removed', { actor, members: this.memberListLabel(removed) })
-    if (previous.name !== next.name) return systemMessage('group.renamed', { actor, before: previous.name, after: next.name })
+    if (added.length > 0)
+      return systemMessage('group.added', { actor, members: this.memberListLabel(added) })
+    if (removed.length > 0)
+      return removed.includes(next.updatedBy)
+        ? systemMessage('group.left', { actor })
+        : systemMessage('group.removed', { actor, members: this.memberListLabel(removed) })
+    if (previous.name !== next.name)
+      return systemMessage('group.renamed', { actor, before: previous.name, after: next.name })
     if ((previous.avatarHash ?? '') !== (next.avatarHash ?? '')) {
       return systemMessage(next.avatarHash ? 'group.avatar' : 'group.avatar-reset', { actor })
     }
-    if ((previous.description ?? '') !== (next.description ?? '')) return systemMessage('group.description', { actor })
-    if ((previous.announce ?? '') !== (next.announce ?? '')) return systemMessage('group.announcement', { actor })
+    if ((previous.description ?? '') !== (next.description ?? ''))
+      return systemMessage('group.description', { actor })
+    if ((previous.announce ?? '') !== (next.announce ?? ''))
+      return systemMessage('group.announcement', { actor })
     const promoted = next.adminIds.filter((id) => !previous.adminIds.includes(id))
-    if (promoted.length > 0) return systemMessage('group.promoted', { actor, members: this.memberListLabel(promoted) })
+    if (promoted.length > 0)
+      return systemMessage('group.promoted', { actor, members: this.memberListLabel(promoted) })
     const demoted = previous.adminIds.filter((id) => !next.adminIds.includes(id))
-    if (demoted.length > 0) return systemMessage('group.demoted', { actor, members: this.memberListLabel(demoted) })
+    if (demoted.length > 0)
+      return systemMessage('group.demoted', { actor, members: this.memberListLabel(demoted) })
     return null
   }
 
   private memberListLabel(memberIds: string[]): SystemPeople {
-    return { people: memberIds.slice(0, 5).map((id) => this.memberLabel(id)), total: memberIds.length }
+    return {
+      people: memberIds.slice(0, 5).map((id) => this.memberLabel(id)),
+      total: memberIds.length
+    }
   }
 
   private memberLabel(memberId: string): SystemPerson {
@@ -555,15 +609,17 @@ export class GroupsService extends EventEmitter {
     // 离组期间不会收到群内变更；重新邀请携带的是累计快照，而非单次 invite。
     // 只允许本地已知管理者本人补齐，不从来包授予其新权限，也不接管角色/成员移除。
     if (
-      !local || local.members.includes(this.deps.selfId) ||
+      !local ||
+      local.members.includes(this.deps.selfId) ||
       !incoming.members.includes(this.deps.selfId) ||
       senderId !== incoming.updatedBy ||
       !['owner', 'admin'].includes(groupRoleOf(local, senderId)) ||
       !sameManagementIdentity(local, incoming) ||
       incoming.ownerId !== local.ownerId ||
       !sameStringSet(incoming.adminIds, local.adminIds) ||
-      local.members.some(id => !incoming.members.includes(id))
-    ) return false
+      local.members.some((id) => !incoming.members.includes(id))
+    )
+      return false
 
     const steps: Array<Partial<GroupMeta>> = []
     for (const key of ['name', 'avatarHash', 'description', 'announce'] as const) {
@@ -576,8 +632,11 @@ export class GroupsService extends EventEmitter {
     let previous = local
     for (const step of steps) {
       const next: GroupMeta = {
-        ...previous, ...step, rev: previous.rev + 1,
-        updatedBy: incoming.updatedBy, updatedTs: incoming.updatedTs
+        ...previous,
+        ...step,
+        rev: previous.rev + 1,
+        updatedBy: incoming.updatedBy,
+        updatedTs: incoming.updatedTs
       }
       if (!this.canApplyKnownRemoteInfo(previous, next, senderId, sourceIp)) return false
       previous = next
@@ -626,7 +685,8 @@ export class GroupsService extends EventEmitter {
     if (textChanged) {
       if (actorRole !== 'owner' && actorRole !== 'admin' && !passwordCompatible) return false
       // info 是全量快照：漏掉中间 rev 时可累积变化，但版本差须覆盖操作数。
-      const operations = Number(descriptionChanged) + Number(announceChanged) + Number(structuralChanged)
+      const operations =
+        Number(descriptionChanged) + Number(announceChanged) + Number(structuralChanged)
       if (operations > 1 && incoming.rev - local.rev < operations) return false
       if (!structuralChanged) return true
       // 文本权限通过后，结构变化继续按原有权限矩阵逐项校验。
@@ -637,11 +697,7 @@ export class GroupsService extends EventEmitter {
 
     if (added.length > 0) {
       return (
-        actorWasMember &&
-        removed.length === 0 &&
-        !nameChanged &&
-        !adminsChanged &&
-        !avatarChanged
+        actorWasMember && removed.length === 0 && !nameChanged && !adminsChanged && !avatarChanged
       )
     }
 
@@ -721,8 +777,7 @@ function normalizeGroupMeta(meta: GroupMeta, local?: GroupMeta): GroupMeta {
       : local?.creatorId || (adminSecretHash ? '' : meta.updatedBy)
   const rawOwnerId =
     typeof raw.ownerId === 'string' && members.includes(raw.ownerId) ? raw.ownerId : ''
-  const preservedOwnerId =
-    local?.ownerId && members.includes(local.ownerId) ? local.ownerId : ''
+  const preservedOwnerId = local?.ownerId && members.includes(local.ownerId) ? local.ownerId : ''
   const legacyOwnerId = [creatorId, meta.updatedBy].find((id) => members.includes(id)) ?? ''
   const ownerId =
     rawOwnerId ||
@@ -733,16 +788,13 @@ function normalizeGroupMeta(meta: GroupMeta, local?: GroupMeta): GroupMeta {
         (id): id is string => typeof id === 'string' && id !== ownerId && members.includes(id)
       )
     : (local?.adminIds ?? []).filter((id) => id !== ownerId && members.includes(id))
-  const avatarHash =
-    typeof raw.avatarHash === 'string'
-      ? raw.avatarHash
-      : local?.avatarHash ?? ''
+  const avatarHash = typeof raw.avatarHash === 'string' ? raw.avatarHash : (local?.avatarHash ?? '')
   const description = normalizeGroupText(
-    typeof raw.description === 'string' ? raw.description : local?.description ?? '',
+    typeof raw.description === 'string' ? raw.description : (local?.description ?? ''),
     LIMITS.groupDescription
   )
   const announce = normalizeGroupText(
-    typeof raw.announce === 'string' ? raw.announce : local?.announce ?? '',
+    typeof raw.announce === 'string' ? raw.announce : (local?.announce ?? ''),
     LIMITS.groupAnnounce
   )
   return {
@@ -751,16 +803,14 @@ function normalizeGroupMeta(meta: GroupMeta, local?: GroupMeta): GroupMeta {
     creatorIp:
       typeof raw.creatorIp === 'string' && raw.creatorIp.length > 0
         ? raw.creatorIp
-        : local?.creatorIp ?? '',
+        : (local?.creatorIp ?? ''),
     creatorId,
     ownerId,
     adminIds,
     avatarHash,
     adminSecretHash,
     adminHint:
-      adminSecretHash && typeof raw.adminHint === 'string'
-        ? normalizeAdminHint(raw.adminHint)
-        : '',
+      adminSecretHash && typeof raw.adminHint === 'string' ? normalizeAdminHint(raw.adminHint) : '',
     description,
     announce
   }
@@ -831,8 +881,10 @@ function sameStringSet(left: string[], right: string[]): boolean {
 }
 
 function symmetricDifferenceSize(left: string[], right: string[]): number {
-  return left.filter((value) => !right.includes(value)).length +
+  return (
+    left.filter((value) => !right.includes(value)).length +
     right.filter((value) => !left.includes(value)).length
+  )
 }
 
 function isSingleOperationPatch(patch: GroupPatch): boolean {
@@ -843,7 +895,8 @@ function isSingleOperationPatch(patch: GroupPatch): boolean {
     Object.keys(value).every((key) => allowed.includes(key))
   const validPassword =
     value.adminPassword === undefined ||
-    (typeof value.adminPassword === 'string' && value.adminPassword.length <= LIMITS.groupAdminPassword)
+    (typeof value.adminPassword === 'string' &&
+      value.adminPassword.length <= LIMITS.groupAdminPassword)
   const validMemberIds = (memberIds: unknown): memberIds is string[] =>
     Array.isArray(memberIds) &&
     memberIds.length > 0 &&

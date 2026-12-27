@@ -26,7 +26,9 @@ describe('群成员批量邀请弹窗（决议 #242）', () => {
 
   it('支持遮罩、Esc、初始搜索焦点和关闭后焦点恢复', () => {
     expect(dialogSource).toContain('@mousedown.self="requestClose"')
-    expect(dialogSource).toContain('useRecipientDialog(() => pickerRef.value?.focusSearch(), requestClose, inviting)')
+    expect(dialogSource).toContain(
+      'useRecipientDialog(() => pickerRef.value?.focusSearch(), requestClose, inviting)'
+    )
     expect(modal).toContain('if (!isPlainEscape(event)) return')
     expect(modal).toContain("window.addEventListener('keydown', onWindowKeydown)")
     expect(modal).toContain("window.removeEventListener('keydown', onWindowKeydown)")
@@ -42,7 +44,7 @@ describe('群成员批量邀请弹窗（决议 #242）', () => {
     expect(pickerSource).toContain('class="chip"')
     expect(pickerSource).toContain('v-for="row in selected"')
     expect(pickerSource).not.toContain('selected.slice')
-    expect(pickerSource).toContain("class=\"off-tag\">{{ tr('离线') }}")
+    expect(pickerSource).toContain('class="off-tag">{{ tr(\'离线\') }}')
     expect(pickerSource).toContain(':disabled="disabled || (atPickCap && !picked.has(id))"')
   })
 
@@ -55,11 +57,13 @@ describe('群成员批量邀请弹窗（决议 #242）', () => {
   })
 
   it('提交期间禁止重复确认和关闭，并尊重减少动态效果设置', () => {
-    expect(dialogSource).toContain('if (!inviting.value) emit(\'close\')')
+    expect(dialogSource).toContain("if (!inviting.value) emit('close')")
     expect(dialogSource).toContain(':disabled="!canInvite"')
     expect(dialogSource).toContain(':disabled="inviting"')
     expect(dialogSource).toContain(':loading="inviting"')
-    expect(dialogCss).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.dialog-mask,\s*\.dialog-panel\s*\{\s*animation: none/)
+    expect(dialogCss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.dialog-mask,\s*\.dialog-panel\s*\{\s*animation: none/
+    )
   })
 
   it('成员面板按钮只打开弹窗，满员时保持禁用', () => {

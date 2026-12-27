@@ -6,8 +6,9 @@ export const nwtEmojiSections = [
   { label: '班车小子', items: catalog.bus }
 ]
 const faces = [...catalog.original, ...catalog.bus]
-const byText = new Map(faces.map(face => [face.text, face]))
+const byText = new Map(faces.map((face) => [face.text, face]))
 export const nwtFace = (text: string) => byText.get(text)
 export const splitNwtEmojiText = createEmojiTextSplitter([
-  ...COMPAT_EMOJIS.map(item => item.char), ...byText.keys()
+  ...COMPAT_EMOJIS.map((item) => item.char),
+  ...byText.keys()
 ])

@@ -43,14 +43,14 @@ export function filterMentionCandidates(
 ): string[] {
   const keyword = query.trim()
   if (!keyword) return [...memberIds]
-  return rankedPeople(memberIds, id => personMatchRank(keyword, namesOf(id)))
+  return rankedPeople(memberIds, (id) => personMatchRank(keyword, namesOf(id)))
 }
 
 /** 高亮项环绕步进；列表为空时固定为 0。 */
 export function stepMentionIndex(current: number, delta: number, total: number): number {
   if (total <= 0) return 0
   const base = Number.isFinite(current) ? Math.trunc(current) : 0
-  return ((base + delta) % total + total) % total
+  return (((base + delta) % total) + total) % total
 }
 
 /**

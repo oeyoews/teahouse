@@ -5,13 +5,14 @@ import { encode, makeEnvelope } from './codec'
 import { UdpChannel } from './udp'
 
 it('端口 0 返回实际绑定端口，并用于回环广播', async () => {
-  const channels = Array.from({ length: 2 }, () =>
-    new UdpChannel({ port: 0, bindAddress: '127.0.0.1', broadcastTargets: ['127.0.0.1'] })
+  const channels = Array.from(
+    { length: 2 },
+    () => new UdpChannel({ port: 0, bindAddress: '127.0.0.1', broadcastTargets: ['127.0.0.1'] })
   )
   try {
-    await Promise.all(channels.map(channel => channel.start()))
-    expect(channels.every(channel => channel.port > 0)).toBe(true)
-    expect(new Set(channels.map(channel => channel.port)).size).toBe(channels.length)
+    await Promise.all(channels.map((channel) => channel.start()))
+    expect(channels.every((channel) => channel.port > 0)).toBe(true)
+    expect(new Set(channels.map((channel) => channel.port)).size).toBe(channels.length)
     const udp = channels[0]
     const received = vi.fn()
     udp.on('envelope', received)
@@ -21,9 +22,9 @@ it('端口 0 返回实际绑定端口，并用于回环广播', async () => {
     expect(received.mock.calls[0][0]).toEqual(env)
     expect(received.mock.calls[0][2].port).toBe(udp.port)
   } finally {
-    await Promise.all(channels.map(channel => channel.stop()))
+    await Promise.all(channels.map((channel) => channel.stop()))
   }
-  expect(channels.every(channel => channel.port === 0)).toBe(true)
+  expect(channels.every((channel) => channel.port === 0)).toBe(true)
 })
 
 it('选中网卡时只广播到选定子网，点对点网卡不发广播，失效时不创建全网监听', async () => {
@@ -39,37 +40,48 @@ it('选中网卡时只广播到选定子网，点对点网卡不发广播，失�
   expect(unavailable.port).toBe(0)
 })
 
-it.runIf(process.platform === 'linux')('固定单播地址后仍能接收定向广播，回复保留选定 IP 和端口', async () => {
-  const a = new UdpChannel({ port: 0, adapter: { address: '127.0.0.1', netmask: '255.0.0.0' } })
-  const b = new UdpChannel({ port: 0, bindAddress: '127.0.0.2', broadcastTargets: [] })
-  const env = makeEnvelope(MSG_TYPES.presence, 'loopback', { seq: 1, profileRev: 1 })
-  const reply = vi.fn()
-  try {
-    await Promise.all([a.start(), b.start()])
-    a.on('envelope', (_, __, from: RemoteInfo) => a.send(env, from.address, from.port))
-    b.on('envelope', reply)
-    b.send(env, '127.255.255.255', a.port)
-    await expect.poll(() => reply.mock.calls.length).toBe(1)
-    expect(reply.mock.calls[0][2]).toMatchObject({ address: '127.0.0.1', port: a.port })
-  } finally {
-    await Promise.all([a.stop(), b.stop()])
+it.runIf(process.platform === 'linux')(
+  '固定单播地址后仍能接收定向广播，回复保留选定 IP 和端口',
+  async () => {
+    const a = new UdpChannel({ port: 0, adapter: { address: '127.0.0.1', netmask: '255.0.0.0' } })
+    const b = new UdpChannel({ port: 0, bindAddress: '127.0.0.2', broadcastTargets: [] })
+    const env = makeEnvelope(MSG_TYPES.presence, 'loopback', { seq: 1, profileRev: 1 })
+    const reply = vi.fn()
+    try {
+      await Promise.all([a.start(), b.start()])
+      a.on('envelope', (_, __, from: RemoteInfo) => a.send(env, from.address, from.port))
+      b.on('envelope', reply)
+      b.send(env, '127.255.255.255', a.port)
+      await expect.poll(() => reply.mock.calls.length).toBe(1)
+      expect(reply.mock.calls[0][2]).toMatchObject({ address: '127.0.0.1', port: a.port })
+    } finally {
+      await Promise.all([a.stop(), b.stop()])
+    }
   }
-})
+)
 
-it.runIf(process.platform === 'linux')('广播监听失败时释放相同端口的单播监听，随后可重新启动', async () => {
-  const occupied = new UdpChannel({ port: 0, bindAddress: '127.255.255.255', broadcastTargets: [] })
-  await occupied.start()
-  const selected = new UdpChannel({
-    port: occupied.port, adapter: { address: '127.0.0.1', netmask: '255.0.0.0' }
-  })
-  try {
-    await expect(selected.start()).rejects.toMatchObject({ code: 'EADDRINUSE' })
-    await occupied.stop()
-    await selected.start()
-  } finally {
-    await Promise.all([occupied.stop(), selected.stop()])
+it.runIf(process.platform === 'linux')(
+  '广播监听失败时释放相同端口的单播监听，随后可重新启动',
+  async () => {
+    const occupied = new UdpChannel({
+      port: 0,
+      bindAddress: '127.255.255.255',
+      broadcastTargets: []
+    })
+    await occupied.start()
+    const selected = new UdpChannel({
+      port: occupied.port,
+      adapter: { address: '127.0.0.1', netmask: '255.0.0.0' }
+    })
+    try {
+      await expect(selected.start()).rejects.toMatchObject({ code: 'EADDRINUSE' })
+      await occupied.stop()
+      await selected.start()
+    } finally {
+      await Promise.all([occupied.stop(), selected.stop()])
+    }
   }
-})
+)
 
 interface Bucket {
   tokens: number

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const source = readFileSync(
-  new URL('../components/ChatPane.vue', import.meta.url),
-  'utf8'
-).replace(/\r\n?/g, '\n')
+const source = readFileSync(new URL('../components/ChatPane.vue', import.meta.url), 'utf8').replace(
+  /\r\n?/g,
+  '\n'
+)
 
 const iconSource = readFileSync(
   new URL('../components/PantryIcon.vue', import.meta.url),
@@ -37,10 +37,10 @@ describe('表格粘贴不再自动发送（Issue #19 / 决议 #270）', () => {
   it('提示条给出忽略入口并在对方离线时禁用发图片', () => {
     expect(source).toContain('class="table-paste-hint"')
     expect(source).toContain('aria-live="polite"')
-    expect(source).toContain(":aria-label=\"tr('忽略')\"")
+    expect(source).toContain(':aria-label="tr(\'忽略\')"')
     expect(source).toContain('@click="clearTablePasteHint"')
     expect(source).toContain(':disabled="!canSendMedia"')
-    expect(source).toContain("<PantryIcon name=\"table\" :size=\"16\" />")
+    expect(source).toContain('<PantryIcon name="table" :size="16" />')
   })
 
   it('图标库提供 table 图标', () => {

@@ -10,7 +10,11 @@ import { useDirectoryStore } from '../stores/directory'
 import { useChatStore } from '../stores/chat'
 import { useGroupsStore } from '../stores/groups'
 import { organization } from '../utils/contact-identity'
-import { conversationLists, orderConversations, type ConversationFilter } from '../utils/conversation-list'
+import {
+  conversationLists,
+  orderConversations,
+  type ConversationFilter
+} from '../utils/conversation-list'
 import { isImeCompositionKey } from '../utils/ime'
 import { splitEmojiText } from '../utils/compat-emoji'
 import AvatarMark from './AvatarMark.vue'
@@ -25,11 +29,13 @@ import { clampMenuPosition } from '../utils/menu-position'
 
 function nwtSummary(m?: NwtMessage): string | undefined {
   if (!m?.parts?.length) return m?.file?.name || m?.text
-  return m.parts.map(part => {
-    if (part.kind === 'text') return part.text
-    if (part.kind === 'image' || part.image) return tr('[图片]')
-    return tr('[不支持的内容]')
-  }).join('')
+  return m.parts
+    .map((part) => {
+      if (part.kind === 'text') return part.text
+      if (part.kind === 'image' || part.image) return tr('[图片]')
+      return tr('[不支持的内容]')
+    })
+    .join('')
 }
 
 const NwtPeerRow = defineAsyncComponent(() => import('./NwtPeerRow.vue'))
@@ -39,14 +45,22 @@ const filter = defineModel<ConversationFilter>('filter', { required: true })
 const peersStore = usePeersStore()
 const chatStore = useChatStore()
 // 茶话间会话在快照和增量合入时已排序；仅有跨来源会话时才需要混排。
-const ordered = computed(() => nwt.recent.length
-  ? orderConversations([...chatStore.visibleConvs, ...nwt.recent])
-  : chatStore.visibleConvs)
-const lists = computed(() => conversationLists(ordered.value, conv =>
-  conv.type === 'compat' ? nwt.hasDraft(nwtKey(conv.peer)) : chatStore.hasDraft(conv.id)))
+const ordered = computed(() =>
+  nwt.recent.length
+    ? orderConversations([...chatStore.visibleConvs, ...nwt.recent])
+    : chatStore.visibleConvs
+)
+const lists = computed(() =>
+  conversationLists(ordered.value, (conv) =>
+    conv.type === 'compat' ? nwt.hasDraft(nwtKey(conv.peer)) : chatStore.hasDraft(conv.id)
+  )
+)
 const conversations = computed(() => lists.value[filter.value])
 const list = ref<VirtualListHandle>()
-const counts = computed(() => ({ unread: lists.value.unread.length, drafts: lists.value.drafts.length }))
+const counts = computed(() => ({
+  unread: lists.value.unread.length,
+  drafts: lists.value.drafts.length
+}))
 const groupsStore = useGroupsStore()
 type RecentConversation = ConversationView | (typeof nwt.recent)[number]
 const menu = ref<{ x: number; y: number; conv: RecentConversation } | null>(null)
@@ -74,8 +88,17 @@ function retainListFocus(index: number): void {
 }
 
 function onListKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
-      isImeCompositionKey(event, false) || menu.value || confirmConv.value) return
+  if (
+    event.defaultPrevented ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    isImeCompositionKey(event, false) ||
+    menu.value ||
+    confirmConv.value
+  )
+    return
   if (isPlainEscape(event) && filter.value !== 'all') {
     event.preventDefault()
     showAll()
@@ -119,28 +142,40 @@ function closeMenu(): void {
 function positionMenu(): void {
   if (!menu.value || !menuEl.value) return
   const { width, height } = menuEl.value.getBoundingClientRect()
-  Object.assign(menu.value, clampMenuPosition(
-    menu.value.x, menu.value.y, width, height, window.innerWidth, window.innerHeight
-  ))
+  Object.assign(
+    menu.value,
+    clampMenuPosition(
+      menu.value.x,
+      menu.value.y,
+      width,
+      height,
+      window.innerWidth,
+      window.innerHeight
+    )
+  )
 }
 
 // 修复（决议 #128）：右键菜单原来只靠 .pane 的 @click 关闭，点到聊天栏那一侧（另一个组件）
 // 时不会触发，菜单关不掉。改为菜单打开期间挂全局监听——点窗口任意处、再次右键、窗口失焦
 // 都关闭；菜单本体的 @click.stop 保证点菜单项不会被这里误关。
-watch(menu, (open) => {
-  if (open) {
-    positionMenu()
-    document.addEventListener('click', closeMenu)
-    document.addEventListener('contextmenu', closeMenu)
-    window.addEventListener('blur', closeMenu)
-    window.addEventListener('resize', positionMenu)
-  } else {
-    document.removeEventListener('click', closeMenu)
-    document.removeEventListener('contextmenu', closeMenu)
-    window.removeEventListener('blur', closeMenu)
-    window.removeEventListener('resize', positionMenu)
-  }
-}, { flush: 'post' })
+watch(
+  menu,
+  (open) => {
+    if (open) {
+      positionMenu()
+      document.addEventListener('click', closeMenu)
+      document.addEventListener('contextmenu', closeMenu)
+      window.addEventListener('blur', closeMenu)
+      window.addEventListener('resize', positionMenu)
+    } else {
+      document.removeEventListener('click', closeMenu)
+      document.removeEventListener('contextmenu', closeMenu)
+      window.removeEventListener('blur', closeMenu)
+      window.removeEventListener('resize', positionMenu)
+    }
+  },
+  { flush: 'post' }
+)
 
 onUnmounted(() => {
   document.removeEventListener('keydown', onEscape)
@@ -150,9 +185,16 @@ onUnmounted(() => {
   window.removeEventListener('resize', positionMenu)
 })
 
-async function changeCompat(conv: (typeof nwt.recent)[number], setting: NwtChatSetting, enabled: boolean): Promise<void> {
-  try { actionError.value = !await nwt.setChatSetting(nwtKey(conv.peer), setting, enabled) }
-  catch { actionError.value = true }
+async function changeCompat(
+  conv: (typeof nwt.recent)[number],
+  setting: NwtChatSetting,
+  enabled: boolean
+): Promise<void> {
+  try {
+    actionError.value = !(await nwt.setChatSetting(nwtKey(conv.peer), setting, enabled))
+  } catch {
+    actionError.value = true
+  }
 }
 
 async function togglePin(): Promise<void> {
@@ -199,13 +241,33 @@ function confirmRemove(): void {
 <template>
   <div class="pane" @click="menu = null" @keydown="onListKey">
     <div v-if="!conversations.length" class="placeholder">
-      <PantryIcon :name="filter === 'drafts' ? 'edit' : filter === 'unread' ? 'check' : 'chat'" :size="24" />
-      <p role="status">{{ filter === 'all' ? tr('还没有会话') : filter === 'unread' ? tr('没有未读会话') : tr('还没有草稿') }}</p>
-      <button v-if="filter !== 'all'" type="button" @click="showAll">{{ tr('显示全部会话') }}</button>
+      <PantryIcon
+        :name="filter === 'drafts' ? 'edit' : filter === 'unread' ? 'check' : 'chat'"
+        :size="24"
+      />
+      <p role="status">
+        {{
+          filter === 'all'
+            ? tr('还没有会话')
+            : filter === 'unread'
+              ? tr('没有未读会话')
+              : tr('还没有草稿')
+        }}
+      </p>
+      <button v-if="filter !== 'all'" type="button" @click="showAll">
+        {{ tr('显示全部会话') }}
+      </button>
     </div>
-    <VirtualList v-else ref="list" class="conv-list" :label="tr('最近会话')"
-      :items="conversations" :item-key="row => row.conv.id" :row-height="64"
-      @focus-removed="retainListFocus">
+    <VirtualList
+      v-else
+      ref="list"
+      class="conv-list"
+      :label="tr('最近会话')"
+      :items="conversations"
+      :item-key="(row) => row.conv.id"
+      :row-height="64"
+      @focus-removed="retainListFocus"
+    >
       <template #default="{ item: { conv, draft }, index }">
         <span v-if="!conv.pinned && conversations[index - 1]?.conv.pinned" class="after-pinned" />
         <NwtPeerRow
@@ -222,7 +284,7 @@ function confirmRemove(): void {
           :last-at="conv.last?.at"
           :unread="conv.unread"
           @contextmenu.prevent.stop="openMenu($event, conv)"
-          @open="ip => emit('compat', ip)"
+          @open="(ip) => emit('compat', ip)"
         />
         <ConversationRow
           v-else
@@ -238,7 +300,10 @@ function confirmRemove(): void {
           :unread="conv.unread"
           :aria-expanded="conv.id === chatStore.activeConvId"
           :title="conv.id === chatStore.activeConvId ? tr('再次点击隐藏聊天内容') : undefined"
-          @click="emit('native'); chatStore.toggleConv(conv.id)"
+          @click="
+            emit('native');
+            chatStore.toggleConv(conv.id)
+          "
           @contextmenu.prevent.stop="openMenu($event, conv)"
         >
           <template #avatar>
@@ -257,7 +322,12 @@ function confirmRemove(): void {
               :presence="peersStore.byId(conv.peerId)?.online ? 'online' : 'offline'"
             />
           </template>
-          <template v-for="(part, index) in splitEmojiText(conv.previewMessage ? messageText(conv.previewMessage) : conv.preview)" :key="index">
+          <template
+            v-for="(part, index) in splitEmojiText(
+              conv.previewMessage ? messageText(conv.previewMessage) : conv.preview
+            )"
+            :key="index"
+          >
             <CompatEmoji v-if="part.emoji" :emoji="part.text" />
             <span v-else>{{ part.text }}</span>
           </template>
@@ -273,7 +343,9 @@ function confirmRemove(): void {
     >
       <button @click="togglePin">{{ menu.conv.pinned ? tr('取消置顶') : tr('置顶') }}</button>
       <button @click="toggleMute">{{ menu.conv.muted ? tr('取消免打扰') : tr('免打扰') }}</button>
-      <button :class="{ danger: menu.conv.type !== 'compat' }" @click="askRemoveConv">{{ menu.conv.type === 'compat' ? tr('从最近会话移除') : tr('移除会话') }}</button>
+      <button :class="{ danger: menu.conv.type !== 'compat' }" @click="askRemoveConv">
+        {{ menu.conv.type === 'compat' ? tr('从最近会话移除') : tr('移除会话') }}
+      </button>
     </div>
 
     <p v-if="actionError" role="alert" class="menu-error">{{ tr('会话设置未保存，请重试。') }}</p>
@@ -282,7 +354,11 @@ function confirmRemove(): void {
     <div v-if="confirmConv" class="confirm-mask" @click.self="confirmConv = null">
       <div class="confirm-card" role="dialog" aria-modal="true" :aria-label="tr('移除聊天')">
         <h3>{{ tr('移除聊天') }}</h3>
-        <p>{{ tr('移除后，与「{0}」的聊天记录将被删除。删除后 10 秒内可撤回。', { 0: confirmName }) }}</p>
+        <p>
+          {{
+            tr('移除后，与「{0}」的聊天记录将被删除。删除后 10 秒内可撤回。', { 0: confirmName })
+          }}
+        </p>
         <div class="confirm-actions">
           <button class="cancel" @click="confirmConv = null">{{ tr('取消') }}</button>
           <button class="danger-btn" @click="confirmRemove">{{ tr('移除') }}</button>
@@ -301,7 +377,10 @@ function confirmRemove(): void {
   position: relative;
   padding-bottom: 8px;
 }
-.menu-error { padding: 6px 12px; color: var(--danger); }
+.menu-error {
+  padding: 6px 12px;
+  color: var(--danger);
+}
 .placeholder button {
   border: 0;
   border-radius: 6px;
@@ -312,7 +391,9 @@ function confirmRemove(): void {
   cursor: pointer;
   min-height: 32px;
 }
-.placeholder button:hover { background: var(--surface-hover); }
+.placeholder button:hover {
+  background: var(--surface-hover);
+}
 .placeholder {
   display: grid;
   justify-items: center;
@@ -323,7 +404,9 @@ function confirmRemove(): void {
   margin-top: 48px;
   line-height: 1.8;
 }
-.placeholder button { padding: 0 10px; }
+.placeholder button {
+  padding: 0 10px;
+}
 .conv-list {
   --chat-list-name-size: var(--font-md);
   flex: 1;

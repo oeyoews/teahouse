@@ -10,7 +10,7 @@ const props = withDefaults(
   }>(),
   { size: 'compact' }
 )
-const pixels = computed(() => typeof props.size === 'number' ? props.size : iconSizes[props.size])
+const pixels = computed(() => (typeof props.size === 'number' ? props.size : iconSizes[props.size]))
 </script>
 
 <template>
@@ -32,10 +32,14 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
     </g>
     <path v-else-if="name === 'bookmark'" d="M5.5 21V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v16L12 17Z" />
     <g v-else-if="name === 'bell-off'">
-      <path d="m3 3 18 18M9.6 5.5A5.5 5.5 0 0 1 17.5 10v2.5l1.5 3M16 17H4.5l2-3V10m3.5 10a2.5 2.5 0 0 0 4 0" />
+      <path
+        d="m3 3 18 18M9.6 5.5A5.5 5.5 0 0 1 17.5 10v2.5l1.5 3M16 17H4.5l2-3V10m3.5 10a2.5 2.5 0 0 0 4 0"
+      />
     </g>
     <g v-else-if="name === 'chat'">
-      <path d="M12 5.4c4.4 0 8 2.8 8 6.2s-3.6 6.2-8 6.2c-.8 0-1.6-.1-2.4-.3l-3 2c-.5.3-1-.1-.9-.6l.7-3.1C4.9 14.7 4 13.2 4 11.6c0-3.4 3.6-6.2 8-6.2Z" />
+      <path
+        d="M12 5.4c4.4 0 8 2.8 8 6.2s-3.6 6.2-8 6.2c-.8 0-1.6-.1-2.4-.3l-3 2c-.5.3-1-.1-.9-.6l.7-3.1C4.9 14.7 4 13.2 4 11.6c0-3.4 3.6-6.2 8-6.2Z"
+      />
     </g>
     <g v-else-if="name === 'contacts'">
       <circle cx="8.2" cy="8.2" r="2.7" />
@@ -52,10 +56,14 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
     </g>
     <g v-else-if="name === 'users'">
       <circle cx="9" cy="8" r="3.4" />
-      <path d="M2.8 20v-1.2c0-3.1 2.5-5 6.2-5s6.2 1.9 6.2 5V20m.4-15.1a3.4 3.4 0 0 1 0 6.5m2.1 2.6c2.3.7 3.5 2.3 3.5 4.7V20" />
+      <path
+        d="M2.8 20v-1.2c0-3.1 2.5-5 6.2-5s6.2 1.9 6.2 5V20m.4-15.1a3.4 3.4 0 0 1 0 6.5m2.1 2.6c2.3.7 3.5 2.3 3.5 4.7V20"
+      />
     </g>
     <g v-else-if="name === 'settings'">
-      <path d="M10.2 4.4h3.6l.5 2.1c.5.2.9.4 1.3.8l2-.7 1.8 3.1-1.5 1.5a6.7 6.7 0 0 1 0 1.6l1.5 1.5-1.8 3.1-2-.7c-.4.3-.8.6-1.3.8l-.5 2.1h-3.6l-.5-2.1c-.5-.2-.9-.4-1.3-.8l-2 .7-1.8-3.1 1.5-1.5a6.7 6.7 0 0 1 0-1.6L4.6 9.7l1.8-3.1 2 .7c.4-.3.8-.6 1.3-.8l.5-2.1Z" />
+      <path
+        d="M10.2 4.4h3.6l.5 2.1c.5.2.9.4 1.3.8l2-.7 1.8 3.1-1.5 1.5a6.7 6.7 0 0 1 0 1.6l1.5 1.5-1.8 3.1-2-.7c-.4.3-.8.6-1.3.8l-.5 2.1h-3.6l-.5-2.1c-.5-.2-.9-.4-1.3-.8l-2 .7-1.8-3.1 1.5-1.5a6.7 6.7 0 0 1 0-1.6L4.6 9.7l1.8-3.1 2 .7c.4-.3.8-.6 1.3-.8l.5-2.1Z"
+      />
       <circle cx="12" cy="12" r="3.2" />
     </g>
     <g v-else-if="name === 'sun'">
@@ -80,7 +88,9 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
       <path d="m6.8 14.8 5.2-5.2 5.2 5.2" />
     </g>
     <g v-else-if="name === 'key-command'">
-      <path d="M9 9H6.8a2.8 2.8 0 1 1 2.8-2.8V17.8a2.8 2.8 0 1 1-2.8-2.8h10.4a2.8 2.8 0 1 1-2.8 2.8V6.2A2.8 2.8 0 1 1 17.2 9H9v6h6V9Z" />
+      <path
+        d="M9 9H6.8a2.8 2.8 0 1 1 2.8-2.8V17.8a2.8 2.8 0 1 1-2.8-2.8h10.4a2.8 2.8 0 1 1-2.8 2.8V6.2A2.8 2.8 0 1 1 17.2 9H9v6h6V9Z"
+      />
     </g>
     <g v-else-if="name === 'search'">
       <circle cx="10.5" cy="10.5" r="6.6" />
@@ -123,7 +133,9 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
       <path d="M4 18.5v-13h4a3.5 3.5 0 0 1 0 7H4m10-7v13m6-13-6 7 6 6" />
     </g>
     <g v-else-if="name === 'pk-rps'">
-      <path d="m8.5 12.8-2.4-7a1.5 1.5 0 0 1 2.8-1l2.8 7.1 1-7.7a1.5 1.5 0 0 1 3 .4l-.8 7 .6-1a1.6 1.6 0 0 1 2.9.9v1.2a1.5 1.5 0 0 1 2.5 1.2l-.5 2.6c-.5 3-2.8 4.8-6.3 4.8-2.8 0-4.7-1.4-6.3-3.5l-3-3.9a1.6 1.6 0 0 1 2.4-2.1l2.9 2.7" />
+      <path
+        d="m8.5 12.8-2.4-7a1.5 1.5 0 0 1 2.8-1l2.8 7.1 1-7.7a1.5 1.5 0 0 1 3 .4l-.8 7 .6-1a1.6 1.6 0 0 1 2.9.9v1.2a1.5 1.5 0 0 1 2.5 1.2l-.5 2.6c-.5 3-2.8 4.8-6.3 4.8-2.8 0-4.7-1.4-6.3-3.5l-3-3.9a1.6 1.6 0 0 1 2.4-2.1l2.9 2.7"
+      />
     </g>
     <g v-else-if="name === 'pk-dice'">
       <rect x="4.4" y="4.4" width="15.2" height="15.2" rx="3.2" />
@@ -163,8 +175,15 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
       <path d="M10.2 10v8.5" />
     </g>
     <path v-else-if="name === 'heading'" d="M6 5v14M6 12h12M18 5v14" stroke-width="2.3" />
-    <path v-else-if="name === 'bold'" d="M7 5h6a3.4 3.4 0 0 1 0 6.8H7m0-6.8v14h7a3.6 3.6 0 0 0 0-7.2h-1" stroke-width="2.6" />
-    <path v-else-if="name === 'quote'" d="M4 12V7h6v4c0 3-1.5 5.5-4.5 6.5M4 12h6m4 0V7h6v4c0 3-1.5 5.5-4.5 6.5M14 12h6" />
+    <path
+      v-else-if="name === 'bold'"
+      d="M7 5h6a3.4 3.4 0 0 1 0 6.8H7m0-6.8v14h7a3.6 3.6 0 0 0 0-7.2h-1"
+      stroke-width="2.6"
+    />
+    <path
+      v-else-if="name === 'quote'"
+      d="M4 12V7h6v4c0 3-1.5 5.5-4.5 6.5M4 12h6m4 0V7h6v4c0 3-1.5 5.5-4.5 6.5M14 12h6"
+    />
     <path v-else-if="name === 'code'" d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16" />
     <g v-else-if="name === 'image'">
       <rect x="3" y="4.5" width="18" height="15" rx="2.2" />
@@ -196,20 +215,26 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
       <path d="M20 4.5v5h-5m4.5-.5a8 8 0 1 0-.3 7.3" />
     </g>
     <g v-else-if="name === 'save' || name === 'download'">
-      <path d="M12 3.5v11m-4.3-4.1L12 14.7l4.3-4.3M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15" />
+      <path
+        d="M12 3.5v11m-4.3-4.1L12 14.7l4.3-4.3M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"
+      />
     </g>
     <g v-else-if="name === 'text-select'">
       <path d="M4.5 8.4V5.3h15v3.1M12 5.4v13.3m-3.5 0h7" />
     </g>
     <g v-else-if="name === 'text-scan'">
-      <path d="M3.5 8V4.5H7m10 0h3.5V8M3.5 16v3.5H7m10 0h3.5V16M8 9V7.8h8V9m-4-1.2v8.4m-2.2 0h4.4" />
+      <path
+        d="M3.5 8V4.5H7m10 0h3.5V8M3.5 16v3.5H7m10 0h3.5V16M8 9V7.8h8V9m-4-1.2v8.4m-2.2 0h4.4"
+      />
     </g>
     <g v-else-if="name === 'copy'">
       <rect x="8" y="8" width="10.5" height="10.5" rx="2" />
       <path d="M5.5 14.5V7a1.5 1.5 0 0 1 1.5-1.5h7.5" />
     </g>
     <g v-else-if="name === 'file' || name === 'document'">
-      <path d="M6.4 3.2h7.2l4.9 5v11a1.6 1.6 0 0 1-1.6 1.6H6.4a1.6 1.6 0 0 1-1.6-1.6V4.8a1.6 1.6 0 0 1 1.6-1.6Z" />
+      <path
+        d="M6.4 3.2h7.2l4.9 5v11a1.6 1.6 0 0 1-1.6 1.6H6.4a1.6 1.6 0 0 1-1.6-1.6V4.8a1.6 1.6 0 0 1 1.6-1.6Z"
+      />
       <path d="M13 3.5v5.2h5.1M8.6 13h6.8m-6.8 3.3h4.6" />
     </g>
     <g v-else-if="name === 'folder'">
@@ -262,7 +287,9 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
       <path d="M12 16.4h.01" />
     </g>
     <g v-else-if="name === 'external'">
-      <path d="M14 4h6v6m0-6-9 9m-.8-7.5H6a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2v-4.2" />
+      <path
+        d="M14 4h6v6m0-6-9 9m-.8-7.5H6a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2v-4.2"
+      />
     </g>
     <g v-else-if="name === 'list'" stroke-width="2">
       <path d="M4 6h.1M9 6h11M4 12h.1M9 12h11M4 18h.1M9 18h11" />
@@ -299,9 +326,17 @@ const pixels = computed(() => typeof props.size === 'number' ? props.size : icon
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pantry-icon.spin { display: inline-block; }
+.pantry-icon.spin {
+  display: inline-block;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .pantry-icon.spin { animation: rotate 1s linear infinite; }
-  @keyframes rotate { to { transform: rotate(360deg); } }
+  .pantry-icon.spin {
+    animation: rotate 1s linear infinite;
+  }
+  @keyframes rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 </style>

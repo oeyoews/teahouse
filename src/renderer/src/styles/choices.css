@@ -21,16 +21,22 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.choice-group > button:hover { background: var(--surface-hover); }
-.choice-group > button:is([aria-checked="true"], [aria-pressed="true"]) {
+.choice-group > button:hover {
+  background: var(--surface-hover);
+}
+.choice-group > button:is([aria-checked='true'], [aria-pressed='true']) {
   background: var(--surface-selected);
   color: var(--primary-hover);
   font-weight: 600;
 }
-.choice-group > button:active { background: var(--surface-pressed); }
-.choice-group > button:focus-visible { outline-offset: -2px; }
+.choice-group > button:active {
+  background: var(--surface-pressed);
+}
+.choice-group > button:focus-visible {
+  outline-offset: -2px;
+}
 @media (forced-colors: active) {
-  .choice-group > button:is([aria-checked="true"], [aria-pressed="true"]) {
+  .choice-group > button:is([aria-checked='true'], [aria-pressed='true']) {
     background: Highlight;
     color: HighlightText;
   }

@@ -61,7 +61,11 @@ const FAST: Partial<Timings> = {
 
 const stacks: Stack[] = []
 
-async function makeStack(name: string, manualPeers: ManualPeer[] = [], initial: Profile[] = []): Promise<Stack> {
+async function makeStack(
+  name: string,
+  manualPeers: ManualPeer[] = [],
+  initial: Profile[] = []
+): Promise<Stack> {
   const udp = new UdpChannel({ port: 0, bindAddress: '127.0.0.1', broadcastTargets: [] })
   await udp.start()
   const port = udp.port
@@ -90,7 +94,16 @@ async function makeStack(name: string, manualPeers: ManualPeer[] = [], initial: 
       scanRangeShareInterval: 1_000
     }
   })
-  const stack: Stack = { udp, registry, discovery, rangeSync, profile, port, scanRanges, ignoredRanges }
+  const stack: Stack = {
+    udp,
+    registry,
+    discovery,
+    rangeSync,
+    profile,
+    port,
+    scanRanges,
+    ignoredRanges
+  }
   stacks.push(stack)
   return stack
 }
@@ -156,16 +169,23 @@ describe('discovery scanHosts', () => {
 
 describe('discovery 回环集成', () => {
   it.each([MSG_TYPES.entry, MSG_TYPES.alive, MSG_TYPES.profile])(
-    '%s 收到同版本公司变更后立即通知资料投影，无需改名或发消息', async (type) => {
+    '%s 收到同版本公司变更后立即通知资料投影，无需改名或发消息',
+    async (type) => {
       const a = await makeStack('alice')
       const b = await makeStack('bob')
       b.discovery.probe('127.0.0.1', a.port)
       await waitFor(() => a.registry.onlineCount() === 1 && b.registry.onlineCount() === 1)
       let projected = { ...a.registry.get(b.profile.nodeId)!.profile }
-      a.registry.on('updated', () => { projected = { ...a.registry.get(b.profile.nodeId)!.profile } })
+      a.registry.on('updated', () => {
+        projected = { ...a.registry.get(b.profile.nodeId)!.profile }
+      })
 
       b.profile.company = '新公司'
-      b.udp.send(makeEnvelope<ProfilePayload>(type, b.profile.nodeId, { profile: b.profile }), '127.0.0.1', a.port)
+      b.udp.send(
+        makeEnvelope<ProfilePayload>(type, b.profile.nodeId, { profile: b.profile }),
+        '127.0.0.1',
+        a.port
+      )
       await waitFor(() => projected.company === '新公司')
       expect(projected).toMatchObject({ nick: 'bob', company: '新公司', profileRev: 1 })
     }
@@ -290,26 +310,51 @@ describe('discovery 回环集成', () => {
   })
 })
 
-
 it('回环：首次上线包缺失后仅凭心跳重新握手，关联应答确认同毫秒冲突', async () => {
-  const a = await makeStack('alice'), b = await makeStack('bob')
-  b.udp.send(makeEnvelope(MSG_TYPES.presence, b.profile.nodeId, { seq: 1, profileRev: 1 }), '127.0.0.1', a.port)
+  const a = await makeStack('alice'),
+    b = await makeStack('bob')
+  b.udp.send(
+    makeEnvelope(MSG_TYPES.presence, b.profile.nodeId, { seq: 1, profileRev: 1 }),
+    '127.0.0.1',
+    a.port
+  )
   await waitFor(() => !!a.registry.get(b.profile.nodeId) && !!b.registry.get(a.profile.nodeId))
   const timestamp = Date.now()
   b.profile.company = '已更新公司'
-  b.udp.send({ ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, { profile: b.profile }), ts: timestamp }, '127.0.0.1', a.port)
+  b.udp.send(
+    { ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, { profile: b.profile }), ts: timestamp },
+    '127.0.0.1',
+    a.port
+  )
   await waitFor(() => a.registry.get(b.profile.nodeId)?.profile.company === '已更新公司')
-  b.udp.send({ ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, { profile: { ...b.profile, company: '延迟旧公司' } }), ts: timestamp }, '127.0.0.1', a.port)
+  b.udp.send(
+    {
+      ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, {
+        profile: { ...b.profile, company: '延迟旧公司' }
+      }),
+      ts: timestamp
+    },
+    '127.0.0.1',
+    a.port
+  )
   await sleep(60)
   expect(a.registry.get(b.profile.nodeId)?.profile.company).toBe('已更新公司')
   // 资料版本相同且发送时钟回拨，重新握手应确认当前公司。
   b.profile.company = '回拨后当前公司'
-  b.udp.send({ ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, { profile: b.profile }), ts: timestamp - 5000 }, '127.0.0.1', a.port)
+  b.udp.send(
+    {
+      ...makeEnvelope(MSG_TYPES.profile, b.profile.nodeId, { profile: b.profile }),
+      ts: timestamp - 5000
+    },
+    '127.0.0.1',
+    a.port
+  )
   await waitFor(() => a.registry.get(b.profile.nodeId)?.profile.company === '回拨后当前公司')
 })
 
 it('回环：快速探活绕过普通发现去重，断开后按探活期限转离线', async () => {
-  const a = await makeStack('alice'), b = await makeStack('bob')
+  const a = await makeStack('alice'),
+    b = await makeStack('bob')
   a.discovery.probe('127.0.0.1', b.port)
   await waitFor(() => !!a.registry.get(b.profile.nodeId))
   a.discovery.probeNode(b.profile.nodeId)
@@ -322,9 +367,11 @@ it('回环：快速探活绕过普通发现去重，断开后按探活期限转�
 
 it('回环：排队的两轮扫描均送达，gossip 多包按间隔发送', async () => {
   const initial = Array.from({ length: 24 }, (_, i) => makeProfile(`extra-${i}`, 1000))
-  const a = await makeStack('alice', [], initial), b = await makeStack('bob')
-  const received: number[] = [], gossipTimes: number[] = []
-  b.udp.on('envelope', env => {
+  const a = await makeStack('alice', [], initial),
+    b = await makeStack('bob')
+  const received: number[] = [],
+    gossipTimes: number[] = []
+  b.udp.on('envelope', (env) => {
     if (env.type === MSG_TYPES.entry) received.push(Date.now())
     if (env.type === MSG_TYPES.peers) gossipTimes.push(Date.now())
   })
@@ -336,7 +383,8 @@ it('回环：排队的两轮扫描均送达，gossip 多包按间隔发送', asy
 })
 
 it('回环：旧客户端忽略关联字段且延迟应答，超过新端 2s 比例窗口仍保留在线', async () => {
-  const a = await makeStack('alice'), b = await makeStack('bob')
+  const a = await makeStack('alice'),
+    b = await makeStack('bob')
   b.profile.caps = []
   a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
   const originalSend = b.udp.send.bind(b.udp)
@@ -344,8 +392,17 @@ it('回环：旧客户端忽略关联字段且延迟应答，超过新端 2s 比
   const legacy = vi.spyOn(b.udp, 'send').mockImplementation((env, host, port) => {
     if (env.type !== MSG_TYPES.alive) return originalSend(env, host, port)
     // 用比例缩短后的 150ms 模拟旧端正常发现抖动；旧端回包没有 probeId。
-    delayed.push(setTimeout(() => originalSend(makeEnvelope(MSG_TYPES.alive, b.profile.nodeId,
-      { profile: b.profile }), host, port), 150))
+    delayed.push(
+      setTimeout(
+        () =>
+          originalSend(
+            makeEnvelope(MSG_TYPES.alive, b.profile.nodeId, { profile: b.profile }),
+            host,
+            port
+          ),
+        150
+      )
+    )
   })
   try {
     a.discovery.probeNode(b.profile.nodeId)

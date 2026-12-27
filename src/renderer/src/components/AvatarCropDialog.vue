@@ -130,10 +130,7 @@ async function apply(): Promise<void> {
   if (!imageLoaded.value || props.busy) return
   localError.value = ''
   try {
-    emit(
-      'apply',
-      await renderAvatarWebp(props.source.bytes, props.source.mime, cropState.value)
-    )
+    emit('apply', await renderAvatarWebp(props.source.bytes, props.source.mime, cropState.value))
   } catch (error) {
     localError.value = error instanceof Error ? error.message : tr('处理图片失败')
   }
@@ -178,7 +175,12 @@ onBeforeUnmount(() => {
             <h2 id="avatar-crop-title">{{ title || tr('调整头像') }}</h2>
             <p>{{ tr('拖动或缩放图片，调整头像位置。') }}</p>
           </div>
-          <button class="icon-control compact-icon" :title="tr('关闭')" :disabled="busy" @click="requestClose">
+          <button
+            class="icon-control compact-icon"
+            :title="tr('关闭')"
+            :disabled="busy"
+            @click="requestClose"
+          >
             <PantryIcon name="x" size="compact" />
           </button>
         </header>
@@ -201,7 +203,12 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="zoom-row">
-          <button class="icon-control compact-icon" :title="tr('缩小')" :disabled="busy || zoom <= 1" @click="setZoom(zoom / ZOOM_STEP)">
+          <button
+            class="icon-control compact-icon"
+            :title="tr('缩小')"
+            :disabled="busy || zoom <= 1"
+            @click="setZoom(zoom / ZOOM_STEP)"
+          >
             <PantryIcon name="minus" size="compact" />
           </button>
           <input
@@ -214,7 +221,12 @@ onBeforeUnmount(() => {
             :disabled="busy || maxZoom <= 1"
             @input="setZoom(Number(($event.target as HTMLInputElement).value) / 100)"
           />
-          <button class="icon-control compact-icon" :title="tr('放大')" :disabled="busy || zoom >= maxZoom" @click="setZoom(zoom * ZOOM_STEP)">
+          <button
+            class="icon-control compact-icon"
+            :title="tr('放大')"
+            :disabled="busy || zoom >= maxZoom"
+            @click="setZoom(zoom * ZOOM_STEP)"
+          >
             <PantryIcon name="plus" size="compact" />
           </button>
           <button class="reset" :disabled="busy" @click="reset">{{ tr('重置') }}</button>
@@ -363,10 +375,23 @@ footer .primary {
 
 /* 设置窗口放大到 125% 时只有 384px 高，保留裁剪区的坐标和尺寸。 */
 @media (max-height: 450px) {
-  .crop-dialog { padding: 8px 12px; }
-  header { margin-bottom: 6px; }
-  header > div { display: flex; align-items: center; gap: 12px; }
-  header p { margin: 0; }
-  .zoom-row, footer { margin-top: 6px; }
+  .crop-dialog {
+    padding: 8px 12px;
+  }
+  header {
+    margin-bottom: 6px;
+  }
+  header > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header p {
+    margin: 0;
+  }
+  .zoom-row,
+  footer {
+    margin-top: 6px;
+  }
 }
 </style>

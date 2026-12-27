@@ -13,7 +13,9 @@ export class DedupRepo implements DedupStore {
     this.addStmt = db.prepare('INSERT OR IGNORE INTO dedup (msg_id, recv_ts) VALUES (?, ?)')
     this.pruneStmt = db.prepare('DELETE FROM dedup WHERE recv_ts < ?')
     // 与 ChatService / GroupsService 使用同一连接。即便监听器未就绪，也不能只留下去重标记。
-    const markText = db.prepare('INSERT INTO dedup (msg_id, recv_ts) SELECT id, ? FROM messages WHERE id = ?')
+    const markText = db.prepare(
+      'INSERT INTO dedup (msg_id, recv_ts) SELECT id, ? FROM messages WHERE id = ?'
+    )
     this.commitText = db.transaction((msgId: string, recvTs: number, persist: () => void) => {
       if (this.has(msgId)) return
       persist()

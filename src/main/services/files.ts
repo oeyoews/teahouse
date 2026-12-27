@@ -206,21 +206,30 @@ export class FilesService extends EventEmitter {
       },
       deps.bindAddress
     )
-    this.server.on('diagnostic-error', error => deps.diagnostic?.('network.listen', { kind: 'tcp', port: deps.tcpPort, status: 'failed' }, error))
-    this.server.on('progress', (transferId: string, delta: number, fileId: string, position: number) => {
-      const out = this.outgoing.get(transferId)
-      const file = out?.files.get(fileId)
-      if (!out || !file) return
-      if (!out.fileProgress) {
-        out.fileProgress = new Map()
-        out.bytesDone = 0
+    this.server.on('diagnostic-error', (error) =>
+      deps.diagnostic?.(
+        'network.listen',
+        { kind: 'tcp', port: deps.tcpPort, status: 'failed' },
+        error
+      )
+    )
+    this.server.on(
+      'progress',
+      (transferId: string, delta: number, fileId: string, position: number) => {
+        const out = this.outgoing.get(transferId)
+        const file = out?.files.get(fileId)
+        if (!out || !file) return
+        if (!out.fileProgress) {
+          out.fileProgress = new Map()
+          out.bytesDone = 0
+        }
+        const bytes = Math.min(file.size, position)
+        out.bytesDone += bytes - (out.fileProgress.get(fileId) ?? 0)
+        out.fileProgress.set(fileId, bytes)
+        out.bytesTransferred = (out.bytesTransferred ?? 0) + delta
+        this.emitTransfer(transferId, delta === 0)
       }
-      const bytes = Math.min(file.size, position)
-      out.bytesDone += bytes - (out.fileProgress.get(fileId) ?? 0)
-      out.fileProgress.set(fileId, bytes)
-      out.bytesTransferred = (out.bytesTransferred ?? 0) + delta
-      this.emitTransfer(transferId, delta === 0)
-    })
+    )
     this.server.on('file-served', (transferId: string, fileId: string) => {
       const out = this.outgoing.get(transferId)
       if (!out?.files.has(fileId)) return
@@ -258,7 +267,8 @@ export class FilesService extends EventEmitter {
   setAdapterAvailable(available: boolean): void {
     this.server.setAdapterAvailable(available)
     // 走断线处理，保留可续传的 .part 和原有领取期限，不当成用户取消。
-    if (!available) for (const transfer of this.incoming.values()) transfer.cancelRef.socket?.destroy()
+    if (!available)
+      for (const transfer of this.incoming.values()) transfer.cancelRef.socket?.destroy()
   }
 
   /** 所有发送入口在读文件、建消息、发 offer 前检查，监听失败不影响文字聊天。 */
@@ -281,9 +291,18 @@ export class FilesService extends EventEmitter {
   // ---------- 发送侧 ----------
 
   /** 仅在用户确认后转成普通文件。保留原文和换行，沿用现有领取期限、重启恢复及转发。 */
-  async sendTextFile(targetId: string, isGroup: boolean, text: string): Promise<MessageView | null> {
-    if (typeof text !== 'string' || text.length > TEXT_FILE_MAX_BYTES ||
-        !text.trim() || Buffer.byteLength(text, 'utf8') > TEXT_FILE_MAX_BYTES) return null
+  async sendTextFile(
+    targetId: string,
+    isGroup: boolean,
+    text: string
+  ): Promise<MessageView | null> {
+    if (
+      typeof text !== 'string' ||
+      text.length > TEXT_FILE_MAX_BYTES ||
+      !text.trim() ||
+      Buffer.byteLength(text, 'utf8') > TEXT_FILE_MAX_BYTES
+    )
+      return null
     const dir = this.deps.getTextFilesDir?.()
     if (!dir || !isAbsolute(dir) || !this.canSend()) return null
 
@@ -307,7 +326,11 @@ export class FilesService extends EventEmitter {
       if (message) cleanup = false
       return message
     } catch (error) {
-      this.deps.diagnostic?.('transfer.error', { direction: 'out', kind: 'file', status: 'failed' }, error)
+      this.deps.diagnostic?.(
+        'transfer.error',
+        { direction: 'out', kind: 'file', status: 'failed' },
+        error
+      )
       return null
     } finally {
       if (cleanup) await unlink(path).catch(() => undefined)
@@ -394,7 +417,15 @@ export class FilesService extends EventEmitter {
     this.emitTransfer(transferId, true)
 
     // offer 分包可靠发送。注意：发送成败要以「数据面真实结果」为准，不能只看 offer 回程 ACK（issue #3）
-    void this.sendOfferPackets(peerId, transferId, prepared, expiresAt, tableText, undefined, msgId).then((ok) => {
+    void this.sendOfferPackets(
+      peerId,
+      transferId,
+      prepared,
+      expiresAt,
+      tableText,
+      undefined,
+      msgId
+    ).then((ok) => {
       if (ok) {
         this.applyMsgStatus(msgId, 'sent')
         return
@@ -524,9 +555,7 @@ export class FilesService extends EventEmitter {
             const row = this.deps.transferRepo.get(target.transferId)
             if (
               !row ||
-              (row.status !== 'accepted' &&
-                row.status !== 'done' &&
-                row.status !== 'canceled')
+              (row.status !== 'accepted' && row.status !== 'done' && row.status !== 'canceled')
             ) {
               this.finish(target.transferId, 'failed')
             }
@@ -686,9 +715,7 @@ export class FilesService extends EventEmitter {
 
     // 图片/表情用途：单文件且小于当前会话阈值才成立，否则退化为普通文件。
     const purpose =
-      want !== 'file' && !hasDir && fileCount === 1 && totalSize <= imageLimit
-        ? want
-        : undefined
+      want !== 'file' && !hasDir && fileCount === 1 && totalSize <= imageLimit ? want : undefined
     const rootName =
       paths.length === 1 ? basename(paths[0]) : `${basename(paths[0])} 等 ${fileCount} 个文件`
     return {
@@ -822,13 +849,15 @@ export class FilesService extends EventEmitter {
     this.scheduleExpiry()
     this.emitTransfer(transferId, true)
 
-    const ok = await this.deps.messenger.sendReliable(
-      inc.peerId,
-      makeEnvelope(MSG_TYPES.fileCtl, this.deps.selfId, {
-        op: 'accept',
-        transferId
-      } satisfies FileCtlPayload)
-    ).catch(() => false)
+    const ok = await this.deps.messenger
+      .sendReliable(
+        inc.peerId,
+        makeEnvelope(MSG_TYPES.fileCtl, this.deps.selfId, {
+          op: 'accept',
+          transferId
+        } satisfies FileCtlPayload)
+      )
+      .catch(() => false)
     if (cancelRef.canceled) return false
     if (!ok) {
       this.receiveFailed(transferId, 'connection-error')
@@ -837,9 +866,17 @@ export class FilesService extends EventEmitter {
 
     void pullTransfer({
       localAddress: this.deps.bindAddress,
-      onPhase: (stage, localAddress, localPort) => this.deps.diagnostic?.('transfer.phase', {
-        transferId, peerId: inc.peerId, direction: 'in', host: peer.ip, port: peer.profile.tcpPort, stage, localAddress, localPort
-      }),
+      onPhase: (stage, localAddress, localPort) =>
+        this.deps.diagnostic?.('transfer.phase', {
+          transferId,
+          peerId: inc.peerId,
+          direction: 'in',
+          host: peer.ip,
+          port: peer.profile.tcpPort,
+          stage,
+          localAddress,
+          localPort
+        }),
       host: peer.ip,
       port: peer.profile.tcpPort,
       selfId: this.deps.selfId,
@@ -863,7 +900,11 @@ export class FilesService extends EventEmitter {
         const msg = this.deps.msgRepo.get(inc.msgId)
         if ((msg?.kind === 'image' || msg?.kind === 'sticker') && this.deps.validateReceivedImage) {
           let valid = false
-          try { valid = await this.deps.validateReceivedImage(savedPath) } catch { /* 统一报告解码失败 */ }
+          try {
+            valid = await this.deps.validateReceivedImage(savedPath)
+          } catch {
+            /* 统一报告解码失败 */
+          }
           if (!valid) throw new Error('decode-error')
         }
         if (cancelRef.canceled) return
@@ -874,8 +915,19 @@ export class FilesService extends EventEmitter {
       })
       .catch((err: Error & { stage?: string }) => {
         if (cancelRef.canceled) return
-        this.deps.diagnostic?.('transfer.error', { transferId, peerId: inc.peerId, host: peer.ip,
-          port: peer.profile.tcpPort, direction: 'in', stage: err.stage, reason: err.message.replace(/^peer:/, '') }, err)
+        this.deps.diagnostic?.(
+          'transfer.error',
+          {
+            transferId,
+            peerId: inc.peerId,
+            host: peer.ip,
+            port: peer.profile.tcpPort,
+            direction: 'in',
+            stage: err.stage,
+            reason: err.message.replace(/^peer:/, '')
+          },
+          err
+        )
         inc.queued = false
         this.deps.transferRepo.updateProgress(transferId, inc.bytesDone)
         // 主动取消已经发过结果，避免旧拉取回调重复通知或覆盖重新下载。
@@ -917,7 +969,12 @@ export class FilesService extends EventEmitter {
     if (inc) {
       this.updateBlob(transferId, { failureReason: 'canceled' })
       this.emitTransfer(transferId, true)
-      this.sendResult(inc.peerId, { op: 'result', transferId, status: 'failed', reason: 'canceled' })
+      this.sendResult(inc.peerId, {
+        op: 'result',
+        transferId,
+        status: 'failed',
+        reason: 'canceled'
+      })
     }
     if (out) this.clearTerminalExpiry(transferId)
     if (inc && !this.peerSupportsTransferWait(inc.peerId)) {
@@ -989,7 +1046,14 @@ export class FilesService extends EventEmitter {
    */
   listShareUploads(
     limit = 10
-  ): Array<{ transferId: string; peerId: string; fileName: string; fileCount: number; totalSize: number; ts: number }> {
+  ): Array<{
+    transferId: string
+    peerId: string
+    fileName: string
+    fileCount: number
+    totalSize: number
+    ts: number
+  }> {
     return this.deps.transferRepo
       .listSharePutIncoming(Math.max(1, Math.min(50, limit)))
       .flatMap((row) => {
@@ -1068,9 +1132,13 @@ export class FilesService extends EventEmitter {
     this.expireTransferIfDue(ctl.transferId)
     const row = this.deps.transferRepo.get(ctl.transferId)
     if (!row || row.peer_id !== env.from) return // 只认传输双方
-    if (row.direction === 'out' && this.peerSupportsTransferAck(row.peer_id) &&
+    if (
+      row.direction === 'out' &&
+      this.peerSupportsTransferAck(row.peer_id) &&
       (ctl.op === 'accept' || ctl.op === 'cancel' || ctl.op === 'result') &&
-      env.ts < (parseFilesBlob(row.files).receiverControlTs ?? 0)) return
+      env.ts < (parseFilesBlob(row.files).receiverControlTs ?? 0)
+    )
+      return
     if (ctl.op === 'result') {
       this.onResult(ctl, row, env.ts)
       return
@@ -1080,8 +1148,11 @@ export class FilesService extends EventEmitter {
       // canceled → accepted：对端取消后点「重新下载」，供流授权仍在，卡片恢复传输中（决议 #211）
       if (
         out &&
-        (row.status === 'offering' || row.status === 'failed' || row.status === 'canceled' ||
-          (row.status === 'accepted' && this.peerSupportsTransferAck(row.peer_id) &&
+        (row.status === 'offering' ||
+          row.status === 'failed' ||
+          row.status === 'canceled' ||
+          (row.status === 'accepted' &&
+            this.peerSupportsTransferAck(row.peer_id) &&
             env.ts > (parseFilesBlob(row.files).receiverControlTs ?? 0)))
       ) {
         out.accepted = true
@@ -1091,8 +1162,13 @@ export class FilesService extends EventEmitter {
         out.bytesDone = 0
         out.bytesTransferred = 0
         this.clearDeliveryTimer(ctl.transferId)
-        this.updateBlob(ctl.transferId, { notified: true, failureReason: undefined, servedAt: undefined,
-          deliveryConfirmed: undefined, receiverControlTs: env.ts })
+        this.updateBlob(ctl.transferId, {
+          notified: true,
+          failureReason: undefined,
+          servedAt: undefined,
+          deliveryConfirmed: undefined,
+          receiverControlTs: env.ts
+        })
         this.deps.transferRepo.updateStatus(ctl.transferId, 'accepted')
         // 对方已接受即「已发送」，迟到的 offer-ACK 判负不再翻成失败（issue #3）
         this.applyMsgStatus(out.msgId, 'sent')
@@ -1136,7 +1212,11 @@ export class FilesService extends EventEmitter {
     }
   }
 
-  private onDirectRequest(peerId: string, transferId: string, row: { direction: string; status: string; msg_id: string }): void {
+  private onDirectRequest(
+    peerId: string,
+    transferId: string,
+    row: { direction: string; status: string; msg_id: string }
+  ): void {
     if (row.direction !== 'in' || row.status !== 'offering') return
     if (this.deps.allowDirectFileSend?.() === false) return
     const msg = this.deps.msgRepo.get(row.msg_id)
@@ -1197,7 +1277,8 @@ export class FilesService extends EventEmitter {
       return
     }
     if (asm.groupId !== offer.groupId || asm.groupRev !== offer.groupRev) return
-    if (asm.tableText !== offer.tableText || asm.tableTextTruncated !== offer.tableTextTruncated) return
+    if (asm.tableText !== offer.tableText || asm.tableTextTruncated !== offer.tableTextTruncated)
+      return
     asm.parts.set(offer.seq, offer.files)
     if (asm.parts.size < asm.total) return
 
@@ -1282,7 +1363,11 @@ export class FilesService extends EventEmitter {
       isMine: false,
       kind: inPurpose ?? 'file',
       content:
-        inPurpose === 'sticker' ? '[表情]' : inPurpose === 'image' ? '[图片]' : `[文件] ${asm.rootName}`,
+        inPurpose === 'sticker'
+          ? '[表情]'
+          : inPurpose === 'image'
+            ? '[图片]'
+            : `[文件] ${asm.rootName}`,
       fileRef: JSON.stringify(fileRef),
       ts: now,
       status: 'sent'
@@ -1404,7 +1489,8 @@ export class FilesService extends EventEmitter {
     plans: IncomingFilePlan[],
     trustedTotalSize: number
   ): void {
-    const saveDir = asm.groupId || asm.msgId ? null : this.deps.authorizeShareDownload?.(peerId) ?? null
+    const saveDir =
+      asm.groupId || asm.msgId ? null : (this.deps.authorizeShareDownload?.(peerId) ?? null)
     if (!saveDir || plans.length === 0) {
       void this.declineUnknown(peerId, offer.transferId)
       return
@@ -1434,7 +1520,7 @@ export class FilesService extends EventEmitter {
     const dir =
       asm.groupId || asm.msgId
         ? null
-        : this.deps.authorizeShareUpload?.(peerId, trustedTotalSize) ?? null
+        : (this.deps.authorizeShareUpload?.(peerId, trustedTotalSize) ?? null)
     if (!dir || plans.length === 0) {
       void this.declineUnknown(peerId, offer.transferId)
       return
@@ -1465,13 +1551,17 @@ export class FilesService extends EventEmitter {
       senderId: peerId,
       isMine: false,
       kind: 'system',
-      ...systemMessage('share.uploaded', { actor: name ? { name } : { name: '', role: 'unknown' }, count: fileCount }, {
-        transferId,
-        name: '文件柜',
-        size: 0,
-        count: fileCount,
-        dir: true
-      }),
+      ...systemMessage(
+        'share.uploaded',
+        { actor: name ? { name } : { name: '', role: 'unknown' }, count: fileCount },
+        {
+          transferId,
+          name: '文件柜',
+          size: 0,
+          count: fileCount,
+          dir: true
+        }
+      ),
       ts: now,
       status: 'sent'
     })
@@ -1666,7 +1756,11 @@ export class FilesService extends EventEmitter {
       if (row.direction === 'out' && !this.outgoing.has(row.transfer_id)) continue
       if (row.direction === 'in' && !this.incoming.has(row.transfer_id)) continue
       let due = row.expires_at
-      if (row.status === 'accepted' && row.direction === 'in' && this.incoming.has(row.transfer_id)) {
+      if (
+        row.status === 'accepted' &&
+        row.direction === 'in' &&
+        this.incoming.has(row.transfer_id)
+      ) {
         continue
       }
       if (row.status === 'accepted' && row.direction === 'out') {
@@ -1699,9 +1793,9 @@ export class FilesService extends EventEmitter {
   private sendResult(peerId: string, result: FileCtlResult): void {
     if (!this.peerSupportsTransferAck(peerId)) return
     // 仅支持 ta1 的端点走可靠控制面；旧端拒绝未知 op 且不会 ACK。
-    void this.deps.messenger.sendReliable(
-      peerId, makeEnvelope(MSG_TYPES.fileCtl, this.deps.selfId, result)
-    ).catch(() => undefined)
+    void this.deps.messenger
+      .sendReliable(peerId, makeEnvelope(MSG_TYPES.fileCtl, this.deps.selfId, result))
+      .catch(() => undefined)
   }
 
   private receiveFailed(transferId: string, reason: TransferFailureReason): void {
@@ -1716,14 +1810,23 @@ export class FilesService extends EventEmitter {
   reportImageDecodeFailure(transferId: string): void {
     const row = this.deps.transferRepo.get(transferId)
     const msg = row && this.deps.msgRepo.get(row.msg_id)
-    if (row?.direction !== 'in' || row.status !== 'done' ||
-      (msg?.kind !== 'image' && msg?.kind !== 'sticker')) return
+    if (
+      row?.direction !== 'in' ||
+      row.status !== 'done' ||
+      (msg?.kind !== 'image' && msg?.kind !== 'sticker')
+    )
+      return
     this.receiveFailed(transferId, 'decode-error')
   }
 
   private onAllBytesServed(transferId: string): void {
     const row = this.deps.transferRepo.get(transferId)
-    if (!row || row.direction !== 'out' || ['done', 'declined', 'expired', 'canceled'].includes(row.status)) return
+    if (
+      !row ||
+      row.direction !== 'out' ||
+      ['done', 'declined', 'expired', 'canceled'].includes(row.status)
+    )
+      return
     const blob = parseFilesBlob(row.files)
     // 接收端明确失败高于供流完成，迟到 finish/offer 回调不得把失败翻绿。
     if (blob.failureReason) return
@@ -1755,13 +1858,22 @@ export class FilesService extends EventEmitter {
   private onResult(result: FileCtlResult, row: TransferRow, receiverControlTs: number): void {
     if (row.direction !== 'out' || !this.peerSupportsTransferAck(row.peer_id)) return
     const msg = this.deps.msgRepo.get(row.msg_id)
-    if (msg?.status === 'canceled' || msg?.status === 'recalled' ||
-      row.status === 'expired' || row.status === 'declined') return
+    if (
+      msg?.status === 'canceled' ||
+      msg?.status === 'recalled' ||
+      row.status === 'expired' ||
+      row.status === 'declined'
+    )
+      return
     const blob = parseFilesBlob(row.files)
     if (result.status === 'delivered') {
       if (blob.failureReason || row.status === 'canceled') return
       this.clearDeliveryTimer(result.transferId)
-      this.updateBlob(result.transferId, { notified: true, deliveryConfirmed: true, receiverControlTs })
+      this.updateBlob(result.transferId, {
+        notified: true,
+        deliveryConfirmed: true,
+        receiverControlTs
+      })
       this.deps.transferRepo.updateProgress(result.transferId, row.total)
       this.finish(result.transferId, 'done')
       this.applyMsgStatus(row.msg_id, 'sent')
@@ -1769,7 +1881,11 @@ export class FilesService extends EventEmitter {
       // 成功回执后只接受原图解码失败；普通迟到错误不能覆盖确认送达。
       if (blob.deliveryConfirmed && result.reason !== 'decode-error') return
       this.clearDeliveryTimer(result.transferId)
-      this.updateBlob(result.transferId, { failureReason: result.reason, deliveryConfirmed: false, receiverControlTs })
+      this.updateBlob(result.transferId, {
+        failureReason: result.reason,
+        deliveryConfirmed: false,
+        receiverControlTs
+      })
       if (result.reason === 'canceled') {
         // 接收方取消仍保留供流；再次 accept 会清除上次结果。
         this.deps.transferRepo.updateStatus(result.transferId, 'canceled')
@@ -1795,7 +1911,9 @@ export class FilesService extends EventEmitter {
     if (current.status === 'expired' && status !== 'expired') return
     // 提示所需的文件数只在 incoming 上下文里，finish 末尾会清掉，先取出来
     const uploadedCount =
-      status === 'done' && current.direction === 'in' && this.readFilesBlob(current).purpose === 'share-put'
+      status === 'done' &&
+      current.direction === 'in' &&
+      this.readFilesBlob(current).purpose === 'share-put'
         ? (this.incoming.get(transferId)?.plans.filter((p) => !p.isDir).length ?? 0)
         : 0
     // 本机已作废供流上下文的取消终态，不接受迟到 ACK / 数据面回调覆盖（决议 #236）。
@@ -1901,13 +2019,26 @@ export class FilesService extends EventEmitter {
     this.lastEmit.set(transferId, now)
     const view = this.transferView(transferId)
     if (view) {
-      if (force) this.deps.diagnostic?.('transfer.state', { transferId, msgId: view.msgId, peerId: view.peerId,
-        direction: view.direction, status: view.queued ? 'queued' : view.status, bytes: view.bytesDone, total: view.totalSize, count: view.fileCount })
+      if (force)
+        this.deps.diagnostic?.('transfer.state', {
+          transferId,
+          msgId: view.msgId,
+          peerId: view.peerId,
+          direction: view.direction,
+          status: view.queued ? 'queued' : view.status,
+          bytes: view.bytesDone,
+          total: view.totalSize,
+          count: view.fileCount
+        })
       this.emit('transfer', view)
     }
   }
 
-  private applyMsgStatus(msgId: string, status: MessageView['status'], receiverResult = false): void {
+  private applyMsgStatus(
+    msgId: string,
+    status: MessageView['status'],
+    receiverResult = false
+  ): void {
     const row = this.deps.msgRepo.get(msgId)
     if (!row) return
     if (row.status === 'recalled' && status !== 'recalled') return
@@ -1916,10 +2047,14 @@ export class FilesService extends EventEmitter {
     if (row.status === 'sent' && status === 'failed' && !receiverResult) return
     if (row.status === 'failed' && status === 'sent') {
       const ids = mediaTransferIds(row)
-      if (ids.length && ids.every((id) => {
-        const transfer = this.deps.transferRepo.get(id)
-        return transfer && parseFilesBlob(transfer.files).failureReason
-      })) return
+      if (
+        ids.length &&
+        ids.every((id) => {
+          const transfer = this.deps.transferRepo.get(id)
+          return transfer && parseFilesBlob(transfer.files).failureReason
+        })
+      )
+        return
     }
     this.deps.msgRepo.updateStatus(msgId, status)
     const event: MsgStatusEvent = { id: msgId, convId: row.conv_id, status }
@@ -2015,9 +2150,10 @@ function mediaTransferIds(row: MsgRow): string[] {
   if (!row.file_ref) return []
   try {
     const ref = JSON.parse(row.file_ref) as FileRefView
-    const ids = Array.isArray(ref.transferIds) && ref.transferIds.length > 0
-      ? ref.transferIds
-      : [ref.transferId]
+    const ids =
+      Array.isArray(ref.transferIds) && ref.transferIds.length > 0
+        ? ref.transferIds
+        : [ref.transferId]
     return ids.filter((id): id is string => typeof id === 'string' && id.length > 0)
   } catch {
     return []
@@ -2028,8 +2164,13 @@ function receiveFailureReason(message: string): TransferFailureReason {
   if (message === 'hash-mismatch') return 'hash-mismatch'
   if (message === 'write-error' || message === 'part-read-error') return 'write-error'
   if (message === 'decode-error') return 'decode-error'
-  if (message === 'path-escape' || message === 'size-mismatch' || message === 'invalid-data' ||
-    message.startsWith('bad-')) return 'invalid-data'
+  if (
+    message === 'path-escape' ||
+    message === 'size-mismatch' ||
+    message === 'invalid-data' ||
+    message.startsWith('bad-')
+  )
+    return 'invalid-data'
   return 'connection-error'
 }
 

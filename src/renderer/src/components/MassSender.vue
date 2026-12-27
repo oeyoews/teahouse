@@ -67,10 +67,16 @@ async function sendAll(): Promise<void> {
       </div>
       <textarea v-model="text" class="message" :maxlength="TEXT_TCP_LIMIT"></textarea>
       <div class="foot">
-        <span class="count">{{ tr('已选 {0} 人', { 0: picked.size }) }}<template v-if="bytes > 600">{{ tr('· {0} / {1} 字节', { 0: bytes, 1: TEXT_TCP_LIMIT }) }}<template v-if="overUdpLimit && !overLimit">· TCP</template>
+        <span class="count"
+          >{{ tr('已选 {0} 人', { 0: picked.size })
+          }}<template v-if="bytes > 600"
+            >{{ tr('· {0} / {1} 字节', { 0: bytes, 1: TEXT_TCP_LIMIT })
+            }}<template v-if="overUdpLimit && !overLimit">· TCP</template>
           </template>
         </span>
-        <span class="result" :class="{ over: overLimit }">{{ overLimit ? tr('文本过长') : result }}</span>
+        <span class="result" :class="{ over: overLimit }">{{
+          overLimit ? tr('文本过长') : result
+        }}</span>
         <button class="ghost" @click="emit('close')">{{ tr('取消') }}</button>
         <button class="primary" :disabled="!canSend" @click="sendAll">
           {{ sending ? tr('发送中') : tr('发送') }}

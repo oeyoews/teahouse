@@ -6,7 +6,9 @@ import { tr } from '../utils/i18n'
 import { onMounted, onUnmounted, ref } from 'vue'
 import type { AppInfo } from '../../../shared/ipc'
 
-const props = withDefaults(defineProps<{ buttons?: 'all' | 'close'; info?: AppInfo }>(), { buttons: 'all' })
+const props = withDefaults(defineProps<{ buttons?: 'all' | 'close'; info?: AppInfo }>(), {
+  buttons: 'all'
+})
 
 const platform = ref('')
 const solidEdge = ref(false)
@@ -14,7 +16,7 @@ const maximized = ref<boolean>()
 let stopMaximize: (() => void) | null = null
 
 onMounted(async () => {
-  const info = props.info ?? await window.pantry.getAppInfo()
+  const info = props.info ?? (await window.pantry.getAppInfo())
   platform.value = info.platform
   solidEdge.value = info.platform === 'linux'
   if (info.platform === 'darwin') return
@@ -80,15 +82,44 @@ function close(): void {
           stroke="currentColor"
           stroke-width="1.2"
         />
-        <rect x="1" y="3" width="6" height="6" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <rect
+          x="1"
+          y="3"
+          width="6"
+          height="6"
+          rx="0.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"
+        />
       </svg>
       <svg v-else width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-        <rect x="1" y="1" width="8" height="8" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.2" />
+        <rect
+          x="1"
+          y="1"
+          width="8"
+          height="8"
+          rx="0.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.2"
+        />
       </svg>
     </button>
-    <button type="button" class="ctrl close" :title="tr('关闭')" :aria-label="tr('关闭')" @click="close">
+    <button
+      type="button"
+      class="ctrl close"
+      :title="tr('关闭')"
+      :aria-label="tr('关闭')"
+      @click="close"
+    >
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        <path
+          d="M1.5 1.5l7 7M8.5 1.5l-7 7"
+          stroke="currentColor"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
   </div>
@@ -104,11 +135,19 @@ function close(): void {
   border: 1px solid rgba(45, 63, 88, 0.26);
   border-radius: 8px;
 }
-.window-edge.maximized { border-radius: 0; }
-html[data-theme='dark'] .window-edge { border-color: rgba(255, 255, 255, 0.18); }
+.window-edge.maximized {
+  border-radius: 0;
+}
+html[data-theme='dark'] .window-edge {
+  border-color: rgba(255, 255, 255, 0.18);
+}
 /* Linux 和 Windows 7 可能没有窗口阴影，用不透明灰线分隔同色窗口。 */
-.window-edge.solid { border-color: #9da4ad; }
-html[data-theme='dark'] .window-edge.solid { border-color: #68717d; }
+.window-edge.solid {
+  border-color: #9da4ad;
+}
+html[data-theme='dark'] .window-edge.solid {
+  border-color: #68717d;
+}
 .win-controls {
   position: fixed;
   top: 0;
@@ -128,13 +167,19 @@ html[data-theme='dark'] .window-edge.solid { border-color: #68717d; }
   place-items: center;
   padding: 0;
 }
-.ctrl:focus-visible { outline-offset: -3px; }
+.ctrl:focus-visible {
+  outline-offset: -3px;
+}
 .ctrl:hover {
   background: var(--surface-hover);
   color: var(--text-1);
 }
-.ctrl.close { border-top-right-radius: 8px; }
-.win-controls.maximized .ctrl.close { border-top-right-radius: 0; }
+.ctrl.close {
+  border-top-right-radius: 8px;
+}
+.win-controls.maximized .ctrl.close {
+  border-top-right-radius: 0;
+}
 .ctrl.close:hover {
   background: #e81123;
   color: #fff;

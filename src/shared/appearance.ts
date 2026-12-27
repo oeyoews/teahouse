@@ -22,6 +22,10 @@ export function isMessageDensity(value: unknown): value is MessageDensity {
 }
 
 export function isChatFontSize(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) &&
-    value >= CHAT_FONT_SIZE_MIN && value <= CHAT_FONT_SIZE_MAX
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= CHAT_FONT_SIZE_MIN &&
+    value <= CHAT_FONT_SIZE_MAX
+  )
 }

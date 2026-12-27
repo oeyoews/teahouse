@@ -51,7 +51,9 @@ describe('单条聊天原话中的更正', () => {
 describe('取消与接手的转述', () => {
   it('允许同一件事用两种说法复述', () => {
     expect(supportedClaim('不开了，周三 的验收会已取消，后面时间另行通知。', cancelled)).toBe(true)
-    expect(supportedClaim('不用发了，顾明已经接手，并明确说“周宁不用再发了”', handoff, '顾明')).toBe(true)
+    expect(
+      supportedClaim('不用发了，顾明已经接手，并明确说“周宁不用再发了”', handoff, '顾明')
+    ).toBe(true)
     expect(supportedClaim('林清已经接手', '文件我来打印，你不用再打印了。', '林清')).toBe(true)
   })
 

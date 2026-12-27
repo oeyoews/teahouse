@@ -1,7 +1,10 @@
 import type { SettingsView } from '../../../shared/ipc'
 import { tr } from './i18n'
 
-type AdapterSettings = Pick<SettingsView, 'preferredAdapter' | 'preferredLocalIp' | 'networkInterfaces'>
+type AdapterSettings = Pick<
+  SettingsView,
+  'preferredAdapter' | 'preferredLocalIp' | 'networkInterfaces'
+>
 
 /** Linux / Windows 的网卡序号常在末尾；让浏览器根据实际字宽省略中间，保留完整标签用于悬停和复制。 */
 export function adapterLabelParts(label: string): [string, string] {
@@ -25,17 +28,24 @@ export function adapterOptions(settings: AdapterSettings) {
     disabled: false
   }))
   const automatic = {
-    value: '', label: tr('自动选择'), preferredAdapter: '', preferredLocalIp: '', disabled: false
+    value: '',
+    label: tr('自动选择'),
+    preferredAdapter: '',
+    preferredLocalIp: '',
+    disabled: false
   }
   if (!preferredAdapter) return { options: [automatic, ...options], selected: automatic }
   // DHCP 换址时，和主进程一样只在原网卡上回退。原网卡不在时保留原选择，不能显示成自动。
-  const matching = options.filter(item => item.preferredAdapter === preferredAdapter)
-  const selected = matching.find(item => item.preferredLocalIp === preferredLocalIp) ?? matching[0]
+  const matching = options.filter((item) => item.preferredAdapter === preferredAdapter)
+  const selected =
+    matching.find((item) => item.preferredLocalIp === preferredLocalIp) ?? matching[0]
   if (selected) return { options: [automatic, ...options], selected }
   const missing = {
     value: preferredLocalIp + '/' + preferredAdapter,
     label: tr('不可用') + ' · ' + preferredAdapter,
-    preferredAdapter, preferredLocalIp, disabled: true
+    preferredAdapter,
+    preferredLocalIp,
+    disabled: true
   }
   return { options: [automatic, missing, ...options], selected: missing }
 }

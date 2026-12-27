@@ -2,7 +2,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const REQUIRED_ROOTS = ['App.vue', 'SettingsApp.vue', 'CaptureApp.vue', 'ImageViewerApp.vue', 'RemoteViewApp.vue']
+const REQUIRED_ROOTS = [
+  'App.vue',
+  'SettingsApp.vue',
+  'CaptureApp.vue',
+  'ImageViewerApp.vue',
+  'RemoteViewApp.vue'
+]
 const DEFAULT_MAX_BOOTSTRAP_BYTES = 200 * 1024
 const DEFAULT_ROOT_BUDGETS = {
   // Tailwind v4 经 main.ts 与各入口共享 theme/utilities 基线，子窗口 CSS 闭包较纯 tokens 时代略增。
@@ -35,7 +41,9 @@ function readManifest(path, errors) {
     }
     return parsed
   } catch (error) {
-    errors.push(`renderer manifest 无法读取：${error instanceof Error ? error.message : String(error)}`)
+    errors.push(
+      `renderer manifest 无法读取：${error instanceof Error ? error.message : String(error)}`
+    )
     return null
   }
 }
@@ -122,15 +130,17 @@ export function checkRendererBundles({
   const staticClosure = collectStaticClosure(manifest, entryKeys[0], errors)
   const reachableDynamic = collectReachableDynamicEntries(manifest, staticClosure)
   // 主窗控件和内容并行加载，预算必须计算两个入口依赖的并集。
-  const frame = [...reachableDynamic].find(key =>
-    manifest[key]?.isDynamicEntry && sourceBaseName(key, manifest[key]) === 'MainWindowFrame.vue'
+  const frame = [...reachableDynamic].find(
+    (key) =>
+      manifest[key]?.isDynamicEntry && sourceBaseName(key, manifest[key]) === 'MainWindowFrame.vue'
   )
   if (!frame) errors.push('MainWindowFrame.vue 动态入口从公共入口不可达')
   const rootEntries = new Map()
 
   for (const rootName of REQUIRED_ROOTS) {
-    const matches = Object.entries(manifest)
-      .filter(([key, item]) => sourceBaseName(key, item) === rootName)
+    const matches = Object.entries(manifest).filter(
+      ([key, item]) => sourceBaseName(key, item) === rootName
+    )
     if (matches.length !== 1) {
       errors.push(`${rootName} 必须且只能有一个 manifest 动态入口，当前为 ${matches.length} 个`)
       continue
@@ -166,7 +176,8 @@ export function checkRendererBundles({
   for (const [rootName, { key }] of rootEntries) {
     const closure = collectStaticClosure(manifest, key, errors)
     if (rootName === 'App.vue' && frame) {
-      for (const dependency of collectStaticClosure(manifest, frame, errors)) closure.add(dependency)
+      for (const dependency of collectStaticClosure(manifest, frame, errors))
+        closure.add(dependency)
     }
     for (const commonKey of staticClosure) closure.add(commonKey)
     const sizes = closureSizes(outDir, manifest, closure, errors)
@@ -193,7 +204,9 @@ function main() {
   console.log(`[renderer-bundles] 五入口检查通过，公共启动闭包 ${result.bootstrapBytes} 字节`)
   for (const rootName of REQUIRED_ROOTS) {
     const sizes = result.roots[rootName]
-    console.log(`[renderer-bundles] ${rootName} 完整静态闭包 JS ${sizes.js} 字节 / CSS ${sizes.css} 字节`)
+    console.log(
+      `[renderer-bundles] ${rootName} 完整静态闭包 JS ${sizes.js} 字节 / CSS ${sizes.css} 字节`
+    )
   }
 }
 

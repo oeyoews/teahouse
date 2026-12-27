@@ -28,11 +28,14 @@ export const useAssistantStore = defineStore('assistant', () => {
           unreadRevision.value[convId] = ++version
         }
       })
-      pending = window.pantry.getAssistantSettings().then(apply).catch(() => {
-        stop()
-        off()
-        pending = undefined
-      })
+      pending = window.pantry
+        .getAssistantSettings()
+        .then(apply)
+        .catch(() => {
+          stop()
+          off()
+          pending = undefined
+        })
     }
     return pending
   }

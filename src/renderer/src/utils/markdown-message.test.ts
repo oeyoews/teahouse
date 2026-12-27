@@ -5,29 +5,53 @@ import { markdownNodes, markdownPlainText } from './markdown-message'
 import { markdownEdit } from './markdown-edit'
 import { messagePreviewEnd } from './long-message'
 
-const render = (text: string) => renderToString(h('div', markdownNodes(text, emoji => h('i', emoji))))
+const render = (text: string) =>
+  renderToString(
+    h(
+      'div',
+      markdownNodes(text, (emoji) => h('i', emoji))
+    )
+  )
 
 describe('格式化消息', () => {
   it('只渲染受支持的格式，表格与代码保留文本', async () => {
     const source = [
-      '## 进度', '> 已完成', '', '- **开会**', '- 待定', '',
-      '| 项目 | 负责人 |', '| --- | --- |', '| 设计 | 李明 |', '',
-      '```js', 'if (x < 2) a()', '```'
+      '## 进度',
+      '> 已完成',
+      '',
+      '- **开会**',
+      '- 待定',
+      '',
+      '| 项目 | 负责人 |',
+      '| --- | --- |',
+      '| 设计 | 李明 |',
+      '',
+      '```js',
+      'if (x < 2) a()',
+      '```'
     ].join('\n')
     const html = await render(source)
     for (const tag of ['h2', 'blockquote', 'ul', 'strong', 'table', 'th', 'td', 'pre', 'code']) {
       expect(html).toContain('<' + tag + '>')
     }
     expect(html).toContain('x &lt; 2')
-    expect(markdownPlainText(source)).toBe('进度\n已完成\n开会\n待定\n项目\t负责人\n设计\t李明\nif (x < 2) a()')
+    expect(markdownPlainText(source)).toBe(
+      '进度\n已完成\n开会\n待定\n项目\t负责人\n设计\t李明\nif (x < 2) a()'
+    )
   })
 
   it('不解析 HTML 或远程图片，只允许合法的 HTTP(S) 地址成为按钮', async () => {
-    const html = await render([
-      '<img src="http://test.local/1.png">', '![截图](https://test.local/2.png)',
-      '[本机](file:///x)', '[无协议](//test.local/)', '[脚本](javascript:noop)',
-      '[地址](http://10.0.0.1/a)', '还有 https://test.local/b，详情见上。'
-    ].join('\n'))
+    const html = await render(
+      [
+        '<img src="http://test.local/1.png">',
+        '![截图](https://test.local/2.png)',
+        '[本机](file:///x)',
+        '[无协议](//test.local/)',
+        '[脚本](javascript:noop)',
+        '[地址](http://10.0.0.1/a)',
+        '还有 https://test.local/b，详情见上。'
+      ].join('\n')
+    )
     expect(html).not.toMatch(/<(?:a|img|script|iframe)\b/i)
     expect(html).toContain('&lt;img')
     expect(html).toContain('截图')
@@ -48,8 +72,20 @@ describe('格式化消息', () => {
   })
 
   it('保留所选内容，代码围栏避开原内容，格式化工具可直接插入空草稿', () => {
-    expect(markdownEdit('甲乙丙', 1, 2, 'bold')).toEqual({ from: 1, to: 2, replacement: '**乙**', start: 3, end: 4 })
-    expect(markdownEdit('甲**乙**丙', 3, 4, 'bold')).toEqual({ from: 1, to: 6, replacement: '乙', start: 1, end: 2 })
+    expect(markdownEdit('甲乙丙', 1, 2, 'bold')).toEqual({
+      from: 1,
+      to: 2,
+      replacement: '**乙**',
+      start: 3,
+      end: 4
+    })
+    expect(markdownEdit('甲**乙**丙', 3, 4, 'bold')).toEqual({
+      from: 1,
+      to: 6,
+      replacement: '乙',
+      start: 1,
+      end: 2
+    })
     expect(markdownEdit('甲**乙**丙', 1, 6, 'bold').replacement).toBe('乙')
     expect(markdownEdit('甲\n乙', 0, 3, 'list').replacement).toBe('- 甲\n- 乙')
     expect(markdownEdit('```', 0, 3, 'code').replacement).toBe('````\n```\n````')
@@ -72,14 +108,19 @@ describe('长消息收起范围', () => {
   it('单个超长网址被截断时只显示文字，展开才可点击完整链接', async () => {
     const url = 'https://example.org/' + 'a'.repeat(500)
     const preview = url.slice(0, messagePreviewEnd(url))
-    const collapsed = await renderToString(h('div', markdownNodes(preview, emoji => emoji, true)))
+    const collapsed = await renderToString(
+      h(
+        'div',
+        markdownNodes(preview, (emoji) => emoji, true)
+      )
+    )
     expect(collapsed).not.toContain('<button')
     expect(await render(url)).toContain('title="' + url + '"')
   })
 
   it('长草稿及复杂消息按原文预览，不反复构造超量节点', () => {
     const text = '😀'.repeat(30000)
-    expect(markdownNodes(text, emoji => emoji)).toHaveLength(1)
+    expect(markdownNodes(text, (emoji) => emoji)).toHaveLength(1)
     expect(markdownPlainText('**加粗** '.repeat(3000))).toBe('**加粗** '.repeat(3000))
   })
 
@@ -93,7 +134,9 @@ describe('长消息收起范围', () => {
 
   it('保留完整的 @ 人名，不把网址截成另一条可点的链接', () => {
     const prefix = '字'.repeat(239)
-    expect(messagePreviewEnd(prefix + '@小李 早', [{ start: 239, end: 242, memberId: 'lee' }])).toBe(242)
+    expect(
+      messagePreviewEnd(prefix + '@小李 早', [{ start: 239, end: 242, memberId: 'lee' }])
+    ).toBe(242)
     expect(messagePreviewEnd('字'.repeat(235) + ' https://example.org/test')).toBe(236)
   })
 
@@ -106,7 +149,9 @@ describe('长消息收起范围', () => {
     const line = 'A'.repeat(479 - url.length) + ' ' + url
     expect(messagePreviewEnd(line + '，这是说明')).toBe(line.length)
     const rows = '| 项目 | 事项 |\n| --- | --- |\n| 现场 | ' + '任务'.repeat(82) + ' |'
-    expect(messagePreviewEnd(rows + '\n| 线上 | ' + '后续'.repeat(80) + ' |', [], true)).toBe(rows.length)
+    expect(messagePreviewEnd(rows + '\n| 线上 | ' + '后续'.repeat(80) + ' |', [], true)).toBe(
+      rows.length
+    )
   })
 
   it('展开大段重复表情时保留全部文字，避免创建上万张图片', async () => {
@@ -118,7 +163,12 @@ describe('长消息收起范围', () => {
 
   it('刚好截在代码围栏时隐藏空块，展开后仍显示代码', async () => {
     const text = '## 操作说明\n\n```js'
-    const html = await renderToString(h('div', markdownNodes(text, emoji => emoji, true)))
+    const html = await renderToString(
+      h(
+        'div',
+        markdownNodes(text, (emoji) => emoji, true)
+      )
+    )
     expect(html).not.toContain('<pre>')
     expect(await render(text + '\nfn()\n```')).toContain('<pre><code>fn()')
   })

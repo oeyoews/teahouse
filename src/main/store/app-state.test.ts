@@ -3,7 +3,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { DEFAULT_APPEARANCE } from '../../shared/appearance'
-import { addSharedScanRanges, importScanRanges, loadAppState, saveAppSettings, saveProfile, saveProfileCaps, updateProfileMac, type ProfilePatch } from './app-state'
+import {
+  addSharedScanRanges,
+  importScanRanges,
+  loadAppState,
+  saveAppSettings,
+  saveProfile,
+  saveProfileCaps,
+  updateProfileMac,
+  type ProfilePatch
+} from './app-state'
 
 const directories: string[] = []
 
@@ -47,16 +56,44 @@ describe('本机外观偏好', () => {
 
   it('颜色与间距可独立保存，旧配置及非法值回退，不影响原有夜间模式和字体倍率', () => {
     const state = makeState()
-    expect(state.config).toMatchObject({ theme: 'light', fontScale: 100, accentColor: 'blue', messageDensity: 'standard' })
-    saveAppSettings(state, { theme: 'dark', fontScale: 125, accentColor: 'tea', messageDensity: 'compact' })
+    expect(state.config).toMatchObject({
+      theme: 'light',
+      fontScale: 100,
+      accentColor: 'blue',
+      messageDensity: 'standard'
+    })
+    saveAppSettings(state, {
+      theme: 'dark',
+      fontScale: 125,
+      accentColor: 'tea',
+      messageDensity: 'compact'
+    })
     const reload = () => loadAppState(directories[0], '0.0.0-test').config
-    expect(reload()).toMatchObject({ theme: 'dark', fontScale: 125, accentColor: 'tea', messageDensity: 'compact' })
+    expect(reload()).toMatchObject({
+      theme: 'dark',
+      fontScale: 125,
+      accentColor: 'tea',
+      messageDensity: 'compact'
+    })
     saveAppSettings(state, { accentColor: 'graphite' })
     expect(reload()).toMatchObject({ accentColor: 'graphite', messageDensity: 'compact' })
-    writeFileSync(state.configPath, JSON.stringify({ ...state.config, accentColor: 'unknown', messageDensity: undefined }))
-    expect(reload()).toMatchObject({ theme: 'dark', fontScale: 125, accentColor: 'blue', messageDensity: 'standard' })
+    writeFileSync(
+      state.configPath,
+      JSON.stringify({ ...state.config, accentColor: 'unknown', messageDensity: undefined })
+    )
+    expect(reload()).toMatchObject({
+      theme: 'dark',
+      fontScale: 125,
+      accentColor: 'blue',
+      messageDensity: 'standard'
+    })
     writeFileSync(state.configPath, JSON.stringify({ ...state.config, accentColor: undefined }))
-    expect(reload()).toMatchObject({ theme: 'dark', fontScale: 125, accentColor: 'blue', messageDensity: 'compact' })
+    expect(reload()).toMatchObject({
+      theme: 'dark',
+      fontScale: 125,
+      accentColor: 'blue',
+      messageDensity: 'compact'
+    })
   })
 })
 
@@ -163,13 +200,18 @@ describe('批量添加扫描网段', () => {
   it('按当前状态合并，保留预览后同步到的网段和来源，重启后仍存在', () => {
     const state = makeState()
     saveAppSettings(state, { scanRanges: ['10.1.0.0/24'] })
-    addSharedScanRanges(state, [{ cidr: '10.2.0.0/24', addedAt: Date.now() }], { nodeId: 'peer', name: '同事' })
+    addSharedScanRanges(state, [{ cidr: '10.2.0.0/24', addedAt: Date.now() }], {
+      nodeId: 'peer',
+      name: '同事'
+    })
     const source = { ...state.config.scanRangeSources['10.2.0.0/24'] }
     expect(importScanRanges(state, '10.1.0.88/24\n10.3.0.88/24')).toEqual({ ok: true, added: 1 })
     expect(state.config.scanRanges).toEqual(['10.1.0.0/24', '10.2.0.0/24', '10.3.0.0/24'])
     expect(state.config.scanRangeSources['10.2.0.0/24']).toEqual(source)
     expect(state.config.scanRangeSources['10.3.0.0/24'].source).toBe('self')
-    expect(loadAppState(directories[0], '0.0.0-test').config.scanRanges).toEqual(state.config.scanRanges)
+    expect(loadAppState(directories[0], '0.0.0-test').config.scanRanges).toEqual(
+      state.config.scanRanges
+    )
   })
 
   it('发现非法输入或总额度已被同期同步占用时整批拒绝，不改变内存或磁盘', () => {
@@ -178,7 +220,10 @@ describe('批量添加扫描网段', () => {
     const before = JSON.stringify(state.config)
     const saved = readFileSync(state.configPath, 'utf8')
     expect(importScanRanges(state, '10.40.0.0/24')).toEqual({ ok: false, reason: 'too-many' })
-    expect(importScanRanges(state, '10.40.0.0/24\ninvalid')).toEqual({ ok: false, reason: 'invalid' })
+    expect(importScanRanges(state, '10.40.0.0/24\ninvalid')).toEqual({
+      ok: false,
+      reason: 'invalid'
+    })
     expect(importScanRanges(state, ['10.40.0.0/24'])).toEqual({ ok: false, reason: 'invalid' })
     expect(JSON.stringify(state.config)).toBe(before)
     expect(readFileSync(state.configPath, 'utf8')).toBe(saved)
@@ -215,8 +260,12 @@ describe('资料版本与持久化', () => {
   })
 
   it.each<Partial<ProfilePatch>>([
-    { company: '新公司' }, { dept: '新部门' }, { team: '新团队' },
-    { avatar: 3 }, { avatarHash: 'a'.repeat(64) }, { nick: '新昵称' }
+    { company: '新公司' },
+    { dept: '新部门' },
+    { team: '新团队' },
+    { avatar: 3 },
+    { avatarHash: 'a'.repeat(64) },
+    { nick: '新昵称' }
   ])('运行中版本领先时，独立修改 %j 仍递增并保存', (patch) => {
     const state = makeState()
     const liveProfile = state.profile

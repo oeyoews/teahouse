@@ -1,9 +1,13 @@
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 /** 按实际排版宽度省略中间，保留两端；空间允许时优先保留完整扩展名。 */
-export function fitFileName(name: string, width: number, measure: (text: string) => number): string {
+export function fitFileName(
+  name: string,
+  width: number,
+  measure: (text: string) => number
+): string {
   if (measure(name) <= width) return name
-  const chars = Array.from(graphemes.segment(name), part => part.segment)
+  const chars = Array.from(graphemes.segment(name), (part) => part.segment)
   const dot = chars.lastIndexOf('.')
   const extension = dot > 0 ? chars.length - dot : 0
   let result = '…'

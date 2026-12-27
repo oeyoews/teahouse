@@ -31,7 +31,11 @@ export async function getImageViewerNavigation(
           if (candidate?.msgId !== row.id) continue
           // 媒体校验包含异步 I/O；期间撤回或移除的消息不再参与导航。
           const current = messages.get(row.id)
-          if (current?.kind === 'image' && current.status !== 'recalled' && current.conv_id === convId) {
+          if (
+            current?.kind === 'image' &&
+            current.status !== 'recalled' &&
+            current.conv_id === convId
+          ) {
             return id
           }
         }

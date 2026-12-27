@@ -66,28 +66,52 @@ const neutrals = {
   light: {
     cool: {
       text: ['#253449', '#495e74', '#596b80', '#596b80'],
-      borderColor: '#c6d3e0', dividerColor: '#dce3eb', bodyColor: '#ffffff', panel: '#ffffff', inputColor: '#ffffff'
+      borderColor: '#c6d3e0',
+      dividerColor: '#dce3eb',
+      bodyColor: '#ffffff',
+      panel: '#ffffff',
+      inputColor: '#ffffff'
     },
     tea: {
       text: ['#1d2e2b', '#526561', '#60706c', '#62736e'],
-      borderColor: '#c7d5d0', dividerColor: '#dee7e3', bodyColor: '#ffffff', panel: '#ffffff', inputColor: '#ffffff'
+      borderColor: '#c7d5d0',
+      dividerColor: '#dee7e3',
+      bodyColor: '#ffffff',
+      panel: '#ffffff',
+      inputColor: '#ffffff'
     }
   },
   dark: {
     cool: {
       text: ['#e6edf6', '#b2bfd0', '#9ba9bc', '#91a0b5'],
-      borderColor: '#465a72', dividerColor: '#334154', bodyColor: '#171e29', panel: '#202a38', inputColor: '#212c3a'
+      borderColor: '#465a72',
+      dividerColor: '#334154',
+      bodyColor: '#171e29',
+      panel: '#202a38',
+      inputColor: '#212c3a'
     },
     tea: {
       text: ['#e3eeea', '#b3c6c0', '#9aafa8', '#9aafa8'],
-      borderColor: '#415c55', dividerColor: '#30443e', bodyColor: '#15211f', panel: '#202f2c', inputColor: '#202f2c'
+      borderColor: '#415c55',
+      dividerColor: '#30443e',
+      bodyColor: '#15211f',
+      panel: '#202f2c',
+      inputColor: '#202f2c'
     }
   }
 } as const
 
 const surfaces = {
-  light: { tea: ['#edf3f0', '#c9e6db'], blue: ['#e8eef4', '#cfdeef'], graphite: ['#eff1f4', '#d0d5df'] },
-  dark: { tea: ['#263b36', '#30584c'], blue: ['#293647', '#365378'], graphite: ['#293647', '#455465'] }
+  light: {
+    tea: ['#edf3f0', '#c9e6db'],
+    blue: ['#e8eef4', '#cfdeef'],
+    graphite: ['#eff1f4', '#d0d5df']
+  },
+  dark: {
+    tea: ['#263b36', '#30584c'],
+    blue: ['#293647', '#365378'],
+    graphite: ['#293647', '#455465']
+  }
 } as const
 
 export function themeOverrides(

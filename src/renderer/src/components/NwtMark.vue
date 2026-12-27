@@ -3,12 +3,20 @@ import { computed } from 'vue'
 import { tr } from '../utils/i18n'
 
 const props = defineProps<{ group?: boolean; decorative?: boolean }>()
-const label = computed(() => props.decorative ? undefined : tr(props.group ? '内网通群' : '内网通'))
+const label = computed(() =>
+  props.decorative ? undefined : tr(props.group ? '内网通群' : '内网通')
+)
 </script>
 
 <template>
-  <span class="nwt-mark" role="img" :aria-hidden="decorative || undefined"
-    :aria-label="label" :title="label">{{ tr('通') }}</span>
+  <span
+    class="nwt-mark"
+    role="img"
+    :aria-hidden="decorative || undefined"
+    :aria-label="label"
+    :title="label"
+    >{{ tr('通') }}</span
+  >
 </template>
 
 <style scoped>

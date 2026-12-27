@@ -4,8 +4,14 @@ import { describe, expect, it } from 'vitest'
 const tokensSource = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8')
 const palettesSource = readFileSync(new URL('../styles/appearance.css', import.meta.url), 'utf8')
 const imageViewerAppSource = readFileSync(new URL('../ImageViewerApp.vue', import.meta.url), 'utf8')
-const imageViewerSource = readFileSync(new URL('../components/ImageViewer.vue', import.meta.url), 'utf8')
-const imageTextSource = readFileSync(new URL('../components/ImageTextLayer.vue', import.meta.url), 'utf8')
+const imageViewerSource = readFileSync(
+  new URL('../components/ImageViewer.vue', import.meta.url),
+  'utf8'
+)
+const imageTextSource = readFileSync(
+  new URL('../components/ImageTextLayer.vue', import.meta.url),
+  'utf8'
+)
 const mainSource = readFileSync(new URL('../../../main/index.ts', import.meta.url), 'utf8')
 
 describe('Linux 软渲染画像', () => {

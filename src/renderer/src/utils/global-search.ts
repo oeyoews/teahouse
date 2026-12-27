@@ -11,33 +11,46 @@ export function useGlobalSearch(query: () => string, visible: () => boolean = ()
   const attempt = ref(0)
   // 切到聊天记录或仅查看联系人时暂缓概览查询，避免与历史页争用主进程。
   let resume: (() => void) | undefined
-  watch(visible, shown => { if (shown) resume?.() })
-  watch([query, attempt], ([q], _previous, onCleanup) => {
-    let canceled = false
-    result.value = empty
-    searching.value = true
-    failed.value = false
-    const run = async () => {
-      resume = undefined
-      try {
-        const next = await window.pantry.search(q, 'history')
-        if (!canceled) result.value = next
-      } catch {
-        if (!canceled) failed.value = true
-      } finally {
-        if (!canceled) searching.value = false
+  watch(visible, (shown) => {
+    if (shown) resume?.()
+  })
+  watch(
+    [query, attempt],
+    ([q], _previous, onCleanup) => {
+      let canceled = false
+      result.value = empty
+      searching.value = true
+      failed.value = false
+      const run = async () => {
+        resume = undefined
+        try {
+          const next = await window.pantry.search(q, 'history')
+          if (!canceled) result.value = next
+        } catch {
+          if (!canceled) failed.value = true
+        } finally {
+          if (!canceled) searching.value = false
+        }
       }
-    }
-    const timer = setTimeout(() => {
-      if (visible()) void run()
-      else resume = run
-    }, 200)
-    onCleanup(() => {
-      canceled = true
-      resume = undefined
-      clearTimeout(timer)
-    })
-  }, { immediate: true, flush: 'sync' })
+      const timer = setTimeout(() => {
+        if (visible()) void run()
+        else resume = run
+      }, 200)
+      onCleanup(() => {
+        canceled = true
+        resume = undefined
+        clearTimeout(timer)
+      })
+    },
+    { immediate: true, flush: 'sync' }
+  )
 
-  return { result, searching, failed, retry: () => { attempt.value++ } }
+  return {
+    result,
+    searching,
+    failed,
+    retry: () => {
+      attempt.value++
+    }
+  }
 }

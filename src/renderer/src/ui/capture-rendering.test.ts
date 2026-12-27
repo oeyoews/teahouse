@@ -53,7 +53,16 @@ describe('截图框选软渲染约束（决议 #221）', () => {
       'x'
     ]
     for (const name of icons) expect(source).toContain(`<PantryIcon name="${name}"`)
-    for (const label of ['重新框选', '矩形', '箭头', '文字', '马赛克', '复制', '保存到本地', '取消']) {
+    for (const label of [
+      '重新框选',
+      '矩形',
+      '箭头',
+      '文字',
+      '马赛克',
+      '复制',
+      '保存到本地',
+      '取消'
+    ]) {
       expect(source).toContain(`:data-tooltip="tr('${label}')"`)
       expect(source).toContain(`:aria-label="tr('${label}')"`)
     }

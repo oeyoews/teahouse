@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { PorterService } from '../services/porter'
 import { readZip } from '../util/zip-store'
@@ -31,9 +38,25 @@ export function verifyBackupExport(root: string): void {
       'base64'
     )
     const digest = createHash('md5').update(png).digest('hex')
-    history.contact({ uid, ip, name: '同事', client: 'nwt', online: false, group: '', avatarDigest: digest, seen: 1 })
+    history.contact({
+      uid,
+      ip,
+      name: '同事',
+      client: 'nwt',
+      online: false,
+      group: '',
+      avatarDigest: digest,
+      seen: 1
+    })
     history.storeMedia(digest, png, 'image/png', true)
-    const first = { id: 'first', ip, conversation: 'nwt:' + uid, at: 1, text: '已确认', state: 'received' as const }
+    const first = {
+      id: 'first',
+      ip,
+      conversation: 'nwt:' + uid,
+      at: 1,
+      text: '已确认',
+      state: 'received' as const
+    }
     history.add(first)
 
     // 用户取消时无输出，且不留下事务和临时文件。
@@ -60,7 +83,9 @@ export function verifyBackupExport(root: string): void {
     assert.deepEqual(entries.get('media/stickers/original.bin'), bytes)
     assert.equal(entries.has('media/stickers/new.bin'), false)
     assert.deepEqual(entries.get('nwt/media/' + digest), png)
-    assert.deepEqual(JSON.parse(entries.get('nwt/history.json')!.toString()).messages, [{ mode: 'native', message: first }])
+    assert.deepEqual(JSON.parse(entries.get('nwt/history.json')!.toString()).messages, [
+      { mode: 'native', message: first }
+    ])
 
     // 即使大小不变，内容寻址的数据库媒体和同路径被替换的源文件也不能混入备份。
     const previous = readFileSync(target)

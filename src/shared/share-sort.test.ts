@@ -17,13 +17,17 @@ it.each([
   ['mtime', 'asc', ['目录2', '目录10', '稿2', '稿10', '稿3']],
   ['mtime', 'desc', ['目录10', '目录2', '稿3', '稿2', '稿10']]
 ] satisfies Array<[ShareSort['key'], ShareSort['direction'], string[]]>)(
-  '%s %s 保持目录优先，同值按名称自然序展示', (key, direction, expected) => {
-    expect(sortShareEntries(entries, { key, direction }).map(e => e.name)).toEqual(expected)
+  '%s %s 保持目录优先，同值按名称自然序展示',
+  (key, direction, expected) => {
+    expect(sortShareEntries(entries, { key, direction }).map((e) => e.name)).toEqual(expected)
   }
 )
 
 it('自然排序相同的文件名按原名确定顺序，避免翻页错位', () => {
-  const names = ['a2', 'A2', 'a02'].map(name => ({ ...entries[0], name }))
-  expect(sortShareEntries(names, { key: 'name', direction: 'asc' }).map(e => e.name))
-    .toEqual(['A2', 'a02', 'a2'])
+  const names = ['a2', 'A2', 'a02'].map((name) => ({ ...entries[0], name }))
+  expect(sortShareEntries(names, { key: 'name', direction: 'asc' }).map((e) => e.name)).toEqual([
+    'A2',
+    'a02',
+    'a2'
+  ])
 })

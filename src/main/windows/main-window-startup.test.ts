@@ -8,8 +8,13 @@ function windowFixture() {
   let destroyed = false
   const webContents = Object.assign(new EventEmitter(), { isCrashed: () => false, mainFrame: {} })
   const win = Object.assign(new EventEmitter(), {
-    webContents, isDestroyed: () => destroyed, show: vi.fn(),
-    destroy: vi.fn(() => { destroyed = true; win.emit('closed') })
+    webContents,
+    isDestroyed: () => destroyed,
+    show: vi.fn(),
+    destroy: vi.fn(() => {
+      destroyed = true
+      win.emit('closed')
+    })
   })
   return win
 }
@@ -20,7 +25,11 @@ function start(load = vi.fn().mockResolvedValue(undefined)) {
   let next = 0
   const startup = {
     create: vi.fn(() => windows[next++]! as unknown as BrowserWindow),
-    load, isQuitting: vi.fn(() => false), onFailure: vi.fn(), onShown: vi.fn(), checkpoint: vi.fn()
+    load,
+    isQuitting: vi.fn(() => false),
+    onFailure: vi.fn(),
+    onShown: vi.fn(),
+    checkpoint: vi.fn()
   }
   showMainWindowOnLoad(startup)
   return { first: windows[0]!, second: windows[1]!, ...startup }
@@ -45,7 +54,12 @@ it('首次绘制前的崩溃换一个新窗口，忽略旧窗口随后到达的�
 
 it('首帧通知丢失时仅接受主窗口主框架的挂载通知，后来事件不会重新弹窗', () => {
   const { first, onShown } = start()
-  const mounted = () => first.webContents.emit('ipc-message', { senderFrame: first.webContents.mainFrame }, IpcChannels.uiMainReady)
+  const mounted = () =>
+    first.webContents.emit(
+      'ipc-message',
+      { senderFrame: first.webContents.mainFrame },
+      IpcChannels.uiMainReady
+    )
   first.webContents.emit('dom-ready')
   first.webContents.emit('ipc-message', { senderFrame: {} }, IpcChannels.uiMainReady)
   expect(first.show).not.toHaveBeenCalled()
@@ -59,7 +73,15 @@ it('首帧通知丢失时仅接受主窗口主框架的挂载通知，后来事�
 
 it('静默挂起超过时限后换窗，旧导航迟到的失败不会覆盖恢复结果', async () => {
   let rejectFirst!: (reason: Error) => void
-  const load = vi.fn().mockImplementationOnce(() => new Promise<void>((_, reject) => { rejectFirst = reject })).mockResolvedValue(undefined)
+  const load = vi
+    .fn()
+    .mockImplementationOnce(
+      () =>
+        new Promise<void>((_, reject) => {
+          rejectFirst = reject
+        })
+    )
+    .mockResolvedValue(undefined)
   const { first, second, onFailure, checkpoint } = start(load)
   await vi.advanceTimersByTimeAsync(15_001)
   expect(first.destroy).toHaveBeenCalledOnce()
@@ -72,8 +94,11 @@ it('静默挂起超过时限后换窗，旧导航迟到的失败不会覆盖恢�
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it.each(['timeout', 'rejection'])('连续两次 %s 只报告一次错误并移除监听', async mode => {
-  const load = mode === 'timeout' ? vi.fn(() => new Promise<void>(() => {})) : vi.fn().mockRejectedValue(new Error('load'))
+it.each(['timeout', 'rejection'])('连续两次 %s 只报告一次错误并移除监听', async (mode) => {
+  const load =
+    mode === 'timeout'
+      ? vi.fn(() => new Promise<void>(() => {}))
+      : vi.fn().mockRejectedValue(new Error('load'))
   const { second, onShown, onFailure } = start(load)
   await vi.runAllTimersAsync()
   second.emit('ready-to-show')
@@ -85,7 +110,7 @@ it.each(['timeout', 'rejection'])('连续两次 %s 只报告一次错误并移�
   expect(vi.getTimerCount()).toBe(0)
 })
 
-it.each(['close', 'quit'])('%s 发生在重试前时不会重新打开窗口', async mode => {
+it.each(['close', 'quit'])('%s 发生在重试前时不会重新打开窗口', async (mode) => {
   const { first, create, isQuitting, onFailure } = start()
   first.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
   if (mode === 'close') first.destroy()

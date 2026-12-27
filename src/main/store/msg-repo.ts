@@ -37,7 +37,10 @@ export interface NewMessage {
 }
 
 /** 文本沿用同一份可选元数据，保留群提及和备份兼容性，普通文本仍然不写 file_ref。 */
-export function textMetadata(format?: 'markdown', mentionLinks?: GroupMentionLink[]): string | undefined {
+export function textMetadata(
+  format?: 'markdown',
+  mentionLinks?: GroupMentionLink[]
+): string | undefined {
   if (!format && !mentionLinks?.length) return
   return JSON.stringify({ format, mentionLinks: mentionLinks?.length ? mentionLinks : undefined })
 }
@@ -57,7 +60,12 @@ export function msgRowToView(row: MsgRow): MessageView {
   }
 }
 
-export function messagePreview(row: Pick<MsgRow, 'kind' | 'content' | 'file_ref'>): Pick<MessageView, 'kind' | 'text' | 'fileRef' | 'pkRef' | 'systemRef' | 'screenRef' | 'mentionLinks' | 'format'> {
+export function messagePreview(
+  row: Pick<MsgRow, 'kind' | 'content' | 'file_ref'>
+): Pick<
+  MessageView,
+  'kind' | 'text' | 'fileRef' | 'pkRef' | 'systemRef' | 'screenRef' | 'mentionLinks' | 'format'
+> {
   let fileRef: FileRefView | undefined
   let mentionLinks: GroupMentionLink[] | undefined
   let format: 'markdown' | undefined
@@ -66,7 +74,9 @@ export function messagePreview(row: Pick<MsgRow, 'kind' | 'content' | 'file_ref'
     pkRef = parsePkRef(row.file_ref) ?? undefined
   } else if (row.file_ref) {
     try {
-      const parsed = JSON.parse(row.file_ref) as (FileRefView & { mentionLinks?: unknown; format?: unknown }) | null
+      const parsed = JSON.parse(row.file_ref) as
+        | (FileRefView & { mentionLinks?: unknown; format?: unknown })
+        | null
       if (row.kind === 'text') {
         mentionLinks = storedMentionLinks(row.content, parsed?.mentionLinks)
         if (parsed?.format === 'markdown') format = 'markdown'
@@ -165,7 +175,9 @@ export class MsgRepo {
     this.resetSendingStmt = db.prepare(
       "UPDATE messages SET status = 'failed' WHERE status = 'sending' AND is_mine = 1"
     )
-    this.screenUpdateStmt = db.prepare("UPDATE messages SET content = ?, file_ref = ? WHERE id = ? AND kind = 'system'")
+    this.screenUpdateStmt = db.prepare(
+      "UPDATE messages SET content = ?, file_ref = ? WHERE id = ? AND kind = 'system'"
+    )
     this.unfinishedScreensStmt = db.prepare(`SELECT * FROM messages WHERE kind = 'system'
       AND CASE WHEN json_valid(file_ref) THEN json_extract(file_ref, '$.screen.phase') <> 'ended' ELSE 0 END`)
     // 正文和全文索引必须一起提交；接收消息已有外层事务时，better-sqlite3 使用保存点。
@@ -222,14 +234,25 @@ export class MsgRepo {
   }
 
   updateScreen(msgId: string, record: ScreenRecord): void {
-    this.screenUpdateStmt.run(screenRecordText(record, formatTemplate), JSON.stringify({ screen: record }), msgId)
+    this.screenUpdateStmt.run(
+      screenRecordText(record, formatTemplate),
+      JSON.stringify({ screen: record }),
+      msgId
+    )
   }
 
   /** 仅在应用启动装配时调用；离线时段不补计协助时长。 */
   interruptScreenRecords(): void {
     for (const row of this.unfinishedScreensStmt.all() as MsgRow[]) {
       const record = parseScreenRecord(row.file_ref)
-      if (record) this.updateScreen(row.id, { ...record, phase: 'ended', reason: 'interrupted', endedAt: undefined, durationMs: undefined })
+      if (record)
+        this.updateScreen(row.id, {
+          ...record,
+          phase: 'ended',
+          reason: 'interrupted',
+          endedAt: undefined,
+          durationMs: undefined
+        })
     }
   }
 

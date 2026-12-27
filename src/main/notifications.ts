@@ -53,10 +53,12 @@ function nwtPreview(msg: NwtMessage): string {
   if (msg.file) return tr('[文件] {0}', { 0: msg.file.name })
   if (msg.notice) return tr(nwtNoticeText[msg.notice])
   if (!msg.parts?.length) return msg.text
-  return msg.parts.map(part => {
-    if (part.kind === 'text') return part.text
-    return part.kind === 'image' || part.image ? tr('[图片]') : tr('[不支持的内容]')
-  }).join('')
+  return msg.parts
+    .map((part) => {
+      if (part.kind === 'text') return part.text
+      return part.kind === 'image' || part.image ? tr('[图片]') : tr('[不支持的内容]')
+    })
+    .join('')
 }
 
 export function nwtNotificationOptions(input: {
@@ -73,7 +75,9 @@ export function nwtNotificationOptions(input: {
   return { title, body: group && !hidePreview ? `${sender}：${content}` : content, silent }
 }
 
-export function incomingNotificationOptions(input: IncomingNotificationInput): IncomingNotificationOptions {
+export function incomingNotificationOptions(
+  input: IncomingNotificationInput
+): IncomingNotificationOptions {
   const previewText = messageNotificationPreview(input.msg, input.hidePreview)
   const isGroup = input.msg.convId.startsWith('group:')
   if (!isGroup) {
@@ -98,7 +102,8 @@ function mediaPreviewText(msg: MessageView): string | null {
   if (msg.kind === 'pk') return msg.pkRef ? `[PK] ${tr(pkLabel(msg.pkRef.game))}` : msg.text
   if (msg.kind === 'file') {
     const name = msg.fileRef?.name?.trim()
-    if (name) return msg.fileRef?.dir ? tr('[文件夹] {0}', { 0: name }) : tr('[文件] {0}', { 0: name })
+    if (name)
+      return msg.fileRef?.dir ? tr('[文件夹] {0}', { 0: name }) : tr('[文件] {0}', { 0: name })
   }
   return null
 }

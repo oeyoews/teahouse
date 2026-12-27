@@ -18,18 +18,26 @@ function collectFiles(dir) {
   return files
 }
 
-export function checkVersionConsistency({ root = process.cwd(), artifactsDir, env = process.env } = {}) {
+export function checkVersionConsistency({
+  root = process.cwd(),
+  artifactsDir,
+  env = process.env
+} = {}) {
   const pkg = readJson(resolve(root, 'package.json'))
   const lock = readJson(resolve(root, 'package-lock.json'))
   const version = pkg.version
   const errors = []
 
   if (lock.version !== version) {
-    errors.push(`package-lock.json 顶层版本 ${String(lock.version)} 与 package.json ${version} 不一致`)
+    errors.push(
+      `package-lock.json 顶层版本 ${String(lock.version)} 与 package.json ${version} 不一致`
+    )
   }
   const rootLockVersion = lock.packages?.['']?.version
   if (rootLockVersion !== version) {
-    errors.push(`package-lock.json 根包版本 ${String(rootLockVersion)} 与 package.json ${version} 不一致`)
+    errors.push(
+      `package-lock.json 根包版本 ${String(rootLockVersion)} 与 package.json ${version} 不一致`
+    )
   }
 
   if (env.GITHUB_REF_TYPE === 'tag') {
@@ -89,7 +97,8 @@ export async function checkReleaseArtifacts(directory, version) {
     }
     if (manifestPath) {
       const expected = readFileSync(manifestPath, 'utf8').trimEnd().split(/\r?\n/).sort()
-      if (expected.join('\n') !== actual.sort().join('\n')) errors.push(`SHA-256 清单与安装包不符：${manifest}`)
+      if (expected.join('\n') !== actual.sort().join('\n'))
+        errors.push(`SHA-256 清单与安装包不符：${manifest}`)
     }
   }
   for (const name of files.keys()) errors.push(`未列入发布的文件：${name}`)
@@ -108,7 +117,7 @@ async function main() {
   const artifactsDir = parseArtifactsArg(process.argv.slice(2))
   const result = checkVersionConsistency({ artifactsDir })
   if (artifactsDir && !result.errors.length) {
-    result.errors.push(...await checkReleaseArtifacts(artifactsDir, result.version))
+    result.errors.push(...(await checkReleaseArtifacts(artifactsDir, result.version)))
   }
   if (result.errors.length > 0) {
     for (const error of result.errors) console.error(`[version] ${error}`)

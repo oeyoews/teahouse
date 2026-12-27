@@ -6,7 +6,11 @@ describe('截图初始化事件回放', () => {
     const replay = createCaptureInitReplay()
     const listener = vi.fn()
 
-    const init = { pngBytes: new ArrayBuffer(3), pinnedConvId: 'single:a', recipients: [{ convId: 'single:a', name: 'A' }] }
+    const init = {
+      pngBytes: new ArrayBuffer(3),
+      pinnedConvId: 'single:a',
+      recipients: [{ convId: 'single:a', name: 'A' }]
+    }
     replay.publish(init)
     replay.subscribe(listener)
 

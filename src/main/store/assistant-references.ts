@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isSourceRef, personalStyles, type AssistantSourceRef, type AssistantTodoStatus, type PersonalStyle } from '../../shared/assistant'
+import {
+  isSourceRef,
+  personalStyles,
+  type AssistantSourceRef,
+  type AssistantTodoStatus,
+  type PersonalStyle
+} from '../../shared/assistant'
 import { atomicWriteJson } from '../util/atomic-write'
 
 // 单独按本机身份存放，聊天记录迁移不携带清单。文件中不写昵称、原话或进展。
@@ -23,12 +29,21 @@ export interface TodoRecord extends StoredReference {
 }
 
 function validRecord(row: StoredReference): boolean {
-  return isSourceRef(row) && typeof row.fingerprint === 'string' && /^[a-f0-9]{64}$/.test(row.fingerprint)
+  return (
+    isSourceRef(row) &&
+    typeof row.fingerprint === 'string' &&
+    /^[a-f0-9]{64}$/.test(row.fingerprint)
+  )
 }
 
 class ReferenceFile<T extends StoredReference> {
   private readonly path: string
-  constructor(root: string, selfId: string, kind: 'todos' | 'memories' | 'habits' | 'follow-ups', private valid: (item: T) => boolean) {
+  constructor(
+    root: string,
+    selfId: string,
+    kind: 'todos' | 'memories' | 'habits' | 'follow-ups',
+    private valid: (item: T) => boolean
+  ) {
     if (!selfId) throw new Error('unavailable')
     const account = createHash('sha256').update(selfId).digest('hex')
     this.path = join(root, 'assistant-' + kind + '-' + account + '.json')
@@ -37,8 +52,12 @@ class ReferenceFile<T extends StoredReference> {
   read(): T[] {
     try {
       const data = JSON.parse(readFileSync(this.path, 'utf8'))
-      if (data.version !== 1 || !Array.isArray(data.items) || !data.items.every((row: T) => validRecord(row) && this.valid(row)) ||
-          new Set(data.items.map((item: T) => item.msgId)).size !== data.items.length) {
+      if (
+        data.version !== 1 ||
+        !Array.isArray(data.items) ||
+        !data.items.every((row: T) => validRecord(row) && this.valid(row)) ||
+        new Set(data.items.map((item: T) => item.msgId)).size !== data.items.length
+      ) {
         throw new Error('storage')
       }
       return data.items
@@ -58,7 +77,7 @@ class ReferenceFile<T extends StoredReference> {
 
   removeWhere(matches: (row: T) => boolean): boolean {
     const previous = this.read()
-    const next = previous.filter(row => !matches(row))
+    const next = previous.filter((row) => !matches(row))
     if (next.length !== previous.length) this.save(next)
     return next.length !== previous.length
   }
@@ -73,19 +92,29 @@ export class AssistantFollowUpFile extends ReferenceFile<StoredReference> {
 
 export class AssistantTodoFile extends ReferenceFile<TodoRecord> {
   constructor(root: string, selfId: string) {
-    super(root, selfId, 'todos', row => ['pending', 'done', 'cancelled'].includes(row.status) &&
-      Number.isSafeInteger(row.updatedAt))
+    super(
+      root,
+      selfId,
+      'todos',
+      (row) =>
+        ['pending', 'done', 'cancelled'].includes(row.status) && Number.isSafeInteger(row.updatedAt)
+    )
   }
 }
 
 export class AssistantMemoryFile extends ReferenceFile<MemoryRecord> {
   constructor(root: string, selfId: string) {
-    super(root, selfId, 'memories', row => Number.isSafeInteger(row.createdAt))
+    super(root, selfId, 'memories', (row) => Number.isSafeInteger(row.createdAt))
   }
 }
 
 export class AssistantHabitFile extends ReferenceFile<HabitRecord> {
   constructor(root: string, selfId: string) {
-    super(root, selfId, 'habits', row => row.applied === undefined || personalStyles.includes(row.applied))
+    super(
+      root,
+      selfId,
+      'habits',
+      (row) => row.applied === undefined || personalStyles.includes(row.applied)
+    )
   }
 }

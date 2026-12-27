@@ -1,9 +1,16 @@
 import { createConnection, type Socket } from 'node:net'
 import { performance } from 'node:perf_hooks'
 import {
-  SCREEN_CONNECT_TIMEOUT_MS, SCREEN_FRAME_TIMEOUT_MS, SCREEN_IDLE_TIMEOUT_MS,
-  SCREEN_MAX_FRAME_BYTES, SCREEN_MAX_BYTES_PER_SECOND, SCREEN_MIN_FRAME_INTERVAL_MS,
-  isScreenSize, type ScreenEndReason, type ScreenFrame, type TcpFrame
+  SCREEN_CONNECT_TIMEOUT_MS,
+  SCREEN_FRAME_TIMEOUT_MS,
+  SCREEN_IDLE_TIMEOUT_MS,
+  SCREEN_MAX_FRAME_BYTES,
+  SCREEN_MAX_BYTES_PER_SECOND,
+  SCREEN_MIN_FRAME_INTERVAL_MS,
+  isScreenSize,
+  type ScreenEndReason,
+  type ScreenFrame,
+  type TcpFrame
 } from '../../shared/protocol'
 import type { ScreenMode } from '../../shared/remote-view'
 import { inspectImageMetadata } from '../../shared/image-metadata'
@@ -104,38 +111,69 @@ export function createScreenSender(
     stop,
     handle(frame) {
       if (stopped) return
-      if (frame.type !== 'screen-next' || frame.sessionId !== sessionId || frame.seq !== sequence + 1 || busy) {
-        end('protocol-error'); return
+      if (
+        frame.type !== 'screen-next' ||
+        frame.sessionId !== sessionId ||
+        frame.seq !== sequence + 1 ||
+        busy
+      ) {
+        end('protocol-error')
+        return
       }
       busy = true
       sequence = frame.seq
       deadline(SCREEN_FRAME_TIMEOUT_MS)
-      scheduled = setTimeout(() => {
-        if (stopped) return
-        lastSample = performance.now()
-        void Promise.resolve().then(() => sample(sequence)).then((bytes) => {
+      scheduled = setTimeout(
+        () => {
           if (stopped) return
-          const size = screenImageSize(bytes)
-          if (!size) { end('capture-ended'); return }
-          const now = performance.now()
-          credit = Math.min(SCREEN_MAX_FRAME_BYTES, credit + (now - creditedAt) * SCREEN_MAX_BYTES_PER_SECOND / 1000)
-          creditedAt = now
-          const wait = Math.max(0, (bytes.byteLength - credit) * 1000 / SCREEN_MAX_BYTES_PER_SECOND)
-          scheduled = setTimeout(() => {
-            if (stopped) return
-            const at = performance.now()
-            credit = Math.min(SCREEN_MAX_FRAME_BYTES, credit + (at - creditedAt) * SCREEN_MAX_BYTES_PER_SECOND / 1000) - bytes.byteLength
-            creditedAt = at
-            const header: ScreenFrame = { type: 'screen-frame', sessionId, seq: sequence, ...size, len: bytes.byteLength }
-            // 一帧一次写出；回调前保持 busy，慢 socket 不产生第二份编码结果。
-            socket.write(Buffer.concat([encodeFrame(header), Buffer.from(bytes)]), () => {
+          lastSample = performance.now()
+          void Promise.resolve()
+            .then(() => sample(sequence))
+            .then((bytes) => {
               if (stopped) return
-              busy = false
-              deadline(SCREEN_IDLE_TIMEOUT_MS)
+              const size = screenImageSize(bytes)
+              if (!size) {
+                end('capture-ended')
+                return
+              }
+              const now = performance.now()
+              credit = Math.min(
+                SCREEN_MAX_FRAME_BYTES,
+                credit + ((now - creditedAt) * SCREEN_MAX_BYTES_PER_SECOND) / 1000
+              )
+              creditedAt = now
+              const wait = Math.max(
+                0,
+                ((bytes.byteLength - credit) * 1000) / SCREEN_MAX_BYTES_PER_SECOND
+              )
+              scheduled = setTimeout(() => {
+                if (stopped) return
+                const at = performance.now()
+                credit =
+                  Math.min(
+                    SCREEN_MAX_FRAME_BYTES,
+                    credit + ((at - creditedAt) * SCREEN_MAX_BYTES_PER_SECOND) / 1000
+                  ) - bytes.byteLength
+                creditedAt = at
+                const header: ScreenFrame = {
+                  type: 'screen-frame',
+                  sessionId,
+                  seq: sequence,
+                  ...size,
+                  len: bytes.byteLength
+                }
+                // 一帧一次写出；回调前保持 busy，慢 socket 不产生第二份编码结果。
+                socket.write(Buffer.concat([encodeFrame(header), Buffer.from(bytes)]), () => {
+                  if (stopped) return
+                  busy = false
+                  deadline(SCREEN_IDLE_TIMEOUT_MS)
+                })
+              }, Math.ceil(wait))
             })
-          }, Math.ceil(wait))
-        }).catch(() => end('capture-ended'))
-      }, Math.max(0, Math.ceil(SCREEN_MIN_FRAME_INTERVAL_MS - (performance.now() - lastSample))))
+            .catch(() => end('capture-ended'))
+        },
+        Math.max(0, Math.ceil(SCREEN_MIN_FRAME_INTERVAL_MS - (performance.now() - lastSample)))
+      )
     }
   }
 }
@@ -155,64 +193,105 @@ export class ScreenReceiver {
   private header: ScreenFrame | null = null
   private offset = 0
 
-  constructor(private readonly opts: {
-    host: string; port: number; selfId: string; sessionId: string; token: string
-    localAddress?: string
-    display: (seq: number, bytes: Uint8Array, width: number, height: number) => Promise<void>
-    onReady: () => void
-    onTarget: (fps: number) => void
-    onEnd: (reason: ScreenEndReason) => void
-  }) {
-    this.socket = createConnection({ host: opts.host, port: opts.port, localAddress: opts.localAddress })
+  constructor(
+    private readonly opts: {
+      host: string
+      port: number
+      selfId: string
+      sessionId: string
+      token: string
+      localAddress?: string
+      display: (seq: number, bytes: Uint8Array, width: number, height: number) => Promise<void>
+      onReady: () => void
+      onTarget: (fps: number) => void
+      onEnd: (reason: ScreenEndReason) => void
+    }
+  ) {
+    this.socket = createConnection({
+      host: opts.host,
+      port: opts.port,
+      localAddress: opts.localAddress
+    })
     this.socket.setNoDelay(true)
     this.deadline(SCREEN_CONNECT_TIMEOUT_MS)
-    const reader = new FrameReader((frame) => {
-      if (this.stopped) return
-      if (!this.ready && frame.type === 'screen-ready' && frame.sessionId === opts.sessionId) {
-        this.ready = true
-        clearTimeout(this.timer)
-        opts.onReady()
-        this.schedule()
-        return
-      }
-      if (!this.ready || !this.waiting || this.header || frame.type !== 'screen-frame' ||
-          frame.sessionId !== opts.sessionId || frame.seq !== this.sequence) {
-        this.end('protocol-error'); return
-      }
-      this.header = frame
-      this.body = Buffer.alloc(frame.len)
-      this.offset = 0
-      reader.expectRaw(frame.len)
-    }, (chunk) => {
-      if (this.stopped) return
-      const body = this.body
-      const header = this.header
-      if (!body || !header || this.offset + chunk.length > body.length) { this.end('protocol-error'); return }
-      chunk.copy(body, this.offset)
-      this.offset += chunk.length
-      if (this.offset !== body.length) return
-      const size = screenImageSize(body)
-      if (!size || size.width !== header.width || size.height !== header.height) { this.end('protocol-error'); return }
-      this.body = null
-      void Promise.resolve().then(() => opts.display(header.seq, body, size.width, size.height)).then(() => {
+    const reader = new FrameReader(
+      (frame) => {
         if (this.stopped) return
-        this.header = null
-        this.waiting = false
-        clearTimeout(this.timer)
-        if (!this.minimized) this.rate.observe(performance.now() - this.sentAt, performance.now())
-        opts.onTarget(this.targetFps)
-        this.schedule()
-      }).catch(() => this.end('protocol-error'))
-    }, () => this.end('protocol-error'))
+        if (!this.ready && frame.type === 'screen-ready' && frame.sessionId === opts.sessionId) {
+          this.ready = true
+          clearTimeout(this.timer)
+          opts.onReady()
+          this.schedule()
+          return
+        }
+        if (
+          !this.ready ||
+          !this.waiting ||
+          this.header ||
+          frame.type !== 'screen-frame' ||
+          frame.sessionId !== opts.sessionId ||
+          frame.seq !== this.sequence
+        ) {
+          this.end('protocol-error')
+          return
+        }
+        this.header = frame
+        this.body = Buffer.alloc(frame.len)
+        this.offset = 0
+        reader.expectRaw(frame.len)
+      },
+      (chunk) => {
+        if (this.stopped) return
+        const body = this.body
+        const header = this.header
+        if (!body || !header || this.offset + chunk.length > body.length) {
+          this.end('protocol-error')
+          return
+        }
+        chunk.copy(body, this.offset)
+        this.offset += chunk.length
+        if (this.offset !== body.length) return
+        const size = screenImageSize(body)
+        if (!size || size.width !== header.width || size.height !== header.height) {
+          this.end('protocol-error')
+          return
+        }
+        this.body = null
+        void Promise.resolve()
+          .then(() => opts.display(header.seq, body, size.width, size.height))
+          .then(() => {
+            if (this.stopped) return
+            this.header = null
+            this.waiting = false
+            clearTimeout(this.timer)
+            if (!this.minimized)
+              this.rate.observe(performance.now() - this.sentAt, performance.now())
+            opts.onTarget(this.targetFps)
+            this.schedule()
+          })
+          .catch(() => this.end('protocol-error'))
+      },
+      () => this.end('protocol-error')
+    )
     this.socket.on('connect', () => {
-      if (!this.stopped) this.socket.write(encodeFrame({ type: 'screen-open', from: opts.selfId, sessionId: opts.sessionId, token: opts.token }))
+      if (!this.stopped)
+        this.socket.write(
+          encodeFrame({
+            type: 'screen-open',
+            from: opts.selfId,
+            sessionId: opts.sessionId,
+            token: opts.token
+          })
+        )
     })
-    this.socket.on('data', chunk => reader.feed(chunk))
+    this.socket.on('data', (chunk) => reader.feed(chunk))
     this.socket.once('error', () => this.end('disconnected'))
     this.socket.once('close', () => this.end('disconnected'))
   }
 
-  get targetFps(): number { return this.minimized ? 3 : this.rate.fps }
+  get targetFps(): number {
+    return this.minimized ? 3 : this.rate.fps
+  }
 
   setMode(mode: ScreenMode): void {
     this.rate.setMode(mode)
@@ -250,13 +329,18 @@ export class ScreenReceiver {
   private schedule(): void {
     clearTimeout(this.scheduled)
     if (this.stopped || !this.ready || this.waiting) return
-    this.scheduled = setTimeout(() => {
-      if (this.stopped) return
-      this.waiting = true
-      this.sentAt = performance.now()
-      this.sequence += 1
-      this.deadline(SCREEN_FRAME_TIMEOUT_MS)
-      this.socket.write(encodeFrame({ type: 'screen-next', sessionId: this.opts.sessionId, seq: this.sequence }))
-    }, Math.max(0, Math.ceil(1000 / this.targetFps - (performance.now() - this.sentAt))))
+    this.scheduled = setTimeout(
+      () => {
+        if (this.stopped) return
+        this.waiting = true
+        this.sentAt = performance.now()
+        this.sequence += 1
+        this.deadline(SCREEN_FRAME_TIMEOUT_MS)
+        this.socket.write(
+          encodeFrame({ type: 'screen-next', sessionId: this.opts.sessionId, seq: this.sequence })
+        )
+      },
+      Math.max(0, Math.ceil(1000 / this.targetFps - (performance.now() - this.sentAt)))
+    )
   }
 }

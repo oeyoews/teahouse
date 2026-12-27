@@ -1,7 +1,14 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { RetryableAsyncValue } from './bounded-cache'
 import { PaddleOcrService, type OrtModule, type RecognitionResult } from './paddleocr'
-import type { OcrBox, OcrLine, OcrResult, OcrToken, OcrWorkerRequest, OcrWorkerResponse } from './ocr'
+import type {
+  OcrBox,
+  OcrLine,
+  OcrResult,
+  OcrToken,
+  OcrWorkerRequest,
+  OcrWorkerResponse
+} from './ocr'
 
 const OCR_MIN_CONFIDENCE = 0.3
 const serviceCache = new RetryableAsyncValue<PaddleOcrService>()

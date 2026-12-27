@@ -35,22 +35,25 @@ describe('长文本发送前确认', () => {
     g.owner.stop()
   })
 
-  it.each(['legacy', 'oversize'] as const)('%s 只在确认后转文件，取消和重复发送不会继续', async reason => {
-    const g = scope()
-    g.checkText.mockResolvedValue(reason)
-    const cancel = g.choose(long)
-    await Promise.resolve()
-    expect(g.notice.value).toBe(reason)
-    expect(await g.choose(long)).toBe('cancel')
-    g.answer()
-    expect(await cancel).toBe('cancel')
-    const send = g.choose(long)
-    await Promise.resolve()
-    g.answer(true)
-    expect(await send).toBe('file')
-    expect(g.checking.value).toBe(false)
-    g.owner.stop()
-  })
+  it.each(['legacy', 'oversize'] as const)(
+    '%s 只在确认后转文件，取消和重复发送不会继续',
+    async (reason) => {
+      const g = scope()
+      g.checkText.mockResolvedValue(reason)
+      const cancel = g.choose(long)
+      await Promise.resolve()
+      expect(g.notice.value).toBe(reason)
+      expect(await g.choose(long)).toBe('cancel')
+      g.answer()
+      expect(await cancel).toBe('cancel')
+      const send = g.choose(long)
+      await Promise.resolve()
+      g.answer(true)
+      expect(await send).toBe('file')
+      expect(g.checking.value).toBe(false)
+      g.owner.stop()
+    }
+  )
 
   it('UTF-8 正文超限先在本地判断，超过文件上限不能确认发送', async () => {
     const g = scope()

@@ -5,13 +5,26 @@ import { ConversationUpdates } from './conversation-updates'
 
 function row(id: string, unread: number): ConvRow {
   return {
-    id, type: 'single', peer_or_group_id: id, last_ts: 10, last_seq: 1, unread,
-    pinned: 0, muted: 0, mentioned: 0, draft: '', preview: '消息', preview_kind: 'text'
+    id,
+    type: 'single',
+    peer_or_group_id: id,
+    last_ts: 10,
+    last_seq: 1,
+    unread,
+    pinned: 0,
+    muted: 0,
+    mentioned: 0,
+    draft: '',
+    preview: '消息',
+    preview_kind: 'text'
   }
 }
 
 function setup() {
-  const rows = new Map([['a', row('a', 2)], ['b', row('b', 1)]])
+  const rows = new Map([
+    ['a', row('a', 2)],
+    ['b', row('b', 1)]
+  ])
   const repo = {
     list: vi.fn(() => [...rows.values()]),
     get: vi.fn((id: string) => rows.get(id)),
@@ -21,10 +34,21 @@ function setup() {
   const totals: number[] = []
   let visible = true
   const updates = new ConversationUpdates({
-    repo, canPublish: () => visible, publish: update => events.push(update),
-    setUnread: count => totals.push(count)
+    repo,
+    canPublish: () => visible,
+    publish: (update) => events.push(update),
+    setUnread: (count) => totals.push(count)
   })
-  return { rows, repo, events, totals, updates, visible: (value: boolean) => { visible = value } }
+  return {
+    rows,
+    repo,
+    events,
+    totals,
+    updates,
+    visible: (value: boolean) => {
+      visible = value
+    }
+  }
 }
 
 describe('主窗会话推送', () => {
@@ -41,7 +65,13 @@ describe('主窗会话推送', () => {
     await Promise.resolve()
     expect(repo.list).not.toHaveBeenCalled()
     expect(repo.get.mock.calls).toEqual([['a'], ['b']])
-    expect(events).toMatchObject([{ revision: 1, changed: [{ id: 'a', unread: 4, lastSeq: 12, mentioned: true }], removed: ['b'] }])
+    expect(events).toMatchObject([
+      {
+        revision: 1,
+        changed: [{ id: 'a', unread: 4, lastSeq: 12, mentioned: true }],
+        removed: ['b']
+      }
+    ])
     expect(totals).toEqual([3, 4])
     expect(updates.snapshot()).toMatchObject({ revision: 1, rows: [{ id: 'a', unread: 4 }] })
   })
@@ -67,7 +97,9 @@ describe('主窗会话推送', () => {
     visible(true)
     updates.flush()
     updates.flush()
-    expect(events).toMatchObject([{ revision: 1, changed: [{ id: 'a', unread: 0 }], removed: ['b'] }])
+    expect(events).toMatchObject([
+      { revision: 1, changed: [{ id: 'a', unread: 0 }], removed: ['b'] }
+    ])
   })
 
   it('导入后重算角标，恢复时发送含后续变化的完整快照', async () => {

@@ -10,14 +10,20 @@ import { join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 
 const [binArg, outputArg, mode] = process.argv.slice(2)
-assert(binArg && outputArg && (!mode || mode === '--settings-only') && process.platform === 'darwin', 'usage: node scripts/bench-desktop-ui.mjs <Mac app executable> <new results directory> [--settings-only]')
-const executable = resolve(binArg), output = resolve(outputArg)
+assert(
+  binArg && outputArg && (!mode || mode === '--settings-only') && process.platform === 'darwin',
+  'usage: node scripts/bench-desktop-ui.mjs <Mac app executable> <new results directory> [--settings-only]'
+)
+const executable = resolve(binArg),
+  output = resolve(outputArg)
 await access(executable)
 await mkdir(output) // Never overwrite a previous run.
 const profile = await mkdtemp(join(tmpdir(), 'teahouse-render-bench-'))
 const policy = join(profile, 'network.sb')
 const db = join(profile, 'data/db/chat.db')
-let child, closed, nextId = 0
+let child,
+  closed,
+  nextId = 0
 const sockets = new Set()
 const results = { viewport: null, samples: {}, screenshots: [], messages: [50, 300], contacts: 180 }
 const directoryHeadings = 1 + 6 + 18 // company, departments and teams
@@ -30,12 +36,12 @@ async function fixturePorts() {
   udp.bind(0, '127.0.0.1')
   await once(udp, 'listening')
   const udpPort = udp.address().port
-  await new Promise(resolve => udp.close(resolve))
+  await new Promise((resolve) => udp.close(resolve))
   const tcp = createServer()
   tcp.listen(0, '127.0.0.1')
   await once(tcp, 'listening')
   const tcpPort = tcp.address().port
-  await new Promise(resolve => tcp.close(resolve))
+  await new Promise((resolve) => tcp.close(resolve))
   return { PANTRY_UDP_PORT: String(udpPort), PANTRY_TCP_PORT: String(tcpPort) }
 }
 async function until(fn, label) {
@@ -52,36 +58,55 @@ async function page(hash) {
     try {
       const [port] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')
       const pages = await (await fetch(`http://127.0.0.1:${Number(port)}/json/list`)).json()
-      return pages.find(p => p.type === 'page' && p.url.startsWith('file:') && p.url.split('#')[0].endsWith('/index.html') && (p.url.split('#')[1] ?? '') === hash)
-    } catch { return null }
+      return pages.find(
+        (p) =>
+          p.type === 'page' &&
+          p.url.startsWith('file:') &&
+          p.url.split('#')[0].endsWith('/index.html') &&
+          (p.url.split('#')[1] ?? '') === hash
+      )
+    } catch {
+      return null
+    }
   }, `connect ${hash}`)
   const ws = new WebSocket(target.webSocketDebuggerUrl)
   sockets.add(ws)
   await once(ws, 'open')
-  ws.addEventListener('close', () => { if (sockets.has(ws)) console.warn('renderer disconnected', hash || 'main') })
-  ws.addEventListener('message', e => {
+  ws.addEventListener('close', () => {
+    if (sockets.has(ws)) console.warn('renderer disconnected', hash || 'main')
+  })
+  ws.addEventListener('message', (e) => {
     const { method, params } = JSON.parse(e.data)
-    if (method === 'Inspector.targetCrashed' || method === 'Runtime.exceptionThrown') console.error(method, params)
-    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') console.error('renderer:', params.args.map(a => a.description ?? a.value).join(' '))
+    if (method === 'Inspector.targetCrashed' || method === 'Runtime.exceptionThrown')
+      console.error(method, params)
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error')
+      console.error('renderer:', params.args.map((a) => a.description ?? a.value).join(' '))
   })
-  const rpc = (method, params) => new Promise((res, rej) => {
-    const id = ++nextId
-    const receive = e => {
-      const msg = JSON.parse(e.data)
-      if (msg.id !== id) return
-      ws.removeEventListener('message', receive)
-      clearTimeout(timer)
-      if (msg.error || msg.result.exceptionDetails) rej(Error(JSON.stringify(msg.error ?? msg.result.exceptionDetails)))
-      else res(msg.result)
-    }
-    const timer = setTimeout(() => { ws.removeEventListener('message', receive); rej(Error(`CDP timeout: ${method} ${params.expression?.slice(0, 110) ?? ''}`)) }, 30000)
-    ws.addEventListener('message', receive)
-    ws.send(JSON.stringify({ id, method, params }))
-  })
+  const rpc = (method, params) =>
+    new Promise((res, rej) => {
+      const id = ++nextId
+      const receive = (e) => {
+        const msg = JSON.parse(e.data)
+        if (msg.id !== id) return
+        ws.removeEventListener('message', receive)
+        clearTimeout(timer)
+        if (msg.error || msg.result.exceptionDetails)
+          rej(Error(JSON.stringify(msg.error ?? msg.result.exceptionDetails)))
+        else res(msg.result)
+      }
+      const timer = setTimeout(() => {
+        ws.removeEventListener('message', receive)
+        rej(Error(`CDP timeout: ${method} ${params.expression?.slice(0, 110) ?? ''}`))
+      }, 30000)
+      ws.addEventListener('message', receive)
+      ws.send(JSON.stringify({ id, method, params }))
+    })
   await rpc('Runtime.enable', {})
   return {
-    eval: async expression => (await rpc('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value,
-    shot: async name => {
+    eval: async (expression) =>
+      (await rpc('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }))
+        .result.value,
+    shot: async (name) => {
       await pause(400) // Account for color transitions and the window's first committed paint.
       const { data } = await rpc('Page.captureScreenshot', { format: 'png' })
       await writeFile(join(output, name + '.png'), Buffer.from(data, 'base64'))
@@ -91,9 +116,27 @@ async function page(hash) {
 }
 async function launch() {
   await rm(join(profile, 'DevToolsActivePort'), { force: true })
-  const env = { ...process.env, ...await fixturePorts(), PANTRY_USER_DATA: profile, ELECTRON_DISABLE_SANDBOX: '1' }
+  const env = {
+    ...process.env,
+    ...(await fixturePorts()),
+    PANTRY_USER_DATA: profile,
+    ELECTRON_DISABLE_SANDBOX: '1'
+  }
   delete env.ELECTRON_RUN_AS_NODE
-  child = spawn('/usr/bin/sandbox-exec', ['-f', policy, executable, '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-background-timer-throttling', '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0'], { env, stdio: ['ignore', 'ignore', 'inherit'] })
+  child = spawn(
+    '/usr/bin/sandbox-exec',
+    [
+      '-f',
+      policy,
+      executable,
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-background-timer-throttling',
+      '--remote-debugging-address=127.0.0.1',
+      '--remote-debugging-port=0'
+    ],
+    { env, stdio: ['ignore', 'ignore', 'inherit'] }
+  )
   closed = once(child, 'close')
   const p = await page('')
   await until(() => p.eval('!!document.querySelector(".shell")'), 'main mounted')
@@ -105,7 +148,11 @@ async function stop() {
   if (child && child.exitCode === null && !child.signalCode) {
     child.kill('SIGTERM')
     const timer = setTimeout(() => child?.kill('SIGKILL'), 5000)
-    try { await closed } finally { clearTimeout(timer) }
+    try {
+      await closed
+    } finally {
+      clearTimeout(timer)
+    }
   }
   child = undefined
 }
@@ -201,49 +248,92 @@ async function directory(p) {
 try {
   peerSink.bind(0, '127.0.0.1')
   await once(peerSink, 'listening')
-  await writeFile(policy, `(version 1)
+  await writeFile(
+    policy,
+    `(version 1)
 (allow default)
 (deny network-outbound)
 (deny network-inbound)
 (allow network-outbound (remote tcp "localhost:*") (remote udp "localhost:*") (prefix "/var/folders/") (prefix "/private/var/folders/") (prefix "/tmp/") (prefix "/private/tmp/"))
 (allow network-inbound (local tcp "localhost:*") (local udp "localhost:*"))
-(allow network-bind)`)
-  await writeFile(join(profile, 'config.json'), JSON.stringify({ nick: '界面测试', setupDone: true, autoLaunch: false, notifications: false, nwtEnabled: false, language: 'zh-CN', theme: 'light', fontScale: 100 }))
+(allow network-bind)`
+  )
+  await writeFile(
+    join(profile, 'config.json'),
+    JSON.stringify({
+      nick: '界面测试',
+      setupDone: true,
+      autoLaunch: false,
+      notifications: false,
+      nwtEnabled: false,
+      language: 'zh-CN',
+      theme: 'light',
+      fontScale: 100
+    })
+  )
   await launch()
-  await until(() => access(db).then(() => true, () => false), 'fixture schema')
+  await until(
+    () =>
+      access(db).then(
+        () => true,
+        () => false
+      ),
+    'fixture schema'
+  )
   await stop()
   seed(peerSink.address().port)
   const p = await launch()
-  results.viewport = await p.eval('({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,engine:navigator.userAgent})')
+  results.viewport = await p.eval(
+    '({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,engine:navigator.userAgent})'
+  )
   if (mode !== '--settings-only') await exerciseWorkspace(p)
   await exerciseSettings(p)
   if (mode !== '--settings-only') {
     await writeFile(join(output, 'timings.json'), JSON.stringify(results, null, 2) + '\n')
     for (const [name, arr] of Object.entries(results.samples)) {
-      const sorted = arr.slice().sort((a,b) => a-b)
-      console.log(`${name}: ${sorted[Math.floor(sorted.length/2)].toFixed(3)} ms median of ${arr.length} batches`)
+      const sorted = arr.slice().sort((a, b) => a - b)
+      console.log(
+        `${name}: ${sorted[Math.floor(sorted.length / 2)].toFixed(3)} ms median of ${arr.length} batches`
+      )
     }
   }
   console.log(output)
 } finally {
   await stop()
-  try { peerSink.close() } catch { /* bind may have failed */ }
+  try {
+    peerSink.close()
+  } catch {
+    /* bind may have failed */
+  }
   await rm(profile, { recursive: true, force: true })
 }
 
 async function exerciseWorkspace(p) {
-  await until(() => p.eval(`!!document.querySelector('.conv-list li[aria-setsize="12"] .conv')`), 'conversations')
+  await until(
+    () => p.eval(`!!document.querySelector('.conv-list li[aria-setsize="12"] .conv')`),
+    'conversations'
+  )
   console.log('opening fixture chat')
   await p.eval("document.querySelector('.conv-list .conv').click()")
-  await until(() => p.eval("document.querySelectorAll('.msgs .row').length===50"), 'first message page')
+  await until(
+    () => p.eval("document.querySelectorAll('.msgs .row').length===50"),
+    'first message page'
+  )
   await typing(p, 50)
   await p.shot('chat-light')
-  for (let target=100; target<=300; target+=50) {
-    await p.eval(`(async()=>{await ${yieldTask};await ${yieldTask};const el=document.querySelector('.msgs');el.scrollTop=0;el.dispatchEvent(new Event('scroll'))})()`)
-    await until(() => p.eval(`document.querySelectorAll('.msgs .row').length===${target}`), `page ${target}`)
+  for (let target = 100; target <= 300; target += 50) {
+    await p.eval(
+      `(async()=>{await ${yieldTask};await ${yieldTask};const el=document.querySelector('.msgs');el.scrollTop=0;el.dispatchEvent(new Event('scroll'))})()`
+    )
+    await until(
+      () => p.eval(`document.querySelectorAll('.msgs .row').length===${target}`),
+      `page ${target}`
+    )
   }
   await typing(p, 300)
-  await p.eval(`(() => { const el=document.querySelector('.msgs'); el.scrollTop=el.scrollHeight })()`)
+  await p.eval(
+    `(() => { const el=document.querySelector('.msgs'); el.scrollTop=el.scrollHeight })()`
+  )
   await p.eval("window.pantry.saveAppSettings({theme:'dark'})")
   await until(() => p.eval("document.documentElement.dataset.theme==='dark'"), 'dark theme')
   await p.shot('chat-dark')
@@ -252,22 +342,35 @@ async function exerciseWorkspace(p) {
     el.value='isolation-fixture-message'; el.dispatchEvent(new Event('input',{bubbles:true}))
     return Promise.resolve().then(()=>btn.click())
   })()`)
-  await until(() => p.eval(`document.querySelector('.msgs .row:last-of-type')?.textContent.includes('isolation-fixture-message') || [...document.querySelectorAll('.msgs .bubble')].at(-1)?.textContent.includes('isolation-fixture-message')`), 'new message reflected in timeline')
+  await until(
+    () =>
+      p.eval(
+        `document.querySelector('.msgs .row:last-of-type')?.textContent.includes('isolation-fixture-message') || [...document.querySelectorAll('.msgs .bubble')].at(-1)?.textContent.includes('isolation-fixture-message')`
+      ),
+    'new message reflected in timeline'
+  )
   await p.eval("window.pantry.saveAppSettings({theme:'light'})")
-  await p.eval("document.querySelector('button[aria-label=\"通讯录\"]').click()")
-  await until(() => p.eval(`!!document.querySelector('.tree li[aria-setsize="${expandedRows}"] .peer')`), 'address book')
+  await p.eval('document.querySelector(\'button[aria-label="通讯录"]\').click()')
+  await until(
+    () => p.eval(`!!document.querySelector('.tree li[aria-setsize="${expandedRows}"] .peer')`),
+    'address book'
+  )
   await directory(p)
-  assert.equal(await p.eval(`(async()=>{
+  assert.equal(
+    await p.eval(`(async()=>{
     const root=document.querySelector('.tree-row.group')
     const team=()=>[...document.querySelectorAll('.tree-row.group')].find(e=>e.textContent.includes('小组 1'))
     team().click(); await Promise.resolve()
     root.click(); await Promise.resolve(); root.click(); await Promise.resolve()
     if(team().getAttribute('aria-expanded')!=='false') return false
     team().click(); await Promise.resolve(); return team().closest('li').getAttribute('aria-setsize')==='${expandedRows}'
-  })()`), true, 'nested collapse state must survive closing and reopening an ancestor')
+  })()`),
+    true,
+    'nested collapse state must survive closing and reopening an ancestor'
+  )
   await p.eval("document.querySelector('.tree-row.peer').click()")
   await p.shot('contacts')
-  await p.eval("document.querySelector('button.rail-btn[aria-label=\"文件柜\"]').click()")
+  await p.eval('document.querySelector(\'button.rail-btn[aria-label="文件柜"]\').click()')
   await until(() => p.eval("!!document.querySelector('.cabinet-pane')"), 'file cabinet')
   await p.shot('cabinet')
 }
@@ -275,17 +378,30 @@ async function exerciseWorkspace(p) {
 async function exerciseSettings(p) {
   await p.eval("window.pantry.openSettings('network')")
   const settings = await page('/settings/network')
-  await until(() => settings.eval("!!document.querySelector('.compat-switch .n-switch')"), 'network settings')
-  assert.equal(await settings.eval(`(async()=>{
+  await until(
+    () => settings.eval("!!document.querySelector('.compat-switch .n-switch')"),
+    'network settings'
+  )
+  assert.equal(
+    await settings.eval(`(async()=>{
     const d=document.querySelector('details.protocol-options'), s=d?.querySelector('summary')
     if(!d || !s || d.open || getComputedStyle(s).display!=='list-item') return false
     s.focus(); s.click(); await Promise.resolve()
     if(!d.open || !d.querySelector('select').offsetWidth) return false
     s.click(); await Promise.resolve(); return !d.open
-  })()`), true, 'native protocol disclosure lost its marker or cannot toggle')
+  })()`),
+    true,
+    'native protocol disclosure lost its marker or cannot toggle'
+  )
   await settings.shot('settings')
-  await p.eval("window.pantry.saveAppSettings({fontScale:125})")
-  await until(() => settings.eval("innerWidth < 540"), 'settings at 125 percent desktop zoom')
-  assert.equal(await settings.eval("document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.compat-control .n-switch').getBoundingClientRect().right <= innerWidth + 1"), true, 'settings overflow at 125 percent')
+  await p.eval('window.pantry.saveAppSettings({fontScale:125})')
+  await until(() => settings.eval('innerWidth < 540'), 'settings at 125 percent desktop zoom')
+  assert.equal(
+    await settings.eval(
+      "document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.compat-control .n-switch').getBoundingClientRect().right <= innerWidth + 1"
+    ),
+    true,
+    'settings overflow at 125 percent'
+  )
   await settings.shot('settings-125')
 }

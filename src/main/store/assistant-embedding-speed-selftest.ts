@@ -25,7 +25,11 @@ export function mockSearchModel(directQuestion?: string) {
       const message = { role: 'assistant', content: '没有找到。' }
       return JSON.stringify({ choices: [{ message, finish_reason: 'stop' }] })
     }
-    const call = { type: 'function', id: 'search_1', function: { name: 'search_messages', arguments: '{}' } }
+    const call = {
+      type: 'function',
+      id: 'search_1',
+      function: { name: 'search_messages', arguments: '{}' }
+    }
     const message = { role: 'assistant', content: null, tool_calls: [call] }
     return JSON.stringify({ choices: [{ message, finish_reason: 'tool_calls' }] })
   }
@@ -34,7 +38,11 @@ export function mockSearchModel(directQuestion?: string) {
     for (const body of plans) {
       assert.doesNotMatch(body, privateText)
       const { messages, tools } = JSON.parse(body)
-      assert(tools.some((tool: { function: { name: string } }) => tool.function.name === 'search_messages'))
+      assert(
+        tools.some(
+          (tool: { function: { name: string } }) => tool.function.name === 'search_messages'
+        )
+      )
       const prompt = JSON.parse(messages.at(-1).content)
       assert.deepEqual(prompt.messages ?? [], [])
       if (!prompt.toolResults?.length) continue
@@ -54,7 +62,8 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
   const db = openMemoryDatabase()
   const now = Date.now
   const model = mockSearchModel()
-  let status = 504, requests = 0
+  let status = 504,
+    requests = 0
   const server = createServer(async (req, res) => {
     let body = ''
     req.setEncoding('utf8')
@@ -69,7 +78,11 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
       const turn = model.respond(body)
       if (turn) return res.end(turn)
       const content = body.includes('matches') ? '{"matches":[1]}' : '访客账号还在审批中 [1]'
-      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }] }))
+      res.end(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }]
+        })
+      )
     } else res.writeHead(404).end()
   })
   try {
@@ -78,25 +91,49 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
     const address = server.address()
     assert(address && typeof address !== 'string')
     const chat: AssistantEndpoint = {
-      protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
+      protocol: 'chat',
+      baseUrl: 'http://127.0.0.1:' + address.port,
+      model: 'test',
+      effort: 'default',
+      adaptive: false
     }
     const embedding: AssistantEndpoint = { ...chat, protocol: 'embedding' }
     const config = await AssistantConfig.open(dir)
     const service = new AssistantService({
-      config, database: () => db, adapterAddress: () => undefined,
-      nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => 'self',
-      updated: () => {}, unread: () => {}
+      config,
+      database: () => db,
+      adapterAddress: () => undefined,
+      nameOf: () => '陈思远',
+      selfName: () => '周宁',
+      selfId: () => 'self',
+      updated: () => {},
+      unread: () => {}
     })
     await service.save({ revision: 0, enabled: true, chat, embedding })
     const noon = new Date().setHours(12, 0, 0, 0)
     Date.now = () => noon
-    const messages = new MsgRepo(db), convId = new ConvRepo(db).ensureSingle('lin')
+    const messages = new MsgRepo(db),
+      convId = new ConvRepo(db).ensureSingle('lin')
     const base = { convId, senderId: 'lin', isMine: false, status: 'sent', kind: 'text' } as const
-    messages.insert({ ...base, id: 'origin', ts: noon - 86400_000, content: '访客账号还在审批中，通过后我通知你。' })
-    messages.insert({ ...base, id: 'later', ts: noon - 3600_000, content: '外部同事的登录权限已经开通了。' })
+    messages.insert({
+      ...base,
+      id: 'origin',
+      ts: noon - 86400_000,
+      content: '访客账号还在审批中，通过后我通知你。'
+    })
+    messages.insert({
+      ...base,
+      id: 'later',
+      ts: noon - 3600_000,
+      content: '外部同事的登录权限已经开通了。'
+    })
     const search = async (briefLookup?: boolean) => {
       const text = briefLookup ? '今天有什么需要我跟进的？' : '谁发过访客账号？'
-      const answer = await service.run(1, { id: 'ask', task: 'ask', text, briefLookup, convId }, () => {})
+      const answer = await service.run(
+        1,
+        { id: 'ask', task: 'ask', text, briefLookup, convId },
+        () => {}
+      )
       assert(answer.ok)
       if (briefLookup) assert.equal(answer.value.briefLookup, 'checked')
       return answer.value.search
@@ -126,7 +163,10 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
     assert.equal(await search(true), 'keyword')
     assert.equal(await search(), 'keyword')
     assert.equal(requests, 6)
-    await service.save({ revision: service.view().revision, embedding: { ...embedding, model: 'other' } })
+    await service.save({
+      revision: service.view().revision,
+      embedding: { ...embedding, model: 'other' }
+    })
     assert(!service.view().embeddingOffline)
     assert.equal(await search(), 'keyword')
     assert.equal(requests, 7)
@@ -139,8 +179,18 @@ export async function verifyAssistantEmbeddingSpeed(): Promise<void> {
 
     // 只有一个候选且已精确命中时不访问向量接口，保留来源以便点击。
     const single = new ConvRepo(db).ensureSingle('other')
-    messages.insert({ ...base, convId: single, id: 'one', ts: noon, content: '访客账号还在审批中。' })
-    const one = await service.run(1, { id: 'one', task: 'ask', convId: single, text: '谁发过访客账号？' }, () => {})
+    messages.insert({
+      ...base,
+      convId: single,
+      id: 'one',
+      ts: noon,
+      content: '访客账号还在审批中。'
+    })
+    const one = await service.run(
+      1,
+      { id: 'one', task: 'ask', convId: single, text: '谁发过访客账号？' },
+      () => {}
+    )
     assert(one.ok && one.value.search === 'keyword' && one.value.sources[0]?.msgId === 'one')
     assert.equal(requests, 8)
     model.verify(/还在审批中|通过后我通知你|登录权限已经开通了/)

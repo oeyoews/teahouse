@@ -23,7 +23,11 @@ export async function verifyAssistantHabits(): Promise<void> {
     for await (const chunk of req) body += chunk
     bodies.push(body)
     res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: answer }, finish_reason: 'stop' }] }))
+    res.end(
+      JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: answer }, finish_reason: 'stop' }]
+      })
+    )
   })
   try {
     server.listen(0, '127.0.0.1')
@@ -31,21 +35,47 @@ export async function verifyAssistantHabits(): Promise<void> {
     const address = server.address()
     assert(address && typeof address !== 'string')
     const chat: AssistantEndpoint = {
-      protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
+      protocol: 'chat',
+      baseUrl: 'http://127.0.0.1:' + address.port,
+      model: 'test',
+      effort: 'default',
+      adaptive: false
     }
-    const open = async (id = 'self') => new AssistantService({
-      config: await AssistantConfig.open(dir), database: () => db, adapterAddress: () => undefined,
-      nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => id, updated: () => {}, unread: () => {}
-    })
+    const open = async (id = 'self') =>
+      new AssistantService({
+        config: await AssistantConfig.open(dir),
+        database: () => db,
+        adapterAddress: () => undefined,
+        nameOf: () => '陈思远',
+        selfName: () => '周宁',
+        selfId: () => id,
+        updated: () => {},
+        unread: () => {}
+      })
     let service = await open()
-    const messages = new MsgRepo(db), convs = new ConvRepo(db)
-    const convId = convs.ensureSingle('chen'), other = convs.ensureGroup('project')
+    const messages = new MsgRepo(db),
+      convs = new ConvRepo(db)
+    const convId = convs.ensureSingle('chen'),
+      other = convs.ensureGroup('project')
     const save = async (patch: Omit<AssistantPatch, 'revision'>) =>
       service.save({ revision: service.view().revision, ...patch })
     const list = () => service.habits({ action: 'list' })
-    const apply = (token: string) => service.habits({ action: 'apply', convId, token, style: 'polite' })
-    const own = { convId, kind: 'text', status: 'sent', senderId: 'self', isMine: true, ts: Date.now() } as const
-    const send = (id: string, content: string, extra: Partial<NewMessage> = {}, revision = service.view().revision) => {
+    const apply = (token: string) =>
+      service.habits({ action: 'apply', convId, token, style: 'polite' })
+    const own = {
+      convId,
+      kind: 'text',
+      status: 'sent',
+      senderId: 'self',
+      isMine: true,
+      ts: Date.now()
+    } as const
+    const send = (
+      id: string,
+      content: string,
+      extra: Partial<NewMessage> = {},
+      revision = service.view().revision
+    ) => {
       messages.insert({ ...own, id, content, ...extra })
       service.sentText(msgRowToView(messages.get(id)!), revision)
     }
@@ -81,7 +111,7 @@ export async function verifyAssistantHabits(): Promise<void> {
     const [suggestion] = list()
     assert.equal(suggestion.suggested, 'polite')
     assert.equal(suggestion.applied, undefined)
-    assert.deepEqual(suggestion.sources.map(s => s.text).sort(), [...samples].sort())
+    assert.deepEqual(suggestion.sources.map((s) => s.text).sort(), [...samples].sort())
     assert.throws(() => apply(partial.token), /stale/)
     assert.equal(bodies.length, 0)
 
@@ -91,15 +121,27 @@ export async function verifyAssistantHabits(): Promise<void> {
     messages.insert({ ...incoming, id: 'question', content: '资料收到了吗？' })
     messages.insert({ ...incoming, id: 'group', convId: other })
     const prompt = async (task: AssistantRequest['task'] = 'reply', scope = convId) => {
-      answer = task === 'reply' ? '{"suggestions":["我确认一下"]}' :
-        task === 'recap' ? '{"points":[{"text":"会议室已预订","source":1}]}' : '可以参会'
-      const result = await service.run(1, {
-        id: 'habit', task, convId: scope, messageId: scope === other ? 'group' : 'question', text: '可以参会'
-      }, () => {})
+      answer =
+        task === 'reply'
+          ? '{"suggestions":["我确认一下"]}'
+          : task === 'recap'
+            ? '{"points":[{"text":"会议室已预订","source":1}]}'
+            : '可以参会'
+      const result = await service.run(
+        1,
+        {
+          id: 'habit',
+          task,
+          convId: scope,
+          messageId: scope === other ? 'group' : 'question',
+          text: '可以参会'
+        },
+        () => {}
+      )
       assert(result.ok)
       assert.equal(bodies.length, 1)
       const body = bodies.pop()!
-      assert(!samples.some(text => body.includes(text)))
+      assert(!samples.some((text) => body.includes(text)))
       const [system] = JSON.parse(body).messages
       assert.equal(system.role, 'system')
       return system.content as string
@@ -109,16 +151,20 @@ export async function verifyAssistantHabits(): Promise<void> {
     assert.equal(apply(suggestion.token)[0].applied, 'polite')
     send('fixed', '请您再看一下')
     assert.equal(list()[0].sources.length, 3)
-    const file = join(dir, 'assistant-habits-' + createHash('sha256').update('self').digest('hex') + '.json')
+    const file = join(
+      dir,
+      'assistant-habits-' + createHash('sha256').update('self').digest('hex') + '.json'
+    )
     const stored = readFileSync(file, 'utf8')
-    assert(!samples.some(text => stored.includes(text)))
+    assert(!samples.some((text) => stored.includes(text)))
     assert.deepEqual((await open('another')).habits({ action: 'list' }), [])
     service = await open()
     const personalized = await prompt()
     assert.match(personalized, confirmed)
     assert.match(personalized, /礼貌周到/)
     assert.doesNotMatch(await prompt('reply', other), confirmed)
-    for (const task of ['ask', 'rewrite', 'recap'] as const) assert.doesNotMatch(await prompt(task), confirmed)
+    for (const task of ['ask', 'rewrite', 'recap'] as const)
+      assert.doesNotMatch(await prompt(task), confirmed)
     await save({ replyStyle: 'concise' })
     const manual = await prompt()
     assert.match(manual, /简短直接/)
@@ -156,21 +202,24 @@ export async function verifyAssistantHabits(): Promise<void> {
     messages.recall('again0')
     service.invalidate(convId)
     service.forgetReferences(convId, 'again0')
-    assert(!list().some(h => h.applied || h.sources.some(s => s.msgId === 'again0')))
+    assert(!list().some((h) => h.applied || h.sources.some((s) => s.msgId === 'again0')))
     send('prior', '请您核对')
     await save({ excluded: [convId] })
     send('excluded', '劳烦您了')
     send('elsewhere', '谢谢您了', { convId: other })
     await save({ excluded: [] })
     service = await open()
-    assert.deepEqual(list().map(h => h.convId), [other])
+    assert.deepEqual(
+      list().map((h) => h.convId),
+      [other]
+    )
     send('new', '辛苦您啦')
     assert.equal(list().length, 2)
     for (let i = 0; i < 15; i++) send('cap' + i, String.fromCharCode(0x4e30 + i) + '已经处理好了')
-    const recent = list().find(item => item.convId === convId)!
+    const recent = list().find((item) => item.convId === convId)!
     assert.equal(recent.sources.length, 12)
     assert.equal(recent.sources[0].msgId, 'cap14')
-    assert(!recent.sources.some(s => s.msgId === 'cap2'))
+    assert(!recent.sources.some((s) => s.msgId === 'cap2'))
     assert.deepEqual(service.habits({ action: 'clear' }), [])
     service = await open()
     assert.deepEqual(list(), [])

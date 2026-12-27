@@ -19,7 +19,10 @@ class TestWorker {
   postMessage = vi.fn()
   terminate = vi.fn()
 
-  constructor(readonly url: URL, readonly options: WorkerOptions) {
+  constructor(
+    readonly url: URL,
+    readonly options: WorkerOptions
+  ) {
     workers.push(this)
   }
 
@@ -77,7 +80,12 @@ async function nextWorker(): Promise<TestWorker> {
 describe('图片 OCR Worker 生命周期', () => {
   it('解码开始即互斥，取消后迟到位图只释放，不启动模型或污染缓存', async () => {
     let resolveBitmap!: (value: TestBitmap) => void
-    decode.mockImplementationOnce(() => new Promise<TestBitmap>((resolve) => { resolveBitmap = resolve }))
+    decode.mockImplementationOnce(
+      () =>
+        new Promise<TestBitmap>((resolve) => {
+          resolveBitmap = resolve
+        })
+    )
     expect(workers).toHaveLength(0)
     const pending = client.recognizeImageText(params('cancelled'))
     const rejected = expect(pending).rejects.toMatchObject({ name: 'AbortError' })
@@ -100,7 +108,10 @@ describe('图片 OCR Worker 生命周期', () => {
       pendingDecodes += 1
       maxPendingDecodes = Math.max(maxPendingDecodes, pendingDecodes)
       return new Promise<TestBitmap>((resolve) => {
-        resolvers.push((bitmap) => { pendingDecodes -= 1; resolve(bitmap) })
+        resolvers.push((bitmap) => {
+          pendingDecodes -= 1
+          resolve(bitmap)
+        })
       })
     })
     for (let i = 0; i < 4; i++) {
@@ -156,10 +167,18 @@ describe('图片 OCR Worker 生命周期', () => {
   })
 
   it('大图缩小解码并转移像素缓冲，命中缓存不会解码或创建 Worker', async () => {
-    const pending = client.recognizeImageText({ ...params(), naturalWidth: 4400, naturalHeight: 22 })
+    const pending = client.recognizeImageText({
+      ...params(),
+      naturalWidth: 4400,
+      naturalHeight: 22
+    })
     const instance = await nextWorker()
     const request = instance.request()
-    expect(decode.mock.calls[0][1]).toEqual({ resizeWidth: 2200, resizeHeight: 11, resizeQuality: 'high' })
+    expect(decode.mock.calls[0][1]).toEqual({
+      resizeWidth: 2200,
+      resizeHeight: 11,
+      resizeQuality: 'high'
+    })
     expect(instance.url.protocol).toBe('file:')
     expect(instance.options.type).toBe('module')
     expect(request.assetBase).toBe('file:///app/out/renderer/ocr/')

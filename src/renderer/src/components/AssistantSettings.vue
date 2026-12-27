@@ -2,7 +2,13 @@
 import '../styles/choices.css'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { NButton, NInput, NSwitch } from 'naive-ui'
-import { assistantName, assistantNeedsTrust, replyStyles, type AssistantPatch, type ReplyStyle } from '../../../shared/assistant'
+import {
+  assistantName,
+  assistantNeedsTrust,
+  replyStyles,
+  type AssistantPatch,
+  type ReplyStyle
+} from '../../../shared/assistant'
 import { useAssistantStore } from '../stores/assistant'
 import { assistantError } from '../utils/assistant'
 import { isPlainEscape } from '../utils/escape'
@@ -33,11 +39,18 @@ const nameInput = ref<InstanceType<typeof NInput>>()
 const heading = ref<HTMLElement>()
 const root = ref<HTMLElement>()
 let previous = ''
-const title = computed(() => ({
-  home: props.embedded ? tr('个人助手') : tr('助手设置'),
-  setup: tr('给助手取个名字'), rename: tr('修改助手名字'),
-  chat: tr('对话模型'), embedding: tr('Embedding 模型'), replyStyle: tr('回复习惯'), exclude: tr('排除的会话')
-})[page.value])
+const title = computed(
+  () =>
+    ({
+      home: props.embedded ? tr('个人助手') : tr('助手设置'),
+      setup: tr('给助手取个名字'),
+      rename: tr('修改助手名字'),
+      chat: tr('对话模型'),
+      embedding: tr('Embedding 模型'),
+      replyStyle: tr('回复习惯'),
+      exclude: tr('排除的会话')
+    })[page.value]
+)
 const examples = computed(() => ({
   auto: { label: tr('贴合对话'), sample: tr('资料收到了，谢谢。') },
   concise: { label: tr('简短直接'), sample: tr('收到，谢谢。') },
@@ -45,16 +58,27 @@ const examples = computed(() => ({
   casual: { label: tr('轻松自然'), sample: tr('收到了，谢啦！') }
 }))
 const options = computed(() => thinkingChoices(settings.value.chat?.protocol === 'claude'))
-const needsChatSetup = computed(() => !settings.value.chat || settings.value.missingChatKey || assistantNeedsTrust(settings.value.chat))
+const needsChatSetup = computed(
+  () =>
+    !settings.value.chat ||
+    settings.value.missingChatKey ||
+    assistantNeedsTrust(settings.value.chat)
+)
 const current = computed(() => thinkingValue(settings.value.chat))
-const effortLabel = computed(() => options.value.find(item => item.value === current.value)?.label)
+const effortLabel = computed(
+  () => options.value.find((item) => item.value === current.value)?.label
+)
 const embeddingLabel = computed(() => {
   if (!settings.value.embedding) return tr('关键词查找')
-  return settings.value.embeddingOffline || settings.value.missingEmbeddingKey ? tr('暂用关键词') : tr('关键词 + 语义')
+  return settings.value.embeddingOffline || settings.value.missingEmbeddingKey
+    ? tr('暂用关键词')
+    : tr('关键词 + 语义')
 })
-const followUpHelp = computed(() => settings.value.hints
-  ? tr('只在当前会话提醒待回复的问题、已答应的事和审批进展。本机判断，不调用模型。')
-  : tr('先打开「在输入框旁提示」。'))
+const followUpHelp = computed(() =>
+  settings.value.hints
+    ? tr('只在当前会话提醒待回复的问题、已答应的事和审批进展。本机判断，不调用模型。')
+    : tr('先打开「在输入框旁提示」。')
+)
 
 function focusName(): void {
   void nextTick(() => {
@@ -84,11 +108,13 @@ function open(next: Page): void {
   if (next === 'replyStyle') readStyle()
   page.value = next
   if (naming.value) focusName()
-  else void nextTick(() => {
-    const target = next === 'home' && root.value?.querySelector<HTMLElement>('[data-open="' + previous + '"]')
-    if (target) target.focus()
-    else heading.value?.focus()
-  })
+  else
+    void nextTick(() => {
+      const target =
+        next === 'home' && root.value?.querySelector<HTMLElement>('[data-open="' + previous + '"]')
+      if (target) target.focus()
+      else heading.value?.focus()
+    })
 }
 
 function close(): void {
@@ -108,7 +134,8 @@ function back(): void {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (!isPlainEscape(event) || (props.embedded && page.value === 'home' && !inlineName.value)) return
+  if (!isPlainEscape(event) || (props.embedded && page.value === 'home' && !inlineName.value))
+    return
   event.preventDefault()
   back()
 }
@@ -181,12 +208,32 @@ function quickThinking(value: Thinking): void {
 </script>
 
 <template>
-  <section ref="root" class="assistant-settings" :class="{ embedded, 'assistant-naming': naming }" @keydown="onKey">
+  <section
+    ref="root"
+    class="assistant-settings"
+    :class="{ embedded, 'assistant-naming': naming }"
+    @keydown="onKey"
+  >
     <header>
-      <button v-if="page !== 'home' && !naming" type="button" class="icon-control back"
-        :aria-label="tr('返回')" :disabled="saving" @click="back"><PantryIcon name="chevron-left" :size="20" /></button>
+      <button
+        v-if="page !== 'home' && !naming"
+        type="button"
+        class="icon-control back"
+        :aria-label="tr('返回')"
+        :disabled="saving"
+        @click="back"
+      >
+        <PantryIcon name="chevron-left" :size="20" />
+      </button>
       <h1 ref="heading" class="pane-title" tabindex="-1">{{ title }}</h1>
-      <button v-if="!embedded" type="button" class="icon-control close" :disabled="saving" :aria-label="tr('关闭')" @click="close">
+      <button
+        v-if="!embedded"
+        type="button"
+        class="icon-control close"
+        :disabled="saving"
+        :aria-label="tr('关闭')"
+        @click="close"
+      >
         <PantryIcon name="x" :size="20" />
       </button>
     </header>
@@ -196,13 +243,21 @@ function quickThinking(value: Thinking): void {
       <div class="assistant-page name-page">
         <AssistantMark class="mark" :size="48" />
         <label for="assistant-name">{{ tr('助手名字') }}</label>
-        <NInput ref="nameInput" v-model:value="name" :disabled="saving" :placeholder="tr('助手名字')"
+        <NInput
+          ref="nameInput"
+          v-model:value="name"
+          :disabled="saving"
+          :placeholder="tr('助手名字')"
           :input-props="{ id: 'assistant-name', spellcheck: false, autocomplete: 'off' }"
-          @keydown.enter="confirmName" @update:value="error = ''" />
+          @keydown.enter="confirmName"
+          @update:value="error = ''"
+        />
         <p v-if="page === 'setup'">{{ tr('以后可以在「助手设置」里修改。') }}</p>
       </div>
       <footer class="assistant-actions">
-        <NButton quaternary :disabled="saving" @click="cancel">{{ page === 'setup' ? tr('稍后再说') : tr('取消') }}</NButton>
+        <NButton quaternary :disabled="saving" @click="cancel">{{
+          page === 'setup' ? tr('稍后再说') : tr('取消')
+        }}</NButton>
         <NButton type="primary" :loading="saving" :disabled="saving" @click="confirmName()">
           {{ page === 'setup' ? tr('下一步') : tr('保存') }}
         </NButton>
@@ -212,68 +267,154 @@ function quickThinking(value: Thinking): void {
       <div class="person">
         <AssistantMark class="mark" :size="embedded ? 34 : 39" />
         <template v-if="inlineName">
-          <NInput ref="nameInput" v-model:value="name" :disabled="saving" :placeholder="tr('助手名字')"
+          <NInput
+            ref="nameInput"
+            v-model:value="name"
+            :disabled="saving"
+            :placeholder="tr('助手名字')"
             :input-props="{ 'aria-label': tr('助手名字'), spellcheck: false, autocomplete: 'off' }"
-            @keydown.enter="confirmName" @update:value="error = ''" />
-          <button type="button" class="icon-control" :disabled="saving" :aria-label="tr('确认名字')" @click="confirmName()">
+            @keydown.enter="confirmName"
+            @update:value="error = ''"
+          />
+          <button
+            type="button"
+            class="icon-control"
+            :disabled="saving"
+            :aria-label="tr('确认名字')"
+            @click="confirmName()"
+          >
             <PantryIcon name="check" />
           </button>
-          <button type="button" class="icon-control" :disabled="saving" :aria-label="tr('取消')" @click="cancel">
+          <button
+            type="button"
+            class="icon-control"
+            :disabled="saving"
+            :aria-label="tr('取消')"
+            @click="cancel"
+          >
             <PantryIcon name="x" />
           </button>
         </template>
         <template v-else>
           <strong class="truncate" :title="settings.name">{{ settings.name }}</strong>
-          <button type="button" data-open="rename" class="icon-control" :disabled="saving" :title="tr('修改助手名字')"
-            :aria-label="tr('修改助手名字')" @click="editName"><PantryIcon name="edit" :size="20" /></button>
+          <button
+            type="button"
+            data-open="rename"
+            class="icon-control"
+            :disabled="saving"
+            :title="tr('修改助手名字')"
+            :aria-label="tr('修改助手名字')"
+            @click="editName"
+          >
+            <PantryIcon name="edit" :size="20" />
+          </button>
           <small>{{ settings.enabled ? tr('已启用') : tr('未启用') }}</small>
-          <NSwitch :value="settings.enabled" :disabled="saving" :aria-label="tr('启用个人助手')" @update:value="toggle" />
+          <NSwitch
+            :value="settings.enabled"
+            :disabled="saving"
+            :aria-label="tr('启用个人助手')"
+            @update:value="toggle"
+          />
         </template>
       </div>
       <div class="group models">
-        <button class="line" data-open="chat" type="button" :disabled="saving" @click="open('chat')">
+        <button
+          class="line"
+          data-open="chat"
+          type="button"
+          :disabled="saving"
+          @click="open('chat')"
+        >
           <PantryIcon name="chat" :size="20" />{{ tr('对话模型') }}
-          <span class="truncate detail" :title="settings.chat?.model" :class="{ accent: !settings.chat }">
+          <span
+            class="truncate detail"
+            :title="settings.chat?.model"
+            :class="{ accent: !settings.chat }"
+          >
             {{ settings.chat?.model || tr('去配置') }}
           </span>
           <PantryIcon name="chevron-right" :size="16" />
         </button>
-        <AssistantOptions v-if="settings.chat" compact :value="current" :label="tr('思考程度')"
-          :options="options" :disabled="saving" @select="quickThinking">
+        <AssistantOptions
+          v-if="settings.chat"
+          compact
+          :value="current"
+          :label="tr('思考程度')"
+          :options="options"
+          :disabled="saving"
+          @select="quickThinking"
+        >
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5a3.5 3.5 0 0 0-6.5 2 3.7 3.7 0 0 0-1.9 6A4 4 0 0 0 6 19a3.3 3.3 0 0 0 6-.5V5Zm0 0a3.5 3.5 0 0 1 6.5 2 3.7 3.7 0 0 1 1.9 6A4 4 0 0 1 18 19a3.3 3.3 0 0 1-6-.5M6 7l2 1m10-1-2 1M5.8 19Q5 15 8 14m10 5q1-4-2-5" />
+            <path
+              d="M12 5a3.5 3.5 0 0 0-6.5 2 3.7 3.7 0 0 0-1.9 6A4 4 0 0 0 6 19a3.3 3.3 0 0 0 6-.5V5Zm0 0a3.5 3.5 0 0 1 6.5 2 3.7 3.7 0 0 1 1.9 6A4 4 0 0 1 18 19a3.3 3.3 0 0 1-6-.5M6 7l2 1m10-1-2 1M5.8 19Q5 15 8 14m10 5q1-4-2-5"
+            />
           </svg>
           {{ tr('思考程度') }}<span class="truncate detail">{{ effortLabel }}</span>
         </AssistantOptions>
-        <button class="line" data-open="embedding" type="button" :disabled="saving" @click="open('embedding')">
+        <button
+          class="line"
+          data-open="embedding"
+          type="button"
+          :disabled="saving"
+          @click="open('embedding')"
+        >
           <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
             <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
             <path d="M4.5 5.5v13c0 3.8 15 3.8 15 0v-13M4.5 12c0 3.8 15 3.8 15 0" />
           </svg>
           {{ tr('Embedding 模型') }}
-          <span class="truncate detail" :class="{ accent: settings.embedding && !settings.embeddingOffline }">{{ embeddingLabel }}</span>
+          <span
+            class="truncate detail"
+            :class="{ accent: settings.embedding && !settings.embeddingOffline }"
+            >{{ embeddingLabel }}</span
+          >
           <PantryIcon name="chevron-right" :size="16" />
         </button>
       </div>
       <div class="group">
-        <button class="line" data-open="replyStyle" type="button" :disabled="saving" @click="open('replyStyle')">
+        <button
+          class="line"
+          data-open="replyStyle"
+          type="button"
+          :disabled="saving"
+          @click="open('replyStyle')"
+        >
           {{ tr('回复习惯') }}
           <span class="detail">{{ examples[settings.replyStyle].label }}</span>
           <PantryIcon name="chevron-right" :size="16" />
         </button>
         <div class="line">
           {{ tr('在输入框旁提示') }}
-          <NSwitch class="push" :value="settings.hints" :disabled="saving" :aria-label="tr('在输入框旁提示')"
-            @update:value="save({ hints: $event })" />
+          <NSwitch
+            class="push"
+            :value="settings.hints"
+            :disabled="saving"
+            :aria-label="tr('在输入框旁提示')"
+            @update:value="save({ hints: $event })"
+          />
         </div>
         <div class="line" :class="{ muted: !settings.hints }" :title="followUpHelp">
           {{ tr('跟进提醒') }}
-          <NSwitch class="push" :value="settings.followUps" :disabled="saving || !settings.hints"
-            :aria-label="tr('跟进提醒')" :aria-description="followUpHelp" @update:value="save({ followUps: $event })" />
+          <NSwitch
+            class="push"
+            :value="settings.followUps"
+            :disabled="saving || !settings.hints"
+            :aria-label="tr('跟进提醒')"
+            :aria-description="followUpHelp"
+            @update:value="save({ followUps: $event })"
+          />
         </div>
-        <button class="line" data-open="exclude" type="button" :disabled="saving" @click="open('exclude')">
+        <button
+          class="line"
+          data-open="exclude"
+          type="button"
+          :disabled="saving"
+          @click="open('exclude')"
+        >
           {{ tr('排除的会话') }}
-          <span class="detail">{{ settings.excluded.length ? tr('{0} 个', { 0: settings.excluded.length }) : tr('无') }}</span>
+          <span class="detail">{{
+            settings.excluded.length ? tr('{0} 个', { 0: settings.excluded.length }) : tr('无')
+          }}</span>
           <PantryIcon name="chevron-right" :size="16" />
         </button>
       </div>
@@ -288,118 +429,323 @@ function quickThinking(value: Thinking): void {
       <div class="assistant-page">
         <div role="radiogroup" :aria-label="title">
           <p class="note">{{ tr('「帮我回复」示例') }}</p>
-          <label v-for="style in replyStyles" :key="style" class="line style-option" :class="{ selected: style === replyStyle }">
+          <label
+            v-for="style in replyStyles"
+            :key="style"
+            class="line style-option"
+            :class="{ selected: style === replyStyle }"
+          >
             <span>{{ examples[style].label }}<small>{{ examples[style].sample }}</small></span>
-            <input v-model="replyStyle" class="push" type="radio" name="replyStyle" :value="style" :disabled="saving" />
+            <input
+              v-model="replyStyle"
+              class="push"
+              type="radio"
+              name="replyStyle"
+              :value="style"
+              :disabled="saving"
+            />
           </label>
         </div>
         <div class="group">
           <div class="line">
             {{ tr('学习我的表达习惯') }}
-            <NSwitch v-model:value="learnStyle" class="push learn-style" :disabled="saving"
-              :aria-label="tr('学习我的表达习惯')" aria-describedby="learning-info" />
+            <NSwitch
+              v-model:value="learnStyle"
+              class="push learn-style"
+              :disabled="saving"
+              :aria-label="tr('学习我的表达习惯')"
+              aria-describedby="learning-info"
+            />
           </div>
           <p id="learning-info" class="note learning-info">
-            {{ learnStyle && replyStyle !== 'auto'
-              ? tr('手动设置的回复习惯优先。切回「贴合对话」后才会使用这里的习惯。')
-              : tr('本机学习新发出的手打文字。在「个人记忆」按会话确认。') }}
+            {{
+              learnStyle && replyStyle !== 'auto'
+                ? tr('手动设置的回复习惯优先。切回「贴合对话」后才会使用这里的习惯。')
+                : tr('本机学习新发出的手打文字。在「个人记忆」按会话确认。')
+            }}
           </p>
         </div>
       </div>
       <footer class="assistant-actions">
         <NButton quaternary :disabled="saving" @click="cancel">{{ tr('取消') }}</NButton>
-        <NButton type="primary" :loading="saving" :disabled="saving || replyStyle === settings.replyStyle && learnStyle === settings.learnStyle"
-          @click="save({ replyStyle, learnStyle })">{{ tr('保存') }}</NButton>
+        <NButton
+          type="primary"
+          :loading="saving"
+          :disabled="
+            saving || (replyStyle === settings.replyStyle && learnStyle === settings.learnStyle)
+          "
+          @click="save({ replyStyle, learnStyle })"
+          >{{ tr('保存') }}</NButton
+        >
       </footer>
     </template>
-    <AssistantExclusions v-else-if="page === 'exclude'" :excluded="settings.excluded" :saving="saving"
-      @save="save({ excluded: $event })" @cancel="cancel" />
-    <AssistantModelForm v-else-if="page === 'chat' || page === 'embedding'" :key="page" :kind="page"
-      :embedded="!!embedded" :saving="saving" :settings="settings"
-      :enable="page === 'chat' && (initialPage === 'setup' || needsChatSetup && !settings.enabled)"
-      @save="saveModel" @cancel="cancel" />
+    <AssistantExclusions
+      v-else-if="page === 'exclude'"
+      :excluded="settings.excluded"
+      :saving="saving"
+      @save="save({ excluded: $event })"
+      @cancel="cancel"
+    />
+    <AssistantModelForm
+      v-else-if="page === 'chat' || page === 'embedding'"
+      :key="page"
+      :kind="page"
+      :embedded="!!embedded"
+      :saving="saving"
+      :settings="settings"
+      :enable="
+        page === 'chat' && (initialPage === 'setup' || (needsChatSetup && !settings.enabled))
+      "
+      @save="saveModel"
+      @cancel="cancel"
+    />
   </section>
 </template>
 
 <style scoped>
 .assistant-settings {
-  --inset: 22px; --form-gap: 13px; --model-height: 50px;
-  height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column;
-  color: var(--text-1); font-size: var(--font-md); line-height: 1.5;
+  --inset: 22px;
+  --form-gap: 13px;
+  --model-height: 50px;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-1);
+  font-size: var(--font-md);
+  line-height: 1.5;
 }
-.assistant-settings.embedded { --inset: 14px; --form-gap: 10px; --model-height: 42px; }
+.assistant-settings.embedded {
+  --inset: 14px;
+  --form-gap: 10px;
+  --model-height: 42px;
+}
 header {
-  display: flex; align-items: center; gap: 4px; height: 56px; flex: none;
-  padding-inline: var(--inset) 16px; border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  flex: none;
+  padding-inline: var(--inset) 16px;
+  border-bottom: 1px solid var(--line);
 }
-.embedded header { height: 48px; padding: 0 0 4px; border-bottom: none; }
-.back { margin-left: -8px; }
-.close, .push, .detail, .person small { margin-left: auto; }
-.pane-title:focus { outline: none; }
+.embedded header {
+  height: 48px;
+  padding: 0 0 4px;
+  border-bottom: none;
+}
+.back {
+  margin-left: -8px;
+}
+.close,
+.push,
+.detail,
+.person small {
+  margin-left: auto;
+}
+.pane-title:focus {
+  outline: none;
+}
 .assistant-settings :deep(.assistant-page) {
-  min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--form-gap) var(--inset);
 }
 .embedded :deep(.assistant-page) {
-  border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--material-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--material-strong);
 }
 .assistant-settings :deep(.assistant-actions) {
-  display: flex; align-items: center; justify-content: flex-end; flex: none;
-  padding: 12px var(--inset); gap: 8px; border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  padding: 12px var(--inset);
+  gap: 8px;
+  border-top: 1px solid var(--line);
 }
-.embedded :deep(.assistant-actions) { border-top: none; padding: 10px 0 0; }
+.embedded :deep(.assistant-actions) {
+  border-top: none;
+  padding: 10px 0 0;
+}
 .assistant-settings :deep(.assistant-error) {
-  color: var(--danger); font-size: var(--font-sm); padding: 5px var(--inset);
+  color: var(--danger);
+  font-size: var(--font-sm);
+  padding: 5px var(--inset);
 }
-.name-page { display: grid; grid-template-columns: 1fr; gap: 6px; align-content: center; }
-.name-page .mark { justify-self: center; }
-.name-page p, .note, .person small { color: var(--text-2); font-size: var(--font-sm); }
-.mark { flex: none; color: var(--primary); }
-.assistant-settings .home { padding-block: 0 8px; }
-.person, .line, .note { display: flex; align-items: center; gap: 10px; }
-.person { min-height: 74px; }
-.embedded .person { min-height: 60px; }
-.person strong { font-size: 17px; }
-.person small { white-space: nowrap; }
-.person .icon-control { margin-left: -6px; }
-.group { margin-inline: -8px; padding: 8px 0; position: relative; }
-.group::before { content: ''; position: absolute; inset: 0 8px auto; border-top: 1px solid var(--line); }
-.embedded .group { padding-block: 5px; }
+.name-page {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  align-content: center;
+}
+.name-page .mark {
+  justify-self: center;
+}
+.name-page p,
+.note,
+.person small {
+  color: var(--text-2);
+  font-size: var(--font-sm);
+}
+.mark {
+  flex: none;
+  color: var(--primary);
+}
+.assistant-settings .home {
+  padding-block: 0 8px;
+}
+.person,
+.line,
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.person {
+  min-height: 74px;
+}
+.embedded .person {
+  min-height: 60px;
+}
+.person strong {
+  font-size: 17px;
+}
+.person small {
+  white-space: nowrap;
+}
+.person .icon-control {
+  margin-left: -6px;
+}
+.group {
+  margin-inline: -8px;
+  padding: 8px 0;
+  position: relative;
+}
+.group::before {
+  content: '';
+  position: absolute;
+  inset: 0 8px auto;
+  border-top: 1px solid var(--line);
+}
+.embedded .group {
+  padding-block: 5px;
+}
 .line {
-  width: 100%; min-height: calc(var(--model-height) - 2px);
-  border: 0; border-radius: var(--radius-control); background: transparent;
-  padding: 0 8px; color: inherit; font: inherit; text-align: left;
+  width: 100%;
+  min-height: calc(var(--model-height) - 2px);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  padding: 0 8px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
-button.line { cursor: pointer; }
-.line.muted { color: var(--text-3); }
-button.line:hover { background: var(--surface-hover); }
-button.line:focus-visible { outline-offset: -2px; }
-.style-option { cursor: pointer; padding-block: 7px; margin-block: 3px; }
-.embedded .style-option { padding-block: 6px; margin-block: 2px; }
-.style-option:hover { background: var(--surface-hover); }
-.style-option.selected { color: var(--primary-hover); background: var(--surface-selected); font-weight: 600; }
-.style-option small { display: block; color: var(--text-2); font-size: var(--font-sm); font-weight: 400; }
-.style-option input { flex: none; width: 16px; height: 16px; accent-color: var(--primary); }
-.style-option:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
-.style-option:has(input:focus-visible) input { outline: none; }
-.models .line { min-height: var(--model-height); }
-.glyph, .line svg { flex: none; color: var(--text-2); }
+button.line {
+  cursor: pointer;
+}
+.line.muted {
+  color: var(--text-3);
+}
+button.line:hover {
+  background: var(--surface-hover);
+}
+button.line:focus-visible {
+  outline-offset: -2px;
+}
+.style-option {
+  cursor: pointer;
+  padding-block: 7px;
+  margin-block: 3px;
+}
+.embedded .style-option {
+  padding-block: 6px;
+  margin-block: 2px;
+}
+.style-option:hover {
+  background: var(--surface-hover);
+}
+.style-option.selected {
+  color: var(--primary-hover);
+  background: var(--surface-selected);
+  font-weight: 600;
+}
+.style-option small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  font-weight: 400;
+}
+.style-option input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+.style-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.style-option:has(input:focus-visible) input {
+  outline: none;
+}
+.models .line {
+  min-height: var(--model-height);
+}
+.glyph,
+.line svg {
+  flex: none;
+  color: var(--text-2);
+}
 .glyph {
-  width: 20px; height: 20px; fill: none; stroke: currentColor;
-  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.detail { font-size: var(--font-sm); color: var(--text-2); }
-.accent { color: var(--primary-hover); }
-.note { padding: 6px 0; gap: 6px; }
-.note.learning-info { padding: 0 8px; }
+.detail {
+  font-size: var(--font-sm);
+  color: var(--text-2);
+}
+.accent {
+  color: var(--primary-hover);
+}
+.note {
+  padding: 6px 0;
+  gap: 6px;
+}
+.note.learning-info {
+  padding: 0 8px;
+}
 @media (max-height: 430px) {
-  .embedded header { height: 40px; }
-  .assistant-settings.embedded { --model-height: 38px; }
-  .embedded .person { min-height: 54px; }
+  .embedded header {
+    height: 40px;
+  }
+  .assistant-settings.embedded {
+    --model-height: 38px;
+  }
+  .embedded .person {
+    min-height: 54px;
+  }
 }
 @media (max-width: 560px) {
-  .assistant-settings { --inset: 12px; --form-gap: 10px; }
-  .assistant-settings :deep(.assistant-actions) { gap: 4px; }
-  .assistant-settings :deep(.assistant-actions .n-button) { padding-inline: 8px; }
+  .assistant-settings {
+    --inset: 12px;
+    --form-gap: 10px;
+  }
+  .assistant-settings :deep(.assistant-actions) {
+    gap: 4px;
+  }
+  .assistant-settings :deep(.assistant-actions .n-button) {
+    padding-inline: 8px;
+  }
 }
 </style>

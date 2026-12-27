@@ -7,7 +7,12 @@ import type { PkGame } from '../../../shared/pk'
 import { splitEmojiText } from '../utils/compat-emoji'
 import { messagePreviewEnd } from '../utils/long-message'
 import { chatVisibleHeight } from '../utils/chat-viewport'
-import { continuesText, messageStatusHint, shouldShowSeparator, textParts } from '../utils/message-row'
+import {
+  continuesText,
+  messageStatusHint,
+  shouldShowSeparator,
+  textParts
+} from '../utils/message-row'
 import { separatorTime } from '../utils/time'
 import AvatarMark from './AvatarMark.vue'
 import CompatEmoji from './CompatEmoji.vue'
@@ -53,24 +58,35 @@ const showGroupSender = computed(
     props.msg.status !== 'recalled'
 )
 const continues = computed(() => continuesText(props.msg, props.nextMsg))
-const showReceipt = computed(() => props.msg.isMine && props.msg.status === 'sent' &&
-  (props.msg.kind === 'text' || props.msg.kind === 'pk'))
-const receiptLabel = computed(() => props.isGroupConv ? tr('已发送') : tr('已送达'))
+const showReceipt = computed(
+  () =>
+    props.msg.isMine &&
+    props.msg.status === 'sent' &&
+    (props.msg.kind === 'text' || props.msg.kind === 'pk')
+)
+const receiptLabel = computed(() => (props.isGroupConv ? tr('已发送') : tr('已送达')))
 const expanded = ref(false)
-const mentions = computed(() => props.isGroupConv ? props.msg.mentionLinks : undefined)
-const previewEnd = computed(() => props.msg.kind === 'text'
-  ? messagePreviewEnd(props.msg.text, mentions.value, props.msg.format === 'markdown') : props.msg.text.length)
+const mentions = computed(() => (props.isGroupConv ? props.msg.mentionLinks : undefined))
+const previewEnd = computed(() =>
+  props.msg.kind === 'text'
+    ? messagePreviewEnd(props.msg.text, mentions.value, props.msg.format === 'markdown')
+    : props.msg.text.length
+)
 const foldable = computed(() => previewEnd.value < props.msg.text.length)
-const visibleText = computed(() => expanded.value ? props.msg.text : props.msg.text.slice(0, previewEnd.value))
+const visibleText = computed(() =>
+  expanded.value ? props.msg.text : props.msg.text.slice(0, previewEnd.value)
+)
 const parts = computed(() => {
   const text = visibleText.value
   const clipped = text.length < props.msg.text.length
-  const links = clipped ? mentions.value?.filter(item => item.end <= text.length) : mentions.value
+  const links = clipped ? mentions.value?.filter((item) => item.end <= text.length) : mentions.value
   const segments = textParts(text, links)
   if (clipped && segments.length === 1 && segments[0].url) segments[0].url = ''
   return segments
 })
-const statusHint = computed(() => messageStatusHint(props.msg.kind, props.msg.status, props.isGroupConv))
+const statusHint = computed(() =>
+  messageStatusHint(props.msg.kind, props.msg.status, props.isGroupConv)
+)
 
 function openMessageMenu(event: MouseEvent): void {
   emit('contextmenu', event, props.msg)
@@ -87,11 +103,13 @@ async function toggleFullText(event: MouseEvent): Promise<void> {
   if (!bubble || !area) return
   await nextTick()
   // 等聊天视口处理完跟随底部和内容高度变化，再将超出视口的开头带回读者眼前。
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!bubble.isConnected) return
-    const top = bubble.getBoundingClientRect().top - area.getBoundingClientRect().top
-    if (top < 0 || top >= chatVisibleHeight(area)) area.scrollTop += top - 12
-  }))
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!bubble.isConnected) return
+      const top = bubble.getBoundingClientRect().top - area.getBoundingClientRect().top
+      if (top < 0 || top >= chatVisibleHeight(area)) area.scrollTop += top - 12
+    })
+  )
 }
 
 /** 文件柜上传提示：点一下直接打开本机落盘目录（决议 #274） */
@@ -122,9 +140,11 @@ watch(
   { immediate: true }
 )
 
-const replySource = computed(() => props.msg.replyTo
-  ? chatStore.getCachedMessage(props.msg.convId, props.msg.replyTo) ?? historicalReply.value
-  : null)
+const replySource = computed(() =>
+  props.msg.replyTo
+    ? (chatStore.getCachedMessage(props.msg.convId, props.msg.replyTo) ?? historicalReply.value)
+    : null
+)
 
 const replyMeta = computed((): ReplyMeta => {
   const replyTo = props.msg.replyTo
@@ -160,12 +180,21 @@ const replyMeta = computed((): ReplyMeta => {
   >
     {{ messageText(props.msg) }}
   </button>
-  <div v-else-if="props.msg.kind === 'system' && !props.msg.screenRef" class="system-line">{{ messageText(props.msg) }}</div>
+  <div v-else-if="props.msg.kind === 'system' && !props.msg.screenRef" class="system-line">
+    {{ messageText(props.msg) }}
+  </div>
   <div
     v-else-if="props.msg.status !== 'recalled'"
     :id="`msg-${props.msg.id}`"
     class="row"
-    :class="[props.msg.isMine ? 'mine' : 'peer', { highlight: props.highlighted, continues, 'quoted-receipt': showReceipt && props.msg.replyTo }]"
+    :class="[
+      props.msg.isMine ? 'mine' : 'peer',
+      {
+        highlight: props.highlighted,
+        continues,
+        'quoted-receipt': showReceipt && props.msg.replyTo
+      }
+    ]"
   >
     <AvatarMark
       v-if="showGroupSender"
@@ -175,8 +204,15 @@ const replyMeta = computed((): ReplyMeta => {
       :name="senderName"
     />
     <span class="message-stack" :class="{ 'file-stack': props.msg.kind === 'file' }">
-      <button v-if="showGroupSender" type="button" class="sender"
-        :title="tr('与{0}私聊', { 0: senderName })" @click="emit('chat', props.msg.senderId)">{{ senderName }}</button>
+      <button
+        v-if="showGroupSender"
+        type="button"
+        class="sender"
+        :title="tr('与{0}私聊', { 0: senderName })"
+        @click="emit('chat', props.msg.senderId)"
+      >
+        {{ senderName }}
+      </button>
       <ScreenHistoryCard v-if="props.msg.screenRef" :record="props.msg.screenRef" />
       <FileCard
         v-else-if="props.msg.kind === 'file'"
@@ -204,13 +240,12 @@ const replyMeta = computed((): ReplyMeta => {
         @participate="emit('participate-pk', $event)"
         @contextmenu.prevent.stop="openMessageMenu"
       />
-      <div
-        v-else
-        class="bubble message-surface"
-        @contextmenu.prevent.stop="openMessageMenu"
-      >
-        <MarkdownBubble v-if="props.msg.kind === 'text' && props.msg.format === 'markdown'"
-          :text="visibleText" :truncated="!expanded && foldable" />
+      <div v-else class="bubble message-surface" @contextmenu.prevent.stop="openMessageMenu">
+        <MarkdownBubble
+          v-if="props.msg.kind === 'text' && props.msg.format === 'markdown'"
+          :text="visibleText"
+          :truncated="!expanded && foldable"
+        />
         <template v-else v-for="(part, partIndex) in parts" :key="partIndex">
           <button
             v-if="part.url"
@@ -220,9 +255,15 @@ const replyMeta = computed((): ReplyMeta => {
           >
             {{ part.text }}
           </button>
-          <button v-else-if="part.memberId && part.memberId !== chatStore.selfId" type="button" class="text-link"
+          <button
+            v-else-if="part.memberId && part.memberId !== chatStore.selfId"
+            type="button"
+            class="text-link"
             :title="tr('与{0}私聊', { 0: peersStore.nameOf(part.memberId) })"
-            @click.stop="emit('chat', part.memberId)">{{ part.text }}</button>
+            @click.stop="emit('chat', part.memberId)"
+          >
+            {{ part.text }}
+          </button>
           <span v-else>
             <template
               v-for="(emojiPart, emojiPartIndex) in splitEmojiText(part.text, 512)"
@@ -233,17 +274,32 @@ const replyMeta = computed((): ReplyMeta => {
             </template>
           </span>
         </template>
-        <button v-if="foldable" type="button" class="fold-toggle" :aria-expanded="expanded" @click.stop="toggleFullText">
+        <button
+          v-if="foldable"
+          type="button"
+          class="fold-toggle"
+          :aria-expanded="expanded"
+          @click.stop="toggleFullText"
+        >
           {{ expanded ? tr('收起') : tr('展开全文') }}
           <PantryIcon :name="expanded ? 'chevron-up' : 'chevron-down'" :size="16" />
         </button>
       </div>
-      <button v-if="props.msg.replyTo" type="button" class="reply-quote"
+      <button
+        v-if="props.msg.replyTo"
+        type="button"
+        class="reply-quote"
         :title="replySource && replySource.status !== 'recalled' ? tr('定位原消息') : undefined"
         :disabled="!replySource || replySource.status === 'recalled'"
-        @click.stop="$emit('reply-to', props.msg)">
+        @click.stop="$emit('reply-to', props.msg)"
+      >
         <span class="reply-quote-label">{{ tr('引用') }}</span>
-        <span class="reply-quote-sender" v-if="replyMeta.senderName" :title="replyMeta.senderName">{{ tr('{0}：', { 0: replyMeta.senderName }) }}</span>
+        <span
+          class="reply-quote-sender"
+          v-if="replyMeta.senderName"
+          :title="replyMeta.senderName"
+          >{{ tr('{0}：', { 0: replyMeta.senderName }) }}</span
+        >
         <span class="reply-quote-text">{{ replyMeta.text }}</span>
       </button>
     </span>
@@ -251,8 +307,15 @@ const replyMeta = computed((): ReplyMeta => {
       <MessageReceipt :label="receiptLabel" :at="props.msg.ts" :acknowledged="!props.isGroupConv" />
     </span>
     <!-- 附件的 offer ACK 仅表示已通知；完成结果由 FileCard / ImageBubble 展示。 -->
-    <span v-if="props.msg.isMine && props.msg.kind !== 'system' && props.msg.status !== 'sent' &&
-      props.msg.status !== 'unconfirmed'" class="status">
+    <span
+      v-if="
+        props.msg.isMine &&
+        props.msg.kind !== 'system' &&
+        props.msg.status !== 'sent' &&
+        props.msg.status !== 'unconfirmed'
+      "
+      class="status"
+    >
       <PantryIcon v-if="props.msg.status === 'sending'" class="spin" name="loader" :size="13" />
       <PantryIcon
         v-else-if="props.msg.status === 'canceled'"
@@ -261,7 +324,8 @@ const replyMeta = computed((): ReplyMeta => {
         :size="13"
         :title="tr('发送取消')"
       />
-      <button type="button"
+      <button
+        type="button"
         v-else-if="props.msg.status === 'queued'"
         class="queued"
         :title="tr('对方上线后自动送达')"
@@ -269,7 +333,8 @@ const replyMeta = computed((): ReplyMeta => {
       >
         <PantryIcon name="clock" :size="13" />
       </button>
-      <button type="button"
+      <button
+        type="button"
         v-else-if="props.msg.status === 'failed'"
         class="fail"
         :aria-label="tr('发送失败，点击重发')"
@@ -282,8 +347,14 @@ const replyMeta = computed((): ReplyMeta => {
   </div>
   <div v-if="props.msg.isMine && statusHint" class="hint" :class="props.msg.status">
     {{ statusHint }}
-    <button v-if="props.msg.status === 'unconfirmed'" type="button" class="text-link"
-      @click="emit('resend', props.msg.id)">{{ tr('手动重发') }}</button>
+    <button
+      v-if="props.msg.status === 'unconfirmed'"
+      type="button"
+      class="text-link"
+      @click="emit('resend', props.msg.id)"
+    >
+      {{ tr('手动重发') }}
+    </button>
   </div>
 </template>
 
@@ -307,8 +378,14 @@ const replyMeta = computed((): ReplyMeta => {
   cursor: pointer;
   user-select: none;
 }
-.mine .bubble .fold-toggle { color: inherit; outline-color: currentColor; }
-.bubble .fold-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mine .bubble .fold-toggle {
+  color: inherit;
+  outline-color: currentColor;
+}
+.bubble .fold-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .system-action {
   display: block;
   width: 100%;
@@ -325,10 +402,17 @@ const replyMeta = computed((): ReplyMeta => {
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .row.highlight .message-surface { animation: message-locate 2.4s ease-out forwards; }
+  .row.highlight .message-surface {
+    animation: message-locate 2.4s ease-out forwards;
+  }
   @keyframes message-locate {
-    0%, 55% { outline-color: var(--primary); }
-    100% { outline-color: transparent; }
+    0%,
+    55% {
+      outline-color: var(--primary);
+    }
+    100% {
+      outline-color: transparent;
+    }
   }
 }
 .message-surface {
@@ -348,9 +432,9 @@ const replyMeta = computed((): ReplyMeta => {
   color: var(--text-2);
   overflow: hidden;
   user-select: none;
-  display: flex;  /* 使用 flex 布局 */
-  align-items: baseline;  /* 基线对齐 */
-  gap: 4px;  /* 元素间距 */
+  display: flex; /* 使用 flex 布局 */
+  align-items: baseline; /* 基线对齐 */
+  gap: 4px; /* 元素间距 */
 }
 .reply-quote:enabled:hover {
   cursor: pointer;
@@ -375,8 +459,8 @@ const replyMeta = computed((): ReplyMeta => {
   white-space: nowrap;
 }
 .reply-quote-text {
-  flex: 1;  /* 占据剩余空间 */
-  min-width: 0;  /* 关键：允许收缩 */
+  flex: 1; /* 占据剩余空间 */
+  min-width: 0; /* 关键：允许收缩 */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -395,8 +479,18 @@ const replyMeta = computed((): ReplyMeta => {
 .status .canceled {
   color: var(--text-3);
 }
-.status button { min-width: 24px; height: 24px; border: 0; border-radius: var(--radius-control); background: transparent; color: inherit; }
-.status:has(button) { width: 24px; height: 24px; }
+.status button {
+  min-width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+}
+.status:has(button) {
+  width: 24px;
+  height: 24px;
+}
 .status .fail {
   color: var(--danger);
   cursor: pointer;
@@ -422,5 +516,8 @@ const replyMeta = computed((): ReplyMeta => {
   color: var(--text-2);
   font-size: 12px;
 }
-.hint .text-link { min-height: 24px; margin-inline-start: 6px; }
+.hint .text-link {
+  min-height: 24px;
+  margin-inline-start: 6px;
+}
 </style>

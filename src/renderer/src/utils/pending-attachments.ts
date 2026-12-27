@@ -1,10 +1,17 @@
 import { ref, shallowRef } from 'vue'
 import { IMAGE_FILE_EXTENSIONS } from '../../../shared/media'
 
-const clipboardImageMimes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp', 'image/x-ms-bmp'])
+const clipboardImageMimes = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/x-ms-bmp'
+])
 export function isAttachmentImage(name: string, type = ''): boolean {
   const lower = name.toLowerCase()
-  return clipboardImageMimes.has(type) || IMAGE_FILE_EXTENSIONS.some(ext => lower.endsWith(ext))
+  return clipboardImageMimes.has(type) || IMAGE_FILE_EXTENSIONS.some((ext) => lower.endsWith(ext))
 }
 
 export interface DraftAttachment {
@@ -38,11 +45,17 @@ export function usePendingAttachments(urls = URL) {
   function restore(source: DraftAttachment): void {
     const { file, name, path, size, pending } = source
     if (!file && !path) return
-    if (path && items.value.some(item => item.path === path)) return
+    if (path && items.value.some((item) => item.path === path)) return
     // 无路径的剪贴板图片可能没有扩展名。仍按扩展名判断有路径的文件，保持原发送方式。
     const image = isAttachmentImage(name, path ? '' : file?.type)
     const item: PendingAttachment = {
-      id: ++nextId, name, size, path, file, image, pending,
+      id: ++nextId,
+      name,
+      size,
+      path,
+      file,
+      image,
+      pending,
       preview: image && file ? urls.createObjectURL(file) : ''
     }
     items.value = [...items.value, item]
@@ -50,7 +63,7 @@ export function usePendingAttachments(urls = URL) {
     // 串行队列只会有一项在途。重新打开只接回结果，不重复申请授权或发送。
     busy.value = true
     const run = generation
-    void pending.then(sent => {
+    void pending.then((sent) => {
       if (!isCurrent(run)) return
       busy.value = false
       item.pending = undefined
@@ -59,7 +72,7 @@ export function usePendingAttachments(urls = URL) {
     })
   }
   function discard(ids: ReadonlySet<number>): void {
-    items.value = items.value.filter(item => {
+    items.value = items.value.filter((item) => {
       if (!ids.has(item.id)) return true
       if (item.preview) urls.revokeObjectURL(item.preview)
       return false
@@ -71,7 +84,9 @@ export function usePendingAttachments(urls = URL) {
     discard(new Set(ids))
     selecting.value = false
   }
-  function remove(id: number): void { removeMany([id]) }
+  function remove(id: number): void {
+    removeMany([id])
+  }
   function clear(): void {
     generation++
     for (const item of items.value) if (item.preview) urls.revokeObjectURL(item.preview)
@@ -91,17 +106,39 @@ export function usePendingAttachments(urls = URL) {
     const batch = [...items.value]
     const valid = (): boolean => run === generation
     try {
-      if (before && !(await before())) { if (valid()) failed.value = true; return }
+      if (before && !(await before())) {
+        if (valid()) failed.value = true
+        return
+      }
       for (const item of batch) {
         if (!valid()) break
         item.pending = submit(item, valid).catch(() => false)
         const sent = await item.pending
         item.pending = undefined
-        if (!sent) { if (valid()) failed.value = true; break }
+        if (!sent) {
+          if (valid()) failed.value = true
+          break
+        }
         if (valid()) discard(new Set([item.id]))
       }
-    } catch { if (valid()) failed.value = true }
-    finally { if (valid()) busy.value = false }
+    } catch {
+      if (valid()) failed.value = true
+    } finally {
+      if (valid()) busy.value = false
+    }
   }
-  return { items, busy, failed, selecting, add, restore, remove, removeMany, clear, send, token, isCurrent }
+  return {
+    items,
+    busy,
+    failed,
+    selecting,
+    add,
+    restore,
+    remove,
+    removeMany,
+    clear,
+    send,
+    token,
+    isCurrent
+  }
 }

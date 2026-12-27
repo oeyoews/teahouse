@@ -46,8 +46,16 @@ export function offsetForAnchoredZoom(params: {
   return {
     zoom,
     offset: {
-      x: params.clientPoint.x - params.viewportWidth / 2 + nextWidth / 2 - params.imagePoint.x * zoom,
-      y: params.clientPoint.y - params.viewportHeight / 2 + nextHeight / 2 - params.imagePoint.y * zoom
+      x:
+        params.clientPoint.x -
+        params.viewportWidth / 2 +
+        nextWidth / 2 -
+        params.imagePoint.x * zoom,
+      y:
+        params.clientPoint.y -
+        params.viewportHeight / 2 +
+        nextHeight / 2 -
+        params.imagePoint.y * zoom
     }
   }
 }

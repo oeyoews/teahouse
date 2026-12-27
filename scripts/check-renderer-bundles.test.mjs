@@ -59,7 +59,9 @@ function createFixture(transform = (manifest) => manifest) {
       isDynamicEntry: true
     },
     'src/RemoteViewApp.vue': {
-      file: 'assets/RemoteViewApp.js', src: 'src/RemoteViewApp.vue', isDynamicEntry: true
+      file: 'assets/RemoteViewApp.js',
+      src: 'src/RemoteViewApp.vue',
+      isDynamicEntry: true
     },
     '_shared.js': { file: 'assets/shared.js', css: ['assets/shared.css'] }
   })
@@ -68,8 +70,10 @@ function createFixture(transform = (manifest) => manifest) {
   mkdirSync(join(outDir, 'assets'), { recursive: true })
   writeFileSync(join(outDir, '.vite', 'manifest.json'), JSON.stringify(manifest))
   for (const item of Object.values(manifest)) {
-    if (item.file) writeFileSync(join(outDir, item.file), 'x'.repeat(item.file.includes('vendor') ? 80 : 20))
-    for (const css of item.css ?? []) writeFileSync(join(outDir, css), 'x'.repeat(css.includes('shared') ? 7 : 5))
+    if (item.file)
+      writeFileSync(join(outDir, item.file), 'x'.repeat(item.file.includes('vendor') ? 80 : 20))
+    for (const css of item.css ?? [])
+      writeFileSync(join(outDir, css), 'x'.repeat(css.includes('shared') ? 7 : 5))
   }
   return { outDir, manifest }
 }
@@ -97,8 +101,9 @@ describe('checkRendererBundles', () => {
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n'))
-      .toContain('CaptureApp.vue')
+    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
+      'CaptureApp.vue'
+    )
   })
 
   it('报告多个根组件复用同一输出文件', () => {
@@ -107,19 +112,22 @@ describe('checkRendererBundles', () => {
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n'))
-      .toContain('输出文件必须互异')
+    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
+      '输出文件必须互异'
+    )
   })
 
   it('报告从公共入口不可达的动态根组件', () => {
     const { outDir } = createFixture((manifest) => {
-      manifest['src/main.ts'].dynamicImports = manifest['src/main.ts'].dynamicImports
-        .filter((key) => !key.endsWith('ImageViewerApp.vue'))
+      manifest['src/main.ts'].dynamicImports = manifest['src/main.ts'].dynamicImports.filter(
+        (key) => !key.endsWith('ImageViewerApp.vue')
+      )
       return manifest
     })
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n'))
-      .toContain('ImageViewerApp.vue 动态入口从公共入口不可达')
+    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
+      'ImageViewerApp.vue 动态入口从公共入口不可达'
+    )
   })
 
   it('报告公共启动静态依赖闭包超过预算', () => {
@@ -138,11 +146,13 @@ describe('checkRendererBundles', () => {
   })
 
   it('主窗控件必须能从公共入口单独加载', () => {
-    const { outDir } = createFixture(manifest => {
+    const { outDir } = createFixture((manifest) => {
       delete manifest['src/MainWindowFrame.vue']
       return manifest
     })
-    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain('MainWindowFrame.vue 动态入口从公共入口不可达')
+    expect(checkRendererBundles({ outDir }).errors.join('\n')).toContain(
+      'MainWindowFrame.vue 动态入口从公共入口不可达'
+    )
   })
 
   it('主窗预算包含并行加载的窗口控件，公共依赖只计算一次', () => {
@@ -152,16 +162,21 @@ describe('checkRendererBundles', () => {
       outDir,
       rootBudgets: { 'App.vue': { js: 159, css: 16 } }
     })
-    expect(result.errors.join('\n')).toContain('App.vue 完整静态 JS 闭包 160 字节，超过 159 字节预算')
-    expect(result.errors.join('\n')).toContain('App.vue 完整静态 CSS 闭包 17 字节，超过 16 字节预算')
+    expect(result.errors.join('\n')).toContain(
+      'App.vue 完整静态 JS 闭包 160 字节，超过 159 字节预算'
+    )
+    expect(result.errors.join('\n')).toContain(
+      'App.vue 完整静态 CSS 闭包 17 字节，超过 16 字节预算'
+    )
   })
 
   it('报告静态依赖闭包中的缺失文件', () => {
     const { outDir } = createFixture()
     rmSync(join(outDir, 'assets/vendor.js'))
 
-    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n'))
-      .toContain('assets/vendor.js 不存在')
+    expect(checkRendererBundles({ outDir, maxBootstrapBytes: 200 }).errors.join('\n')).toContain(
+      'assets/vendor.js 不存在'
+    )
   })
 
   it('报告 manifest 缺失', () => {

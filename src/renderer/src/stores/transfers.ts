@@ -27,8 +27,7 @@ export const useTransfersStore = defineStore('transfers', {
         const now = Date.now()
         const bytes = view.bytesTransferred ?? view.bytesDone
         if (view.status === 'accepted' && prev && now > prev.ts) {
-          this.speed[view.transferId] =
-            (Math.max(0, bytes - prev.bytes) / (now - prev.ts)) * 1000
+          this.speed[view.transferId] = (Math.max(0, bytes - prev.bytes) / (now - prev.ts)) * 1000
         } else if (view.status !== 'accepted') {
           this.speed[view.transferId] = 0
         }
@@ -76,7 +75,8 @@ export const useTransfersStore = defineStore('transfers', {
       if (this.byId[transferId]) return
       let request = transferRequests.get(transferId)
       if (!request) {
-        request = window.pantry.getTransfer(transferId)
+        request = window.pantry
+          .getTransfer(transferId)
           .catch(() => null) // 保留实时状态渠道，后续挂载可重试。
           .finally(() => transferRequests.delete(transferId))
         transferRequests.set(transferId, request)

@@ -27,11 +27,7 @@ export function canRenameGroup(group: GroupView): boolean {
   return group.amMember && (group.canManage || group.hasAdminPassword)
 }
 
-export function canRemoveGroupMember(
-  group: GroupView,
-  memberId: string,
-  selfId: string
-): boolean {
+export function canRemoveGroupMember(group: GroupView, memberId: string, selfId: string): boolean {
   if (!group.amMember || memberId === selfId || memberId === group.ownerId) return false
   const targetIsAdmin = group.adminIds.includes(memberId)
   if (group.selfRole === 'owner') return true

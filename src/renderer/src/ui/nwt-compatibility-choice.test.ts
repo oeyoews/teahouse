@@ -6,7 +6,10 @@ import { createNwtSwitchControl, type NwtSwitchApi } from '../utils/nwt-switch-c
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (error: unknown) => void
-  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
   return { promise, resolve, reject }
 }
 
@@ -36,8 +39,12 @@ function fakeApi(initial: NwtControlState) {
   return {
     api,
     calls,
-    setSnapshot(next: NwtControlState) { snapshot = { ...next } },
-    emit() { for (const listener of [...listeners]) listener() }
+    setSnapshot(next: NwtControlState) {
+      snapshot = { ...next }
+    },
+    emit() {
+      for (const listener of [...listeners]) listener()
+    }
   }
 }
 
@@ -49,7 +56,7 @@ describe('内网通兼容开关行为', () => {
   it('事件先于启用回复到达也不会卡死，成功后可以立即关闭', async () => {
     const fake = fakeApi({ running: false, mode: 'native', issue: null })
     const busy: boolean[] = []
-    const control = createNwtSwitchControl(fake.api, value => busy.push(value))
+    const control = createNwtSwitchControl(fake.api, (value) => busy.push(value))
     await control.start()
     await flush()
     expect(control.state.value.running).toBe(false)
@@ -114,7 +121,7 @@ describe('内网通兼容开关行为', () => {
     const fake = fakeApi({ running: false, mode: 'native', issue: null })
     vi.mocked(fake.api.checkNwtAvailability).mockImplementation(async () => 'check-unavailable')
     const busy: boolean[] = []
-    const control = createNwtSwitchControl(fake.api, value => busy.push(value))
+    const control = createNwtSwitchControl(fake.api, (value) => busy.push(value))
     await control.start()
     await flush()
     expect(control.blocked.value).toBe(true)
@@ -157,10 +164,16 @@ describe('内网通兼容开关行为', () => {
   })
 })
 
-const switchSource = readFileSync(new URL('../components/NwtCompatibilitySwitch.vue', import.meta.url), 'utf8')
+const switchSource = readFileSync(
+  new URL('../components/NwtCompatibilitySwitch.vue', import.meta.url),
+  'utf8'
+)
 const wizardSource = readFileSync(new URL('../components/SetupWizard.vue', import.meta.url), 'utf8')
 const settingsSource = readFileSync(new URL('../SettingsApp.vue', import.meta.url), 'utf8')
-const panelSource = readFileSync(new URL('../components/NwtCompatPanel.vue', import.meta.url), 'utf8')
+const panelSource = readFileSync(
+  new URL('../components/NwtCompatPanel.vue', import.meta.url),
+  'utf8'
+)
 const appSource = readFileSync(new URL('../App.vue', import.meta.url), 'utf8')
 
 describe('内网通兼容选择界面集成', () => {
@@ -174,9 +187,13 @@ describe('内网通兼容选择界面集成', () => {
     expect(switchSource).toContain('重新检测')
     expect(settingsSource).toContain("section === 'network'")
     expect(settingsSource).toContain('<NwtCompatibilitySwitch surface="settings" />')
-    expect(wizardSource).toContain('<NwtCompatibilitySwitch surface="setup" @busy="switchBusy = $event" />')
+    expect(wizardSource).toContain(
+      '<NwtCompatibilitySwitch surface="setup" @busy="switchBusy = $event" />'
+    )
     expect(panelSource).not.toContain('NwtCompatibilitySwitch')
-    expect((settingsSource + wizardSource + panelSource).match(/<NwtCompatibilitySwitch/g)).toHaveLength(2)
+    expect(
+      (settingsSource + wizardSource + panelSource).match(/<NwtCompatibilitySwitch/g)
+    ).toHaveLength(2)
   })
 
   it('协议选项只在设置表面渐进披露，通讯录不再修改模式', () => {
@@ -197,7 +214,7 @@ describe('内网通兼容选择界面集成', () => {
     expect(panelSource).toContain('refreshNwt')
     expect(panelSource).toContain('setNwtTarget')
     expect(panelSource).not.toContain('setNwtEnabled')
-    expect(appSource).toContain("nwt.view.running || nwtSelected || nwt.contacts.length")
+    expect(appSource).toContain('nwt.view.running || nwtSelected || nwt.contacts.length')
     expect(settingsSource).toContain("location.hash === '#/settings/network'")
     expect(settingsSource).toContain('onOpenNetworkSettings')
     expect(settingsSource).toContain("scrollIntoView({ block: 'nearest' })")
@@ -211,7 +228,9 @@ describe('内网通兼容选择界面集成', () => {
     expect(wizardSource).toContain('await window.pantry.completeNwtGuide()')
     expect(wizardSource).not.toContain('setNwtEnabled(true)')
     expect(wizardSource).toContain('有同事还在使用内网通吗？')
-    expect(wizardSource).toContain('不需要互通，可以直接进入茶话间。以后可在「设置 → 网络」中开启。')
+    expect(wizardSource).toContain(
+      '不需要互通，可以直接进入茶话间。以后可在「设置 → 网络」中开启。'
+    )
     expect(wizardSource).toContain('v-for="i in 4"')
   })
 

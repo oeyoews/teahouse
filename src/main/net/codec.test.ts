@@ -26,12 +26,21 @@ describe('issue #48 接收结果协议', () => {
   it('delivered/failed 回执经 UDP 与 TCP 信封共用校验', () => {
     const payloads: FileCtlPayload[] = [
       { op: 'result', transferId: 't1', status: 'delivered' },
-      ...TRANSFER_FAILURE_REASONS.map((reason): FileCtlPayload => ({ op: 'result', transferId: 't1', status: 'failed', reason }))
+      ...TRANSFER_FAILURE_REASONS.map((reason): FileCtlPayload => ({
+        op: 'result',
+        transferId: 't1',
+        status: 'failed',
+        reason
+      }))
     ]
     for (const payload of payloads) {
       const env = makeEnvelope(MSG_TYPES.fileCtl, 'receiver', payload)
       expect(decode(encode(env))).toMatchObject({ ok: true, known: true, env: { payload } })
-      expect(decodeTcpEnvelopeObject(env)).toMatchObject({ ok: true, known: true, env: { payload } })
+      expect(decodeTcpEnvelopeObject(env)).toMatchObject({
+        ok: true,
+        known: true,
+        env: { payload }
+      })
     }
   })
 
@@ -44,8 +53,10 @@ describe('issue #48 接收结果协议', () => {
     { op: 'result', transferId: 't1', status: 'delivered', reason: 'canceled' },
     { op: 'future-result', transferId: 't1', status: 'delivered' }
   ])('非法结果或未知 op 安全丢弃，不抛异常：%j', (payload) => {
-    expect(decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'receiver', payload))))
-      .toEqual({ ok: false, reason: 'bad-payload:file-ctl' })
+    expect(decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'receiver', payload)))).toEqual({
+      ok: false,
+      reason: 'bad-payload:file-ctl'
+    })
   })
 })
 
@@ -81,15 +92,30 @@ describe('codec', () => {
     expect((result.env.payload as ProfilePayload).profile.nick).toBe('张三')
   })
 
-  it.each([MSG_TYPES.entry, MSG_TYPES.alive, MSG_TYPES.profile])('%s 兼容未公开 MAC 的旧资料，拒收非法地址', (type) => {
-    const packet = (mac?: unknown) => encode(makeEnvelope(type, 'node-aaaa', { profile: { ...makeProfile(), mac } }))
-    expect(decode(packet()).ok).toBe(true)
-    const mac = '02:AA:bb:cc:DD:ee'
-    expect(decode(packet(mac))).toMatchObject({ ok: true, env: { payload: { profile: { mac } } } })
-    for (const invalid of [null, 123, '', '00:00:00:00:00:00', 'ab:cd', 'gg:00:00:00:00:11', mac + 'x']) {
-      expect(decode(packet(invalid))).toEqual({ ok: false, reason: 'bad-payload:' + type })
+  it.each([MSG_TYPES.entry, MSG_TYPES.alive, MSG_TYPES.profile])(
+    '%s 兼容未公开 MAC 的旧资料，拒收非法地址',
+    (type) => {
+      const packet = (mac?: unknown) =>
+        encode(makeEnvelope(type, 'node-aaaa', { profile: { ...makeProfile(), mac } }))
+      expect(decode(packet()).ok).toBe(true)
+      const mac = '02:AA:bb:cc:DD:ee'
+      expect(decode(packet(mac))).toMatchObject({
+        ok: true,
+        env: { payload: { profile: { mac } } }
+      })
+      for (const invalid of [
+        null,
+        123,
+        '',
+        '00:00:00:00:00:00',
+        'ab:cd',
+        'gg:00:00:00:00:11',
+        mac + 'x'
+      ]) {
+        expect(decode(packet(invalid))).toEqual({ ok: false, reason: 'bad-payload:' + type })
+      }
     }
-  })
+  )
 
   it('资料头像哈希可选，非法哈希拒收', () => {
     const hash = 'a'.repeat(64)
@@ -154,9 +180,9 @@ describe('codec', () => {
       { op: 'miss', hash: 'bad' },
       { op: 'miss', hash, bytesBase64: 'AAAA' }
     ]) {
-      expect(
-        decodeTcpEnvelopeObject(makeEnvelope(MSG_TYPES.avatar, 'node-aaaa', payload))
-      ).toEqual({ ok: false, reason: 'bad-payload:avatar' })
+      expect(decodeTcpEnvelopeObject(makeEnvelope(MSG_TYPES.avatar, 'node-aaaa', payload))).toEqual(
+        { ok: false, reason: 'bad-payload:avatar' }
+      )
     }
   })
 
@@ -177,13 +203,25 @@ describe('codec', () => {
       expect((ok.env.payload as UpdateReqPayload).arch).toBe('arm64')
     }
     const winIa32 = decode(
-      encode(makeEnvelope(MSG_TYPES.update, 'node-aaaa', { op: 'req', platform: 'win', arch: 'ia32' }))
+      encode(
+        makeEnvelope(MSG_TYPES.update, 'node-aaaa', { op: 'req', platform: 'win', arch: 'ia32' })
+      )
     )
     expect(winIa32.ok).toBe(true)
     // op 非 req / platform 非法 / arch 非法 / 缺字段 → 丢弃
-    expect(decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'x', platform: 'win' }))).ok).toBe(false)
-    expect(decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'req', platform: 'bad' }))).ok).toBe(false)
-    expect(decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'req', platform: 'linux', arch: 'riscv64' }))).ok).toBe(false)
+    expect(
+      decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'x', platform: 'win' }))).ok
+    ).toBe(false)
+    expect(
+      decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'req', platform: 'bad' }))).ok
+    ).toBe(false)
+    expect(
+      decode(
+        encode(
+          makeEnvelope(MSG_TYPES.update, 'n', { op: 'req', platform: 'linux', arch: 'riscv64' })
+        )
+      ).ok
+    ).toBe(false)
     expect(decode(encode(makeEnvelope(MSG_TYPES.update, 'n', { op: 'req' }))).ok).toBe(false)
   })
 
@@ -276,13 +314,23 @@ describe('codec', () => {
   })
 
   it('单聊和群聊支持显式 Markdown，其他消息及未知格式拒收', () => {
-    const valid = [{ kind: 'text', text: '**周会**' }, {
-      kind: 'group-text', text: '**周会**', groupId: 'g', groupRev: 1, replyTo: 'q', mentions: ['a']
-    }]
-    const accepts = (payload: unknown) => decodeTcpEnvelopeObject(makeEnvelope(MSG_TYPES.msg, 'self', payload)).ok
+    const valid = [
+      { kind: 'text', text: '**周会**' },
+      {
+        kind: 'group-text',
+        text: '**周会**',
+        groupId: 'g',
+        groupRev: 1,
+        replyTo: 'q',
+        mentions: ['a']
+      }
+    ]
+    const accepts = (payload: unknown) =>
+      decodeTcpEnvelopeObject(makeEnvelope(MSG_TYPES.msg, 'self', payload)).ok
     for (const payload of valid) {
       expect(accepts({ ...payload, format: 'markdown' })).toBe(true)
-      for (const format of ['html', '<script>', true, null, {}]) expect(accepts({ ...payload, format })).toBe(false)
+      for (const format of ['html', '<script>', true, null, {}])
+        expect(accepts({ ...payload, format })).toBe(false)
     }
     expect(accepts({ kind: 'nudge', format: 'markdown' })).toBe(false)
     expect(accepts({ kind: 'recall', targetId: 'id', format: 'markdown' })).toBe(false)
@@ -328,7 +376,10 @@ describe('codec', () => {
     expect(decode(encode(ok))).toMatchObject({ ok: true, known: true })
 
     // 不带 replyTo 的历史报文仍可通过
-    const legacy = makeEnvelope<MsgPayload>(MSG_TYPES.msg, 'node-aaaa', { kind: 'text', text: 'hi' })
+    const legacy = makeEnvelope<MsgPayload>(MSG_TYPES.msg, 'node-aaaa', {
+      kind: 'text',
+      text: 'hi'
+    })
     expect(decode(encode(legacy))).toMatchObject({ ok: true, known: true })
 
     // 伪造 senderName / text 的对象被拒绝
@@ -358,9 +409,16 @@ describe('codec', () => {
 
   it('单聊文本在 UDP 和 TCP 上接收带未知可选字段的正文', () => {
     const env = makeEnvelope(MSG_TYPES.msg, 'node-aaaa', {
-      kind: 'text', text: '周五见', lang: 'zh-CN', replyTo: 'source'
+      kind: 'text',
+      text: '周五见',
+      lang: 'zh-CN',
+      replyTo: 'source'
     })
-    const accepted = { ok: true, known: true, env: { payload: { text: '周五见', replyTo: 'source' } } }
+    const accepted = {
+      ok: true,
+      known: true,
+      env: { payload: { text: '周五见', replyTo: 'source' } }
+    }
     expect(decode(encode(env))).toMatchObject(accepted)
     expect(decodeTcpEnvelopeObject(env)).toMatchObject(accepted)
   })
@@ -414,11 +472,20 @@ describe('codec', () => {
     expect(decode(encode(rps))).toMatchObject({ ok: true, known: true })
 
     expect(
-      decode(encode(makeEnvelope(MSG_TYPES.msg, 'node-aaaa', { kind: 'pk', game: 'dice', result: 7 })))
+      decode(
+        encode(makeEnvelope(MSG_TYPES.msg, 'node-aaaa', { kind: 'pk', game: 'dice', result: 7 }))
+      )
     ).toEqual({ ok: false, reason: 'bad-payload:msg' })
     expect(
       decode(
-        encode(makeEnvelope(MSG_TYPES.msg, 'node-aaaa', { kind: 'pk', game: 'rps', result: 'rock', resend: true }))
+        encode(
+          makeEnvelope(MSG_TYPES.msg, 'node-aaaa', {
+            kind: 'pk',
+            game: 'rps',
+            result: 'rock',
+            resend: true
+          })
+        )
       )
     ).toEqual({ ok: false, reason: 'bad-payload:msg' })
   })
@@ -657,9 +724,10 @@ describe('codec', () => {
       { ...base, expiresAt: Number.MAX_SAFE_INTEGER + 1 },
       { ...base, expiresAt: Date.now() + 86_400_000, purpose: 'image' }
     ]) {
-      expect(
-        decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'node-aaaa', payload)))
-      ).toEqual({ ok: false, reason: 'bad-payload:file-ctl' })
+      expect(decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'node-aaaa', payload)))).toEqual({
+        ok: false,
+        reason: 'bad-payload:file-ctl'
+      })
     }
   })
 
@@ -770,7 +838,9 @@ describe('codec', () => {
       transferId: 'transfer-update-1',
       seq: 1,
       total: 1,
-      files: [{ fileId: 'file-1', path: 'Teahouse-0.28.0-linux-x64.deb', size: GROUP_IMG_AUTO_ACCEPT + 1 }],
+      files: [
+        { fileId: 'file-1', path: 'Teahouse-0.28.0-linux-x64.deb', size: GROUP_IMG_AUTO_ACCEPT + 1 }
+      ],
       totalSize: GROUP_IMG_AUTO_ACCEPT + 1,
       fileCount: 1,
       rootName: 'Teahouse-0.28.0-linux-x64.deb',
@@ -783,7 +853,9 @@ describe('codec', () => {
       transferId: 'transfer-update-oversized',
       seq: 1,
       total: 1,
-      files: [{ fileId: 'file-1', path: 'Teahouse-0.28.0-linux-amd64.deb', size: 512 * 1024 * 1024 + 1 }],
+      files: [
+        { fileId: 'file-1', path: 'Teahouse-0.28.0-linux-amd64.deb', size: 512 * 1024 * 1024 + 1 }
+      ],
       totalSize: 512 * 1024 * 1024 + 1,
       fileCount: 1,
       rootName: 'Teahouse-0.28.0-linux-amd64.deb',
@@ -859,9 +931,12 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
 
   it('合法的 list / list-ok / get / deny 通过', () => {
     expect(
-      roundTrip({ op: 'list', reqId: 'r1', path: '设计稿/2026', offset: 0 } satisfies SharePayload).ok
+      roundTrip({ op: 'list', reqId: 'r1', path: '设计稿/2026', offset: 0 } satisfies SharePayload)
+        .ok
     ).toBe(true)
-    expect(roundTrip({ op: 'list', reqId: 'r1', path: '', offset: 200 } satisfies SharePayload).ok).toBe(true)
+    expect(
+      roundTrip({ op: 'list', reqId: 'r1', path: '', offset: 200 } satisfies SharePayload).ok
+    ).toBe(true)
     expect(
       roundTrip({
         op: 'list-ok',
@@ -875,8 +950,12 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
         entries: [{ name: '封面.psd', size: 10, isDir: false, mtime: 1 }]
       } satisfies SharePayload).ok
     ).toBe(true)
-    expect(roundTrip({ op: 'get', reqId: 'r1', paths: ['a/b.txt'] } satisfies SharePayload).ok).toBe(true)
-    expect(roundTrip({ op: 'deny', reqId: 'r1', reason: 'busy' } satisfies SharePayload).ok).toBe(true)
+    expect(
+      roundTrip({ op: 'get', reqId: 'r1', paths: ['a/b.txt'] } satisfies SharePayload).ok
+    ).toBe(true)
+    expect(roundTrip({ op: 'deny', reqId: 'r1', reason: 'busy' } satisfies SharePayload).ok).toBe(
+      true
+    )
   })
 
   it('list 接受排序键与方向，拒绝非法值、不完整或多余的排序字段', () => {
@@ -884,8 +963,14 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
     const valid = { key: 'mtime', direction: 'desc' }
     expect(roundTrip({ ...base, sort: valid }).ok).toBe(true)
     for (const sort of [
-      null, 'name', [], { key: 'size' }, { direction: 'asc' },
-      { ...valid, key: 'path' }, { ...valid, direction: 1 }, { ...valid, extra: true }
+      null,
+      'name',
+      [],
+      { key: 'size' },
+      { direction: 'asc' },
+      { ...valid, key: 'path' },
+      { ...valid, direction: 1 },
+      { ...valid, extra: true }
     ]) {
       expect(roundTrip({ ...base, sort }).ok).toBe(false)
     }
@@ -926,10 +1011,16 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
       total: 1,
       truncated: false
     }
-    expect(roundTrip({ ...base, entries: [{ name: 'a/b', size: 1, isDir: false, mtime: 1 }] }).ok).toBe(false)
-    expect(roundTrip({ ...base, entries: [{ name: '..', size: 1, isDir: false, mtime: 1 }] }).ok).toBe(false)
+    expect(
+      roundTrip({ ...base, entries: [{ name: 'a/b', size: 1, isDir: false, mtime: 1 }] }).ok
+    ).toBe(false)
+    expect(
+      roundTrip({ ...base, entries: [{ name: '..', size: 1, isDir: false, mtime: 1 }] }).ok
+    ).toBe(false)
     expect(roundTrip({ ...base, perm: 'off', entries: [] }).ok).toBe(false)
-    expect(roundTrip({ ...base, entries: [{ name: 'a', size: -1, isDir: false, mtime: 1 }] }).ok).toBe(false)
+    expect(
+      roundTrip({ ...base, entries: [{ name: 'a', size: -1, isDir: false, mtime: 1 }] }).ok
+    ).toBe(false)
     expect(roundTrip({ op: 'deny', reqId: 'r', reason: '随便编的' }).ok).toBe(false)
   })
 
@@ -952,9 +1043,7 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
     }
     expect(decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'node-alice', offer))).ok).toBe(true)
     expect(
-      decode(
-        encode(makeEnvelope(MSG_TYPES.fileCtl, 'node-alice', { ...offer, msgId: 'm1' }))
-      ).ok
+      decode(encode(makeEnvelope(MSG_TYPES.fileCtl, 'node-alice', { ...offer, msgId: 'm1' }))).ok
     ).toBe(false)
     expect(
       decode(
@@ -971,11 +1060,15 @@ describe('codec · 共享文件柜报文（§8.2，决议 #275）', () => {
   })
 })
 
-it.each([MSG_TYPES.entry, MSG_TYPES.alive])('%s 校验可选探活关联标识并兼容旧载荷', type => {
+it.each([MSG_TYPES.entry, MSG_TYPES.alive])('%s 校验可选探活关联标识并兼容旧载荷', (type) => {
   for (const probeId of [undefined, 'probe-1']) {
-    expect(decode(encode(makeEnvelope(type, 'node-aaaa', { profile: makeProfile(), probeId }))).ok).toBe(true)
+    expect(
+      decode(encode(makeEnvelope(type, 'node-aaaa', { profile: makeProfile(), probeId }))).ok
+    ).toBe(true)
   }
   for (const probeId of ['', 1, 'x'.repeat(65)]) {
-    expect(decode(encode(makeEnvelope(type, 'node-aaaa', { profile: makeProfile(), probeId }))).ok).toBe(false)
+    expect(
+      decode(encode(makeEnvelope(type, 'node-aaaa', { profile: makeProfile(), probeId }))).ok
+    ).toBe(false)
   }
 })

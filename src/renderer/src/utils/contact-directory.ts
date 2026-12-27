@@ -51,12 +51,13 @@ export function buildContactDirectory(
       siblings = bucket.children
     }
   }
-  const finish = (siblings: Map<string, Bucket>): ContactBranch[] => [...siblings.entries()]
-    .sort(([a], [b]) => (a === b ? 0 : !a ? 1 : !b ? -1 : a.localeCompare(b, locale)))
-    .map(([, bucket]) => {
-      bucket.node.groups = finish(bucket.children)
-      return bucket.node
-    })
+  const finish = (siblings: Map<string, Bucket>): ContactBranch[] =>
+    [...siblings.entries()]
+      .sort(([a], [b]) => (a === b ? 0 : !a ? 1 : !b ? -1 : a.localeCompare(b, locale)))
+      .map(([, bucket]) => {
+        bucket.node.groups = finish(bucket.children)
+        return bucket.node
+      })
   return finish(roots)
 }
 

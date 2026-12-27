@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { nwtCaptureId, nwtKey, type NwtGroup, type NwtMessage, type NwtPeer } from '../../shared/nwt'
+import {
+  nwtCaptureId,
+  nwtKey,
+  type NwtGroup,
+  type NwtMessage,
+  type NwtPeer
+} from '../../shared/nwt'
 import { AssistantContext } from '../services/assistant-context'
 import { inboxReport, type InboxQuery } from '../services/assistant-inbox'
 import { ConvRepo } from './conv-repo'
@@ -10,9 +16,12 @@ import { NwtHistory, nwtInboxContacts } from './nwt-history'
 export function verifyAssistantStats(): void {
   const db = openMemoryDatabase()
   try {
-    const convs = new ConvRepo(db), messages = new MsgRepo(db)
-    const a = convs.ensureSingle('a'), b = convs.ensureSingle('b')
-    const team = convs.ensureGroup('team'), dev = convs.ensureGroup('dev')
+    const convs = new ConvRepo(db),
+      messages = new MsgRepo(db)
+    const a = convs.ensureSingle('a'),
+      b = convs.ensureSingle('b')
+    const team = convs.ensureGroup('team'),
+      dev = convs.ensureGroup('dev')
     db.exec(`INSERT INTO groups(group_id,name,rev) VALUES ('team','甲群',1),('dev','乙群',1);
       INSERT INTO peers(node_id,nick,remark,first_seen,last_seen) VALUES ('a','小林','林工',0,0)`)
     const ctx = new AssistantContext(db, () => '同名', 'self')
@@ -22,7 +31,10 @@ export function verifyAssistantStats(): void {
       const query = { ...base, ...options }
       const entries = ctx.inbox(query, convId, excluded)
       const report = inboxReport(query, entries, !!convId)
-      assert.doesNotMatch(JSON.stringify(report.result), /同名|甲群|私密|compat:|single:|192\.0\.2|(?:ab){16}/)
+      assert.doesNotMatch(
+        JSON.stringify(report.result),
+        /同名|甲群|私密|compat:|single:|192\.0\.2|(?:ab){16}/
+      )
       return { ...report.result, entries }
     }
     const group = { scope: 'group' } as const
@@ -31,8 +43,17 @@ export function verifyAssistantStats(): void {
     const badge = { ...unread, unreadTotal: true }
     let serial = 0
     const add = (convId: string, senderId: string, fields?: Partial<NewMessage>) =>
-      messages.insert({ id: String(++serial), convId, isMine: senderId === 'self', senderId,
-        ts: 100, kind: 'text', content: '私密原话', status: 'sent', ...fields })
+      messages.insert({
+        id: String(++serial),
+        convId,
+        isMine: senderId === 'self',
+        senderId,
+        ts: 100,
+        kind: 'text',
+        content: '私密原话',
+        status: 'sent',
+        ...fields
+      })
     add(a, 'a', { ts: 99 })
     add(a, 'a')
     add(a, 'self')
@@ -40,7 +61,11 @@ export function verifyAssistantStats(): void {
     add(a, 'self', { isMine: false })
     add(b, 'b')
     add(team, 'a')
-    add(team, 'b', { ts: 199, kind: 'file', fileRef: JSON.stringify({ name: '图.JPEG', path: '私密路径' }) })
+    add(team, 'b', {
+      ts: 199,
+      kind: 'file',
+      fileRef: JSON.stringify({ name: '图.JPEG', path: '私密路径' })
+    })
     add(team, 'a', { ts: 200 })
     add(team, 'a', { status: 'recalled' })
     add(team, 'b', { kind: 'system' })
@@ -80,14 +105,31 @@ export function verifyAssistantStats(): void {
     for (const id of [a, b, team]) convs.markRead(id)
     assert.equal(stats(unread).total, 0)
 
-    const native = new NwtHistory(db, 'native'), legacy = new NwtHistory(db, 'ipmsg')
-    const peer: NwtPeer = { name: '同名', ip: '192.0.2.10', client: 'nwt', group: '', online: false, seen: 0 }
-    const chat: NwtGroup = { kind: 'group', id: 'ab'.repeat(16), name: '丙群', owner: 'cd'.repeat(16),
-      state: 'joined', members: [], online: false, seen: 0 }
+    const native = new NwtHistory(db, 'native'),
+      legacy = new NwtHistory(db, 'ipmsg')
+    const peer: NwtPeer = {
+      name: '同名',
+      ip: '192.0.2.10',
+      client: 'nwt',
+      group: '',
+      online: false,
+      seen: 0
+    }
+    const chat: NwtGroup = {
+      kind: 'group',
+      id: 'ab'.repeat(16),
+      name: '丙群',
+      owner: 'cd'.repeat(16),
+      state: 'joined',
+      members: [],
+      online: false,
+      seen: 0
+    }
     native.contact(chat)
     native.contact(peer)
     legacy.contact({ ...peer, client: 'ipmsg' })
-    const key = nwtKey(chat), ip = peer.ip
+    const key = nwtKey(chat),
+      ip = peer.ip
     const msg: NwtMessage = { ip, id: 'read', text: '私密记录', at: 160, state: 'received' }
     native.add(msg)
     legacy.add(msg)
@@ -108,15 +150,22 @@ export function verifyAssistantStats(): void {
     assert.equal(stats(sent).total, 3)
     assert.equal(stats({ ...group, ...sent, sender: chat.name }).total, 1)
     const nativeGroup = stats({ ...group, source: 'nwt' })
-    assert.deepEqual([nativeGroup.total, nativeGroup.accounts, nativeGroup.conversations], [2, 2, 1])
+    assert.deepEqual(
+      [nativeGroup.total, nativeGroup.accounts, nativeGroup.conversations],
+      [2, 2, 1]
+    )
     assert.equal(stats({ ...group, ...unread, sender: '同名' }).total, 1)
     assert.equal(stats({ ...group, ...badge }).entries[0].name, chat.name)
     assert.equal(stats({ ...group, ...badge, sender: peer.name }).entries[0].name, chat.name)
     assert.equal(stats({ ...group, ...badge, keyword: '记录' }).total, 1)
-    assert.equal(stats({ ...unread, source: 'nwt' }).total, 1, '按本机入库序号区分未读，与消息时间顺序无关')
+    assert.equal(
+      stats({ ...unread, source: 'nwt' }).total,
+      1,
+      '按本机入库序号区分未读，与消息时间顺序无关'
+    )
     assert.equal(stats(badge).total, 3)
     const groupId = nwtCaptureId('native', key)
-    assert.ok(nwtInboxContacts(db).some(c => c.id === groupId && c.name === chat.name))
+    assert.ok(nwtInboxContacts(db).some((c) => c.id === groupId && c.name === chat.name))
     excluded.add(groupId)
     excluded.add(nwtCaptureId('native', ip))
     assert.equal(stats(group).total, 3)

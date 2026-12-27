@@ -32,10 +32,14 @@ export function isCaptureSender(sender: WebContents): boolean {
   return !!win && !win.isDestroyed() && win.webContents === sender
 }
 
-export async function saveCaptureImage(sender: WebContents, bytes: unknown): Promise<CaptureSaveResult> {
+export async function saveCaptureImage(
+  sender: WebContents,
+  bytes: unknown
+): Promise<CaptureSaveResult> {
   const owner = win
   if (!owner || !isCaptureSender(sender) || savingWindow === owner) return 'failed'
-  if (!(bytes instanceof ArrayBuffer) || !bytes.byteLength || bytes.byteLength > CAPTURE_MAX_BYTES) return 'failed'
+  if (!(bytes instanceof ArrayBuffer) || !bytes.byteLength || bytes.byteLength > CAPTURE_MAX_BYTES)
+    return 'failed'
   const png = Buffer.from(bytes)
   if (inspectImageMetadata(png)?.format !== 'png') return 'failed'
 
@@ -47,7 +51,10 @@ export async function saveCaptureImage(sender: WebContents, bytes: unknown): Pro
     const pictures = app.getPath('pictures')
     const result = await dialog.showSaveDialog(owner, {
       title: tr('保存截图'),
-      defaultPath: join(existsSync(pictures) ? pictures : app.getPath('home'), `${tr('截图')}-${stamp}.png`),
+      defaultPath: join(
+        existsSync(pictures) ? pictures : app.getPath('home'),
+        `${tr('截图')}-${stamp}.png`
+      ),
       filters: [{ name: 'PNG', extensions: ['png'] }]
     })
     if (result.canceled || !result.filePath || !isCaptureSender(sender)) return 'canceled'

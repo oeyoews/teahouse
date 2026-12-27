@@ -183,7 +183,10 @@ describe('头像画布输出', () => {
       getContext: vi.fn(() => context),
       toBlob: vi.fn()
     }
-    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close })))
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ close }))
+    )
     vi.stubGlobal('document', { createElement: vi.fn(() => canvas) })
 
     await expect(

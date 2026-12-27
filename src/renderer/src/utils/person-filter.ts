@@ -33,14 +33,29 @@ export function rankedPeople<T>(
 }
 
 export function matchingPeers(peers: readonly PeerView[], query: string): PeerView[] {
-  return rankedPeople(peers, peer => peerMatchRank(query, peer, peer.remark, peer.ip))
+  return rankedPeople(peers, (peer) => peerMatchRank(query, peer, peer.remark, peer.ip))
 }
 
 export function nwtMatchRank(query: string, peer: NwtContact): number {
   return isNwtGroup(peer)
-    ? personMatchRank(query, peer.members.map(m => m.name), [peer.name, '内网通群 neiwangtong nwt group'])
-    : personMatchRank(query, [peer.name], [peer.ip, peer.group,
-      peer.client === 'nwt' ? '内网通 neiwangtong nwt' : peer.client === 'unknown' ? '' : 'IP Messenger'])
+    ? personMatchRank(
+        query,
+        peer.members.map((m) => m.name),
+        [peer.name, '内网通群 neiwangtong nwt group']
+      )
+    : personMatchRank(
+        query,
+        [peer.name],
+        [
+          peer.ip,
+          peer.group,
+          peer.client === 'nwt'
+            ? '内网通 neiwangtong nwt'
+            : peer.client === 'unknown'
+              ? ''
+              : 'IP Messenger'
+        ]
+      )
 }
 
 type Contact = PeerView | NwtContact
@@ -48,15 +63,22 @@ type ContactHit = { peer: Contact; rank: number; id: string; alternateId?: strin
 
 /** 搜索两个身份的姓名、备注和地址，协议标签和打开目标以当前显示的联系人为准。 */
 export function contactHits(
-  peers: readonly Contact[], query: string, aliases?: ReadonlyMap<Contact, PeerView | NwtPeer>
+  peers: readonly Contact[],
+  query: string,
+  aliases?: ReadonlyMap<Contact, PeerView | NwtPeer>
 ): ContactHit[] {
   const hits: ContactHit[] = []
   for (const peer of peers) {
-    let rank = 'nodeId' in peer ? peerMatchRank(query, peer, peer.remark, peer.ip) : nwtMatchRank(query, peer)
+    let rank =
+      'nodeId' in peer
+        ? peerMatchRank(query, peer, peer.remark, peer.ip)
+        : nwtMatchRank(query, peer)
     const alias = aliases?.get(peer)
     if (alias) {
-      const other = 'nodeId' in alias ? peerMatchRank(query, alias, alias.remark, alias.ip)
-        : personMatchRank(query, [alias.name], [alias.ip, alias.group])
+      const other =
+        'nodeId' in alias
+          ? peerMatchRank(query, alias, alias.remark, alias.ip)
+          : personMatchRank(query, [alias.name], [alias.ip, alias.group])
       rank = Math.max(rank, other)
     }
     if (!rank) continue
@@ -72,18 +94,26 @@ function conversationId(peer: Contact): string {
 }
 
 /** 只在姓名本身没有命中时补充原昵称或另一个身份的名字。 */
-export function matchedContactName(peer: Contact, query: string, alternate?: PeerView | NwtPeer): string {
+export function matchedContactName(
+  peer: Contact,
+  query: string,
+  alternate?: PeerView | NwtPeer
+): string {
   if ('kind' in peer) return ''
   const name = 'nodeId' in peer ? peer.remark || peer.nick : peer.name
   if (matchesPerson(query, [name])) return ''
   if ('nodeId' in peer && peer.remark && matchesPerson(query, [peer.nick])) return peer.nick
   if (!alternate) return ''
   const names = 'nodeId' in alternate ? [alternate.remark, alternate.nick] : [alternate.name]
-  return names.find(value => value && matchesPerson(query, [value])) ?? ''
+  return names.find((value) => value && matchesPerson(query, [value])) ?? ''
 }
 
 /** 仅排序聊过的匹配项，再按姓名得分稳定分桶。同名和同地址的不同身份各自保留。 */
-export function mergeContactHits(ordinary: ContactHit[], compat: ContactHit[], times: ReadonlyMap<string, number>): Contact[] {
+export function mergeContactHits(
+  ordinary: ContactHit[],
+  compat: ContactHit[],
+  times: ReadonlyMap<string, number>
+): Contact[] {
   const recent: { hit: ContactHit; time: number }[] = []
   const rest: ContactHit[] = []
   for (const source of [ordinary, compat]) {
@@ -96,9 +126,13 @@ export function mergeContactHits(ordinary: ContactHit[], compat: ContactHit[], t
     }
   }
   recent.sort((a, b) => b.time - a.time)
-  const hits = recent.length ? recent.map(row => row.hit).concat(rest) : rest
-  const ranked = rankedPeople(hits, hit => hit.rank, hit => contactNameKey(hit.peer))
-  return ranked.map(hit => hit.peer)
+  const hits = recent.length ? recent.map((row) => row.hit).concat(rest) : rest
+  const ranked = rankedPeople(
+    hits,
+    (hit) => hit.rank,
+    (hit) => contactNameKey(hit.peer)
+  )
+  return ranked.map((hit) => hit.peer)
 }
 
 /** 下拉项的离线标记、会话预览等只按原文检索。 */

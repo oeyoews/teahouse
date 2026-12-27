@@ -20,12 +20,20 @@ export function useTypedDraft(
 
   // 任何非原生输入的写入（含发送失败恢复、助手写入和切换会话）都不能靠再打几个字变成手写。
   watch(current, reset, { flush: 'sync' })
-  watch(() => current.value && draft.value, () => {
-    if (!pending && !finishing) reset()
-  }, { flush: 'sync' })
-  watch(composing, active => {
-    if (!active) ime = finishing = false
-  }, { flush: 'sync' })
+  watch(
+    () => current.value && draft.value,
+    () => {
+      if (!pending && !finishing) reset()
+    },
+    { flush: 'sync' }
+  )
+  watch(
+    composing,
+    (active) => {
+      if (!active) ime = finishing = false
+    },
+    { flush: 'sync' }
+  )
 
   function canStart(event: Event): boolean {
     if (!current.value || !event.isTrusted || (draft.value && !typed)) return false
@@ -45,15 +53,23 @@ export function useTypedDraft(
     // Electron 22 可能仅把最后的 compositionend 标记为合成事件。
     // 仍须有可信的开始及完整的 beforeinput/input，且最终上屏长度未变。
     const length = (event as CompositionEvent).data?.length
-    finishing = ime && typed && !pending && (event.isTrusted || (compositionLength > 0 && length === compositionLength))
+    finishing =
+      ime &&
+      typed &&
+      !pending &&
+      (event.isTrusted || (compositionLength > 0 && length === compositionLength))
     if (!finishing) reset()
   }
 
   function manual(event: InputEvent): boolean {
     if (!event.isTrusted || event.dataTransfer) return false
-    if (composing.value) return ime && event.isComposing && event.inputType === 'insertCompositionText'
-    return (event.inputType === 'insertText' && event.data?.length === 1) ||
-      event.inputType === 'deleteContentBackward' || event.inputType === 'deleteContentForward'
+    if (composing.value)
+      return ime && event.isComposing && event.inputType === 'insertCompositionText'
+    return (
+      (event.inputType === 'insertText' && event.data?.length === 1) ||
+      event.inputType === 'deleteContentBackward' ||
+      event.inputType === 'deleteContentForward'
+    )
   }
 
   function before(event: Event): void {
@@ -72,7 +88,11 @@ export function useTypedDraft(
   }
 
   return {
-    start, end, before, input, reset,
-    revision: () => typed && !composing.value ? current.value?.revision : undefined
+    start,
+    end,
+    before,
+    input,
+    reset,
+    revision: () => (typed && !composing.value ? current.value?.revision : undefined)
   }
 }

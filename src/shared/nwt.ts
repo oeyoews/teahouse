@@ -44,15 +44,31 @@ export interface NwtGroup {
 }
 
 export type NwtContact = NwtPeer | NwtGroup
-export function isNwtGroup(contact: NwtContact): contact is NwtGroup { return 'kind' in contact }
+export function isNwtGroup(contact: NwtContact): contact is NwtGroup {
+  return 'kind' in contact
+}
 /** The full native handshake records capabilities even when the peer supports no file transfer. */
 export function isKnownNwtPeer(p: NwtContact | undefined): p is NwtPeer & { uid: string } {
-  return !!p && !isNwtGroup(p) && p.client === 'nwt' && !!p.uid && !!p.ip && typeof p.supportsFile === 'boolean'
+  return (
+    !!p &&
+    !isNwtGroup(p) &&
+    p.client === 'nwt' &&
+    !!p.uid &&
+    !!p.ip &&
+    typeof p.supportsFile === 'boolean'
+  )
 }
 const photoId = /^[a-f0-9]{32}$/
 export function nwtAvatarUrl(contact: NwtContact): string {
-  if (isNwtGroup(contact) || contact.client !== 'nwt' || !contact.uid || !contact.avatarDigest ||
-    !photoId.test(contact.uid) || !photoId.test(contact.avatarDigest)) return ''
+  if (
+    isNwtGroup(contact) ||
+    contact.client !== 'nwt' ||
+    !contact.uid ||
+    !contact.avatarDigest ||
+    !photoId.test(contact.uid) ||
+    !photoId.test(contact.avatarDigest)
+  )
+    return ''
   return `pantry-nwt-avatar://peer/${contact.uid}/${contact.avatarDigest}`
 }
 export function parseNwtAvatarUrl(url: string): { uid: string; digest: string } | null {
@@ -67,7 +83,9 @@ export function nwtKey(contact: NwtContact): string {
 export function nwtCaptureId(mode: NwtMode | undefined, key: string): string {
   return 'compat:' + (mode ?? 'ipmsg') + ':' + key
 }
-export function nwtMessageKey(message: NwtMessage): string { return message.conversation ?? message.ip }
+export function nwtMessageKey(message: NwtMessage): string {
+  return message.conversation ?? message.ip
+}
 
 export const nwtImageFailureText = {
   connect: '无法连接对方的图片端口',
@@ -90,16 +108,30 @@ export type NwtImageFailure = keyof typeof nwtImageFailureText
 
 export type NwtContentPart =
   | { kind: 'text'; text: string }
-  | { kind: 'image'; key: string; viewerId?: string; state: 'loading' | 'ready' | 'failed'; reason?: NwtImageFailure; port?: number }
+  | {
+      kind: 'image'
+      key: string
+      viewerId?: string
+      state: 'loading' | 'ready' | 'failed'
+      reason?: NwtImageFailure
+      port?: number
+    }
   | { kind: 'unavailable'; image?: boolean }
 
 export function canRetryNwtImage(part: NwtContentPart): boolean {
-  return part.kind === 'image' && part.state === 'failed' &&
-    ['connect', 'refused', 'unreachable', 'timeout', 'transfer', 'permission', 'busy'].includes(part.reason ?? '')
+  return (
+    part.kind === 'image' &&
+    part.state === 'failed' &&
+    ['connect', 'refused', 'unreachable', 'timeout', 'transfer', 'permission', 'busy'].includes(
+      part.reason ?? ''
+    )
+  )
 }
 
 export function isNwtViewerId(value: unknown): value is string {
-  return typeof value === 'string' && /^nwt-img-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)
+  return (
+    typeof value === 'string' && /^nwt-img-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)
+  )
 }
 
 export interface NwtInlineImage {
@@ -107,19 +139,39 @@ export interface NwtInlineImage {
   bytes: ArrayBuffer
 }
 
-export type NwtNotice = 'image' | 'face' | 'nudge' | 'folder' | 'attachment' | 'protected'
-  | 'outgoing-nudge' | 'native-media' | 'native-image-unavailable' | 'native-recall-request'
-  | 'group-invite' | 'remote-help' | 'shared-files' | 'private-mode' | 'screenshot'
+export type NwtNotice =
+  | 'image'
+  | 'face'
+  | 'nudge'
+  | 'folder'
+  | 'attachment'
+  | 'protected'
+  | 'outgoing-nudge'
+  | 'native-media'
+  | 'native-image-unavailable'
+  | 'native-recall-request'
+  | 'group-invite'
+  | 'remote-help'
+  | 'shared-files'
+  | 'private-mode'
+  | 'screenshot'
 
 export const nwtNoticeText: Record<NwtNotice, string> = {
   'outgoing-nudge': SYSTEM_MESSAGE_TEMPLATES['nudge.sent'],
   'native-media': '对方发送了暂不支持的富媒体消息',
   'native-recall-request': '对方请求撤回一条消息，原消息仍保留',
   'native-image-unavailable': '这张图片未能显示',
-  image: '对方尝试发送内联图片', face: '对方尝试发送图形表情', nudge: SYSTEM_MESSAGE_TEMPLATES['nudge.received'],
-  folder: '对方尝试发送文件夹', attachment: '已拒收不支持的附件', protected: '无法读取加密或加锁的消息',
-  'group-invite': '对方尝试邀请你加入内网通群', 'remote-help': '对方尝试发起远程协助',
-  'shared-files': '对方尝试查看共享文件', 'private-mode': '对方尝试开启密聊', screenshot: '对方尝试发送截图'
+  image: '对方尝试发送内联图片',
+  face: '对方尝试发送图形表情',
+  nudge: SYSTEM_MESSAGE_TEMPLATES['nudge.received'],
+  folder: '对方尝试发送文件夹',
+  attachment: '已拒收不支持的附件',
+  protected: '无法读取加密或加锁的消息',
+  'group-invite': '对方尝试邀请你加入内网通群',
+  'remote-help': '对方尝试发起远程协助',
+  'shared-files': '对方尝试查看共享文件',
+  'private-mode': '对方尝试开启密聊',
+  screenshot: '对方尝试发送截图'
 }
 
 export interface NwtMessage {
@@ -137,7 +189,17 @@ export interface NwtMessage {
   file?: {
     name: string
     size: number
-    state: 'offered' | 'saving' | 'saved' | 'failed' | 'waiting' | 'served' | 'expired' | 'declining' | 'declined' | 'cancelled'
+    state:
+      | 'offered'
+      | 'saving'
+      | 'saved'
+      | 'failed'
+      | 'waiting'
+      | 'served'
+      | 'expired'
+      | 'declining'
+      | 'declined'
+      | 'cancelled'
     /** Live transfer only. A request is not confirmation that the peer saved the file. */
     directRequested?: boolean
     transferred?: number
@@ -145,17 +207,45 @@ export interface NwtMessage {
   state: 'received' | 'sent' | 'partial' | 'pending' | 'acknowledged' | 'unconfirmed' | 'failed'
 }
 
-export function canRequestNwtDirectFile(peer: NwtContact | undefined, message: NwtMessage): boolean {
+export function canRequestNwtDirectFile(
+  peer: NwtContact | undefined,
+  message: NwtMessage
+): boolean {
   const file = message.file
-  return isKnownNwtPeer(peer) && peer.online && peer.chatConnected === true &&
-    peer.supportsFile === true && peer.supportsDirectFile === true &&
-    message.conversation === nwtKey(peer) && message.ip === peer.ip && message.state === 'sent' &&
-    file?.state === 'waiting' && !file.directRequested && file.transferred === undefined &&
-    Number.isSafeInteger(file.size) && file.size >= 0 && file.size <= NWT_MAX_DIRECT_FILE_BYTES
+  return (
+    isKnownNwtPeer(peer) &&
+    peer.online &&
+    peer.chatConnected === true &&
+    peer.supportsFile === true &&
+    peer.supportsDirectFile === true &&
+    message.conversation === nwtKey(peer) &&
+    message.ip === peer.ip &&
+    message.state === 'sent' &&
+    file?.state === 'waiting' &&
+    !file.directRequested &&
+    file.transferred === undefined &&
+    Number.isSafeInteger(file.size) &&
+    file.size >= 0 &&
+    file.size <= NWT_MAX_DIRECT_FILE_BYTES
+  )
 }
 
-export type NwtEnableIssue = 'client-running' | 'udp-9011-busy' | 'udp-9012-busy' | 'udp-2425-busy' | 'tcp-2425-busy' | 'native-ports-busy' | 'check-unavailable' | 'compat-start-failed' | 'compat-save-failed'
-export interface NwtControlState { running: boolean; mode: NwtMode; issue: NwtEnableIssue | null; nativeAvailable?: boolean }
+export type NwtEnableIssue =
+  | 'client-running'
+  | 'udp-9011-busy'
+  | 'udp-9012-busy'
+  | 'udp-2425-busy'
+  | 'tcp-2425-busy'
+  | 'native-ports-busy'
+  | 'check-unavailable'
+  | 'compat-start-failed'
+  | 'compat-save-failed'
+export interface NwtControlState {
+  running: boolean
+  mode: NwtMode
+  issue: NwtEnableIssue | null
+  nativeAvailable?: boolean
+}
 
 export interface NwtHistoryEntry {
   revision: number
@@ -170,7 +260,10 @@ export interface NwtHistoryEntry {
   last?: NwtMessage
   lastReceivedId?: string
 }
-export interface NwtHistoryPage { messages: NwtMessage[]; before: number | null }
+export interface NwtHistoryPage {
+  messages: NwtMessage[]
+  before: number | null
+}
 
 export interface NwtView {
   history?: NwtHistoryEntry[]
@@ -202,9 +295,36 @@ export interface NwtClipboardFile {
   previewBytes?: ArrayBuffer
 }
 
-export type NwtResult = NwtEnableIssue | 'ok' | 'invalid-target' | 'too-many' | 'disabled' | 'native-only' | 'invalid-text' | 'encoding' | 'network' | 'file-port-busy' | 'image-unavailable' | 'file-unavailable' | 'direct-unavailable' | 'directory-unsupported' | 'offer-limit' | 'members-offline' | 'peer-unreachable' | 'partial-group' | 'group-unavailable' | 'group-limit' | 'rate-limited'
+export type NwtResult =
+  | NwtEnableIssue
+  | 'ok'
+  | 'invalid-target'
+  | 'too-many'
+  | 'disabled'
+  | 'native-only'
+  | 'invalid-text'
+  | 'encoding'
+  | 'network'
+  | 'file-port-busy'
+  | 'image-unavailable'
+  | 'file-unavailable'
+  | 'direct-unavailable'
+  | 'directory-unsupported'
+  | 'offer-limit'
+  | 'members-offline'
+  | 'peer-unreachable'
+  | 'partial-group'
+  | 'group-unavailable'
+  | 'group-limit'
+  | 'rate-limited'
 
 /** Capabilities of the classic client’s IP Messenger transport, independently of its native protocol. */
 export const nwtCapabilities = {
-  text: true, file: true, imageAttachment: true, inlineImage: false, sendNudge: false, receiveNudge: true, group: false
+  text: true,
+  file: true,
+  imageAttachment: true,
+  inlineImage: false,
+  sendNudge: false,
+  receiveNudge: true,
+  group: false
 } as const

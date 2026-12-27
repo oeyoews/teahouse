@@ -36,10 +36,17 @@ const transferList = computed(() =>
   transferIds.value.map((id) => transfers.byId[id]).filter((item): item is TransferView => !!item)
 )
 const transfer = computed(() => transferList.value[0])
-const failureText = computed(() => transferList.value
-  .filter((t) => t.status === 'failed' && (t.failureReason ? t.failureReason !== 'canceled' : !!retry.value))
-  .map((t) => `${multiOut.value ? `${peersStore.nameOf(t.peerId)}: ` : ''}${transferFailureText(t)}`)
-  .join('；'))
+const failureText = computed(() =>
+  transferList.value
+    .filter(
+      (t) =>
+        t.status === 'failed' && (t.failureReason ? t.failureReason !== 'canceled' : !!retry.value)
+    )
+    .map(
+      (t) => `${multiOut.value ? `${peersStore.nameOf(t.peerId)}: ` : ''}${transferFailureText(t)}`
+    )
+    .join('；')
+)
 const directFile = computed(() => ref_.value?.direct === true || transfer.value?.direct === true)
 const multiOut = computed(
   () => transferIds.value.length > 1 && transferList.value.every((t) => t.direction === 'out')
@@ -92,14 +99,21 @@ const metaText = computed(() => {
   }
   const r = ref_.value
   if (!r) return ''
-  const base = r.count > 1 ? tr('{0} · {1} 个文件', { 0: formatBytes(r.size), 1: r.count }) : formatBytes(r.size)
+  const base =
+    r.count > 1
+      ? tr('{0} · {1} 个文件', { 0: formatBytes(r.size), 1: r.count })
+      : formatBytes(r.size)
   if (multiActive.value && speed.value > 0) return `${base} · ${formatBytes(speed.value)}/s`
   if (multiOut.value) {
-    const allNotified = !doneCount.value && transferList.value.length === totalCount.value &&
+    const allNotified =
+      !doneCount.value &&
+      transferList.value.length === totalCount.value &&
       transferList.value.every((item) => item.notified && item.status === 'offering')
     return allNotified ? `${base} · ${tr('已通知')}` : base
   }
-  return t?.direction === 'out' && t.status === 'offering' ? `${base} · ${sentTransferText(t)}` : base
+  return t?.direction === 'out' && t.status === 'offering'
+    ? `${base} · ${sentTransferText(t)}`
+    : base
 })
 
 // 右侧状态徽标文字（仅在无操作按钮时显示）
@@ -122,7 +136,9 @@ const statusText = computed(() => {
     case 'declined':
       return t.direction === 'out' ? tr('对方已拒收') : tr('已拒收')
     case 'canceled':
-      return t.direction === 'out' && props.msg.status === 'canceled' ? tr('发送取消') : tr('已取消')
+      return t.direction === 'out' && props.msg.status === 'canceled'
+        ? tr('发送取消')
+        : tr('已取消')
     case 'expired':
       return t.direction === 'out' ? tr('发送已到期') : tr('文件已过期')
     case 'failed':
@@ -141,10 +157,12 @@ const showRecvActions = computed(
     transfer.value?.status === 'offering' &&
     transfer.value.direction === 'in'
 )
-const showCancel = computed(
-  () => multiOut.value ? multiActive.value : transfer.value && isActiveTransfer(transfer.value)
+const showCancel = computed(() =>
+  multiOut.value ? multiActive.value : transfer.value && isActiveTransfer(transfer.value)
 )
-const directPeer = computed(() => (transfer.value ? peersStore.byId(transfer.value.peerId) : undefined))
+const directPeer = computed(() =>
+  transfer.value ? peersStore.byId(transfer.value.peerId) : undefined
+)
 const showDirectButton = computed(
   () =>
     !multiOut.value &&
@@ -172,8 +190,10 @@ const showReveal = computed(
   () => !multiOut.value && transfer.value?.status === 'done' && transfer.value.direction === 'in'
 )
 // 失败「继续」/ 取消「重新下载」（决议 #211）：仅本会话传输上下文仍可恢复时展示
-const retry = computed(() => multiOut.value ? undefined : fileRecovery(transfer.value))
-const cancelLabel = computed(() => transfer.value?.direction === 'in' ? tr('取消接收') : tr('取消发送'))
+const retry = computed(() => (multiOut.value ? undefined : fileRecovery(transfer.value)))
+const cancelLabel = computed(() =>
+  transfer.value?.direction === 'in' ? tr('取消接收') : tr('取消发送')
+)
 // 徽标配色：完成绿（带对勾）、取消灰、拒收/失败红
 const badgeTone = computed(() => {
   if (multiOut.value) {
@@ -187,19 +207,26 @@ const badgeTone = computed(() => {
   return 'muted'
 })
 
-watch(transferIds, (ids, _previous, onCleanup) => {
-  const releases = ids.map((id) => transfers.retain(id))
-  onCleanup(() => releases.forEach((release) => release()))
-}, { immediate: true })
+watch(
+  transferIds,
+  (ids, _previous, onCleanup) => {
+    const releases = ids.map((id) => transfers.retain(id))
+    onCleanup(() => releases.forEach((release) => release()))
+  },
+  { immediate: true }
+)
 
 // 接收请求可能在开始传输后才返回，进入新状态时仍可立即取消。
 const pending = ref(false)
 const actionError = ref(false)
 let request = 0
-watch(() => multiOut.value ? multiActive.value : transfer.value?.status, () => {
-  request++
-  pending.value = actionError.value = false
-})
+watch(
+  () => (multiOut.value ? multiActive.value : transfer.value?.status),
+  () => {
+    request++
+    pending.value = actionError.value = false
+  }
+)
 
 async function perform(run: (id: string) => Promise<unknown>): Promise<void> {
   if (pending.value || !ref_.value) return
@@ -232,16 +259,31 @@ function requestDirect(): void {
 </script>
 
 <template>
-  <FileCardLayout v-if="ref_" :name="ref_.name" :directory="ref_.dir" :meta="metaText" :progress="progress"
-    :action-title="!multiOut && transfer?.direction === 'out' ? sentTransferTitle(transfer) : undefined">
+  <FileCardLayout
+    v-if="ref_"
+    :name="ref_.name"
+    :directory="ref_.dir"
+    :meta="metaText"
+    :progress="progress"
+    :action-title="
+      !multiOut && transfer?.direction === 'out' ? sentTransferTitle(transfer) : undefined
+    "
+  >
     <template #badges>
       <span v-if="directFile" class="direct-chip">{{ tr('直接') }}</span>
     </template>
     <template #details>
-      <div v-if="failureText" class="failure-reason" :tabindex="multiOut ? 0 : undefined" :title="failureText">
+      <div
+        v-if="failureText"
+        class="failure-reason"
+        :tabindex="multiOut ? 0 : undefined"
+        :title="failureText"
+      >
         {{ failureText }}
       </div>
-      <div v-if="actionError" class="failure-reason" role="status">{{ tr('文件操作失败，请重试。') }}</div>
+      <div v-if="actionError" class="failure-reason" role="status">
+        {{ tr('文件操作失败，请重试。') }}
+      </div>
       <div v-if="multiOut" class="recv">
         <span class="recv-count" tabindex="0" :aria-describedby="`recipients-${msg.id}`">
           <PantryIcon v-if="doneCount === totalCount" name="check" :size="13" />
@@ -255,7 +297,9 @@ function requestDirect(): void {
     </template>
     <template v-if="showRecvActions">
       <div class="action-row recv-action-row">
-        <button class="act primary recv-primary" :disabled="pending" @click="receive()">{{ tr('接收') }}</button>
+        <button class="act primary recv-primary" :disabled="pending" @click="receive()">
+          {{ tr('接收') }}
+        </button>
         <button
           class="icon-act"
           :aria-label="tr('另存为')"
@@ -284,7 +328,9 @@ function requestDirect(): void {
           :disabled="!canRequestDirect || pending"
           :title="directButtonTitle"
           @click="requestDirect"
-        >{{ tr('直接发送') }}</button>
+        >
+          {{ tr('直接发送') }}
+        </button>
         <button
           class="icon-act danger"
           :aria-label="cancelLabel"
@@ -296,13 +342,27 @@ function requestDirect(): void {
         </button>
       </div>
     </template>
-    <ReceivedFileActions v-else-if="showReveal && !ref_.dir" source="teahouse" :id="ref_.transferId" />
-    <button v-else-if="showReveal" class="icon-act" :title="tr('打开所在文件夹')" :aria-label="tr('打开所在文件夹')"
-      :disabled="pending" @click="perform(transfers.reveal)">
+    <ReceivedFileActions
+      v-else-if="showReveal && !ref_.dir"
+      source="teahouse"
+      :id="ref_.transferId"
+    />
+    <button
+      v-else-if="showReveal"
+      class="icon-act"
+      :title="tr('打开所在文件夹')"
+      :aria-label="tr('打开所在文件夹')"
+      :disabled="pending"
+      @click="perform(transfers.reveal)"
+    >
       <PantryIcon name="folder" :size="16" />
     </button>
-    <button v-else-if="retry" class="act primary" :disabled="pending"
-      @click="receive(retry.saveAs)">
+    <button
+      v-else-if="retry"
+      class="act primary"
+      :disabled="pending"
+      @click="receive(retry.saveAs)"
+    >
       {{ retry.label }}
     </button>
     <span v-else-if="statusText" class="badge" :class="badgeTone">

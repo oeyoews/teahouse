@@ -62,10 +62,13 @@ const incomingRecord = `id<>'' AND json_type(payload,'$.at')='integer' AND json_
 // 兼容模式用普通附件发送图片。图文混排按一条消息计数，不能按图片张数展开。
 const hasImage = `(EXISTS (
   SELECT 1 FROM json_each(payload,'$.parts') part WHERE json_extract(part.value,'$.kind')='image'
-) OR ${IMAGE_FILE_EXTENSIONS.map(ext => `${fileName} LIKE '%${ext}'`).join(' OR ')})`
+) OR ${IMAGE_FILE_EXTENSIONS.map((ext) => `${fileName} LIKE '%${ext}'`).join(' OR ')})`
 
 function isDirectPeer({ mode, key }: InboxPeer): boolean {
-  return (mode === 'native' || mode === 'ipmsg') && (isIPv4(key) || (mode === 'native' && /^nwt:[0-9a-f]{32}$/.test(key)))
+  return (
+    (mode === 'native' || mode === 'ipmsg') &&
+    (isIPv4(key) || (mode === 'native' && /^nwt:[0-9a-f]{32}$/.test(key)))
+  )
 }
 
 // 群聊只接受有本机群资料的原生会话，排除页和统计共用同一范围。
@@ -74,7 +77,8 @@ const knownGroup = `c.mode='native' AND c.key GLOB 'group:*' AND CASE WHEN json_
 
 /** 排除页按需列出两种模式的私聊和原生群。先用会话索引去重，只有缺少姓名才倒查实收记录。 */
 export function nwtInboxContacts(db: AppDatabase): { id: string; name: string }[] {
-  const rows = db.prepare<[], InboxPeer>(`
+  const rows = db
+    .prepare<[], InboxPeer>(`
     WITH history AS (
       SELECT DISTINCT mode, conversation AS key FROM nwt_messages WHERE conversation NOT GLOB 'group:*'
     )
@@ -88,14 +92,21 @@ export function nwtInboxContacts(db: AppDatabase): { id: string; name: string }[
     UNION ALL
     SELECT c.mode, c.key, coalesce(${profileName}, '') FROM nwt_contacts c WHERE ${knownGroup}
       AND EXISTS (SELECT 1 FROM nwt_messages WHERE mode=c.mode AND conversation=c.key)
-  `).all()
-  return rows.filter(row => row.key.startsWith('group:') || isDirectPeer(row))
+  `)
+    .all()
+  return rows
+    .filter((row) => row.key.startsWith('group:') || isDirectPeer(row))
     .map(({ mode, key, name }) => ({ id: nwtCaptureId(mode, key), name }))
 }
 
 // 按联系人游标和入库序号核对未读，不能按消息时间推测是否读过。
 // 已隐藏会话只从未读角标移除，仍属于完整的收发历史。
-export function nwtInbox(db: AppDatabase, start: number, end: number, filter: InboxFilter = {}): NwtInboxRow[] {
+export function nwtInbox(
+  db: AppDatabase,
+  start: number,
+  end: number,
+  filter: InboxFilter = {}
+): NwtInboxRow[] {
   const group = filter.scope === 'group'
   const sent = filter.direction === 'sent'
   const unread = filter.unread || filter.unreadTotal
@@ -103,7 +114,9 @@ export function nwtInbox(db: AppDatabase, start: number, end: number, filter: In
   const params: Record<string, string | number> = {}
   const where = [
     sent ? 'received=0' : 'received=1',
-    group ? "conversation GLOB 'group:*' AND nwt_messages.mode='native'" : "conversation NOT GLOB 'group:*'"
+    group
+      ? "conversation GLOB 'group:*' AND nwt_messages.mode='native'"
+      : "conversation NOT GLOB 'group:*'"
   ]
   if (filter.mode) {
     params.mode = filter.mode
@@ -118,7 +131,8 @@ export function nwtInbox(db: AppDatabase, start: number, end: number, filter: In
   const byAuthor = group && !sent && (!filter.unreadTotal || !!filter.sender)
   const outgoingRecord = `id<>'' AND json_type(payload,'$.at')='integer'
     AND json_extract(payload,'$.state') IN ('sent','acknowledged') AND json_extract(payload,'$.notice') IS NULL`
-  if (!badge) where.push(`CASE WHEN json_valid(payload) THEN ${sent ? outgoingRecord : incomingRecord} END`)
+  if (!badge)
+    where.push(`CASE WHEN json_valid(payload) THEN ${sent ? outgoingRecord : incomingRecord} END`)
 
   const conditions: string[] = []
   if (filter.kind === 'image') conditions.push(hasImage)
@@ -131,10 +145,14 @@ export function nwtInbox(db: AppDatabase, start: number, end: number, filter: In
   // 群内优先用发言人 UID 分开同名成员，不能把群资料里的群名当成发言人。
   const author = `coalesce('nwt:'||nullif(json_extract(payload,'$.senderUid'),''),conversation||':'||coalesce(${senderName},''))`
   // 全部未读从各会话的游标向后查，避免扫描已读历史。有日期时保留时间索引。
-  const source = filter.unreadTotal ? 'nwt_contacts reader CROSS JOIN nwt_messages'
-    : unread ? 'nwt_messages JOIN nwt_contacts reader' : 'nwt_messages'
+  const source = filter.unreadTotal
+    ? 'nwt_contacts reader CROSS JOIN nwt_messages'
+    : unread
+      ? 'nwt_messages JOIN nwt_contacts reader'
+      : 'nwt_messages'
   if (unread) where.push('reader.mode=nwt_messages.mode AND reader.key=conversation')
-  const rows = db.prepare<typeof params, NwtInboxRow>(`
+  const rows = db
+    .prepare<typeof params, NwtInboxRow>(`
     WITH records AS (
       SELECT nwt_messages.mode, conversation AS key, seq, ${badge ? 'NULL' : nwtInboxTimeV23} AS at,
         ${sent || badge ? 'NULL' : senderName} AS sender, ${byAuthor ? author : 'NULL'} AS author,
@@ -151,7 +169,8 @@ export function nwtInbox(db: AppDatabase, start: number, end: number, filter: In
       ${group ? `, coalesce(${profileName}, '') AS "group"` : ''}${byAuthor ? ', r.author' : ''}
     FROM ranked r LEFT JOIN nwt_contacts c ON c.mode=r.mode AND c.key=r.key
     WHERE r.position=1 AND r.count>0 ${group ? 'AND ' + knownGroup : ''}
-  `).all(params)
+  `)
+    .all(params)
   return group ? rows : rows.filter(isDirectPeer)
 }
 
@@ -176,9 +195,9 @@ export class NwtHistory {
   recoverInterrupted(): void {
     this.io(undefined, () =>
       this.db.transaction(() => {
-        for (const row of this.sql('SELECT seq,payload FROM nwt_messages WHERE mode=? AND transient=1').all(
-          this.mode
-        ) as Row[]) {
+        for (const row of this.sql(
+          'SELECT seq,payload FROM nwt_messages WHERE mode=? AND transient=1'
+        ).all(this.mode) as Row[]) {
           const m = parse(row)
           if (m.state === 'pending') m.state = 'unconfirmed'
           if (m.file && openFileStates.has(m.file.state)) m.file.state = 'expired'
@@ -209,7 +228,8 @@ export class NwtHistory {
     try {
       return run()
     } catch (err) {
-      if (!this.failed) console.error('[store] 内网通聊天记录读写失败', (err as NodeJS.ErrnoException).code)
+      if (!this.failed)
+        console.error('[store] 内网通聊天记录读写失败', (err as NodeJS.ErrnoException).code)
       this.failed = true
       return fallback
     }
@@ -265,17 +285,21 @@ export class NwtHistory {
 
   findContact(key: string): NwtContact | undefined {
     return this.io(undefined, () => {
-      const row = this.sql('SELECT profile FROM nwt_contacts WHERE mode=? AND key=?').get(this.mode, key) as
-        | { profile: string }
-        | undefined
+      const row = this.sql('SELECT profile FROM nwt_contacts WHERE mode=? AND key=?').get(
+        this.mode,
+        key
+      ) as { profile: string } | undefined
       return row && JSON.parse(row.profile)
     })
   }
 
   setChatSetting(key: string, setting: NwtChatSetting, enabled: boolean): boolean {
     return this.io(false, () => {
-      const changed = this.sql(`UPDATE nwt_contacts SET ${setting}=? WHERE mode=? AND key=?`)
-        .run(Number(enabled), this.mode, key).changes
+      const changed = this.sql(`UPDATE nwt_contacts SET ${setting}=? WHERE mode=? AND key=?`).run(
+        Number(enabled),
+        this.mode,
+        key
+      ).changes
       if (changed) {
         if (setting === 'hidden') this.unreadTotal = undefined
         this.entries = undefined
@@ -286,7 +310,14 @@ export class NwtHistory {
   }
 
   isMuted(key: string): boolean {
-    return this.io(false, () => !!this.sql('SELECT 1 FROM nwt_contacts WHERE mode=? AND key=? AND muted=1').get(this.mode, key))
+    return this.io(
+      false,
+      () =>
+        !!this.sql('SELECT 1 FROM nwt_contacts WHERE mode=? AND key=? AND muted=1').get(
+          this.mode,
+          key
+        )
+    )
   }
 
   add(m: NwtMessage, live = true): void {
@@ -305,7 +336,10 @@ export class NwtHistory {
         )
         if (!result.changes) return false
         if (live && m.state === 'received') {
-          this.sql('UPDATE nwt_contacts SET hidden=0 WHERE mode=? AND key=? AND hidden=1').run(this.mode, nwtMessageKey(m))
+          this.sql('UPDATE nwt_contacts SET hidden=0 WHERE mode=? AND key=? AND hidden=1').run(
+            this.mode,
+            nwtMessageKey(m)
+          )
         }
         for (const [i, p] of (m.parts ?? []).entries()) {
           if (p.kind === 'image' && p.viewerId)
@@ -334,7 +368,7 @@ export class NwtHistory {
       ).run(
         Number(!!isTransient(m)),
         JSON.stringify(m),
-        m.state === 'received' && m.file?.state === 'saved' ? savedPath ?? null : null,
+        m.state === 'received' && m.file?.state === 'saved' ? (savedPath ?? null) : null,
         this.mode,
         m.id
       )
@@ -344,17 +378,19 @@ export class NwtHistory {
 
   get(id: string): NwtMessage | undefined {
     return this.io(undefined, () => {
-      const row = this.sql('SELECT payload FROM nwt_messages WHERE mode=? AND id=?').get(this.mode, id) as
-        | Row
-        | undefined
+      const row = this.sql('SELECT payload FROM nwt_messages WHERE mode=? AND id=?').get(
+        this.mode,
+        id
+      ) as Row | undefined
       return row && parse(row)
     })
   }
 
   savedFile(id: string): { name: string; size: number; path: string | null } | undefined {
     return this.io(undefined, () => {
-      const row = this.sql("SELECT payload,local_path FROM nwt_messages WHERE mode=? AND id=? AND received=1")
-        .get(this.mode, id) as { payload: string; local_path: string | null } | undefined
+      const row = this.sql(
+        'SELECT payload,local_path FROM nwt_messages WHERE mode=? AND id=? AND received=1'
+      ).get(this.mode, id) as { payload: string; local_path: string | null } | undefined
       if (!row) return
       const { file } = JSON.parse(row.payload) as NwtMessage
       if (file?.state === 'saved') return { name: file.name, size: file.size, path: row.local_path }
@@ -362,8 +398,16 @@ export class NwtHistory {
   }
 
   locateSavedFile(id: string, path: string): boolean {
-    return this.io(false, () => !!this.sql(`UPDATE nwt_messages SET local_path=?
-      WHERE mode=? AND id=? AND received=1 AND json_extract(payload,'$.file.state')='saved'`).run(path, this.mode, id).changes)
+    return this.io(
+      false,
+      () =>
+        !!this.sql(`UPDATE nwt_messages SET local_path=?
+      WHERE mode=? AND id=? AND received=1 AND json_extract(payload,'$.file.state')='saved'`).run(
+          path,
+          this.mode,
+          id
+        ).changes
+    )
   }
 
   remove(id: string): void {
@@ -445,7 +489,9 @@ export class NwtHistory {
   }
 
   page(key: string, before: number | null): NwtHistoryPage {
-    return this.io({ messages: [], before: null }, () => this.beforePage(key, before ?? Number.MAX_SAFE_INTEGER, 60))
+    return this.io({ messages: [], before: null }, () =>
+      this.beforePage(key, before ?? Number.MAX_SAFE_INTEGER, 60)
+    )
   }
 
   private beforePage(key: string, before: number, limit: number): NwtHistoryPage {
@@ -460,31 +506,47 @@ export class NwtHistory {
   // 搜索与定位直接上报读取错误，让界面区分读取失败、无匹配和消息已移除。
   search(options: ConversationSearchOptions): ConversationMessageHit[] {
     const { convId, kind, limit = 50 } = options
-    if (!convId || (kind !== 'all' && kind !== 'message' && kind !== 'file')) throw new Error('invalid-nwt-search')
+    if (!convId || (kind !== 'all' && kind !== 'message' && kind !== 'file'))
+      throw new Error('invalid-nwt-search')
     const terms = searchTerms(options.query)
     const params: Record<string, string | number> = {
-      mode: this.mode, convId, before: options.before?.seq ?? Number.MAX_SAFE_INTEGER,
+      mode: this.mode,
+      convId,
+      before: options.before?.seq ?? Number.MAX_SAFE_INTEGER,
       limit: Number.isInteger(limit) ? Math.max(1, Math.min(limit, 100)) : 50
     }
-    const display = kind === 'file' ? fileName : kind === 'message' ? visibleText : `coalesce(${fileName}, ${visibleText})`
+    const display =
+      kind === 'file'
+        ? fileName
+        : kind === 'message'
+          ? visibleText
+          : `coalesce(${fileName}, ${visibleText})`
     // 原文未命中时，用固定 GLOB 快速检查反斜线（在 GLOB 中是普通字符）。
     // 含转义的 JSON 可能藏有关键词，仍须解码并核对可见内容。
-    const candidates = terms.length ? `AND ((${matchTerms('payload', terms, params)}) OR payload GLOB '*\\*')` : ''
+    const candidates = terms.length
+      ? `AND ((${matchTerms('payload', terms, params)}) OR payload GLOB '*\\*')`
+      : ''
     const match = terms.length ? matchTerms('visible', terms, params) : "visible <> ''"
-    const rows = this.db.prepare(`
+    const rows = this.db
+      .prepare(`
       SELECT seq, payload, ${display} AS visible FROM nwt_messages
       WHERE mode = @mode AND conversation = @convId AND seq < @before
         ${candidates}
         ${kind === 'message' ? `AND ${fileName} IS NULL` : ''}
         AND ${match}
       ORDER BY seq DESC LIMIT @limit
-    `).all(params) as (Row & { visible: string })[]
-    return rows.map(row => {
+    `)
+      .all(params) as (Row & { visible: string })[]
+    return rows.map((row) => {
       const m = parse(row)
       const isMine = m.state !== 'received'
       return {
-        msgId: m.id, convId, isMine, ts: m.at, seq: row.seq,
-        senderId: isMine ? '' : m.senderUid ?? convId,
+        msgId: m.id,
+        convId,
+        isMine,
+        ts: m.at,
+        seq: row.seq,
+        senderId: isMine ? '' : (m.senderUid ?? convId),
         ...(!isMine && convId.startsWith('group:') && m.sender ? { senderName: m.sender } : {}),
         kind: m.file ? 'file' : 'text',
         title: m.file ? row.visible : '文本消息',
@@ -515,7 +577,13 @@ export class NwtHistory {
 
   storeMedia(digest: string, bytes: Buffer, mime: string, avatar = false): boolean {
     return this.io(false, () => {
-      if (this.sql('SELECT 1 FROM nwt_media WHERE digest=? AND (?=0 OR avatar=1)').get(digest, Number(avatar))) return true
+      if (
+        this.sql('SELECT 1 FROM nwt_media WHERE digest=? AND (?=0 OR avatar=1)').get(
+          digest,
+          Number(avatar)
+        )
+      )
+        return true
       this.sql(
         `INSERT INTO nwt_media(digest,mime,bytes,avatar) VALUES(?,?,?,?)
         ON CONFLICT(digest) DO UPDATE SET avatar=1 WHERE excluded.avatar=1 AND nwt_media.avatar=0`
@@ -528,9 +596,9 @@ export class NwtHistory {
     return this.io(
       undefined,
       () =>
-        this.sql('SELECT mime,bytes FROM nwt_media WHERE digest=?' + (avatarOnly ? ' AND avatar=1' : '')).get(
-          digest
-        ) as Media | undefined
+        this.sql(
+          'SELECT mime,bytes FROM nwt_media WHERE digest=?' + (avatarOnly ? ' AND avatar=1' : '')
+        ).get(digest) as Media | undefined
     )
   }
 
@@ -569,22 +637,27 @@ export class NwtHistory {
   }
 
   neighbors(viewerId: string, conversation: string) {
-    return this.io({ previous: null, next: null } as { previous: string | null; next: string | null }, () => {
-      const current = this.sql('SELECT seq,position FROM nwt_images WHERE viewer_id=?').get(viewerId) as
-        | { seq: number; position: number }
-        | undefined
-      const adjacent = (next: boolean) => {
-        if (!current) return null
-        const op = next ? '>' : '<',
-          order = next ? 'ASC' : 'DESC'
-        const row = this.sql(
-          `SELECT i.viewer_id FROM nwt_messages m JOIN nwt_images i ON i.seq=m.seq
+    return this.io(
+      { previous: null, next: null } as { previous: string | null; next: string | null },
+      () => {
+        const current = this.sql('SELECT seq,position FROM nwt_images WHERE viewer_id=?').get(
+          viewerId
+        ) as { seq: number; position: number } | undefined
+        const adjacent = (next: boolean) => {
+          if (!current) return null
+          const op = next ? '>' : '<',
+            order = next ? 'ASC' : 'DESC'
+          const row = this.sql(
+            `SELECT i.viewer_id FROM nwt_messages m JOIN nwt_images i ON i.seq=m.seq
           JOIN nwt_media b ON b.digest=substr(i.key,34) WHERE m.mode=? AND m.conversation=? AND (m.seq,i.position) ${op} (?,?)
           ORDER BY m.seq ${order},i.position ${order} LIMIT 1`
-        ).get(this.mode, conversation, current.seq, current.position) as { viewer_id: string } | undefined
-        return row?.viewer_id ?? null
+          ).get(this.mode, conversation, current.seq, current.position) as
+            | { viewer_id: string }
+            | undefined
+          return row?.viewer_id ?? null
+        }
+        return { previous: adjacent(false), next: adjacent(true) }
       }
-      return { previous: adjacent(false), next: adjacent(true) }
-    })
+    )
   }
 }

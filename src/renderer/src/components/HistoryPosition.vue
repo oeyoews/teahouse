@@ -7,9 +7,10 @@ const props = defineProps<{ position?: { index: number; total: number | null } |
 const description = computed(() => {
   const hit = props.position
   if (!hit) return tr('查看历史')
-  const at = hit.total === null
-    ? tr('第 {0} 条结果', { 0: hit.index })
-    : tr('第 {0} 条结果，共 {1} 条', { 0: hit.index, 1: hit.total })
+  const at =
+    hit.total === null
+      ? tr('第 {0} 条结果', { 0: hit.index })
+      : tr('第 {0} 条结果，共 {1} 条', { 0: hit.index, 1: hit.total })
   return tr('查看历史') + ' · ' + at
 })
 </script>
@@ -32,6 +33,8 @@ const description = computed(() => {
   white-space: nowrap;
 }
 @media (max-width: 900px) {
-  .label { display: none; }
+  .label {
+    display: none;
+  }
 }
 </style>

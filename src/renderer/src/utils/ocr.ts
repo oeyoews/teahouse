@@ -123,7 +123,13 @@ export function recognizeImageText(params: {
 
   // 从异步解码之前占住唯一任务，重复点击不能堆积图片或模型任务。
   return new Promise((resolve, reject) => {
-    const task: RecognitionTask = { id: ++nextTaskId, cacheKey: params.cacheKey, onProgress: params.onProgress, resolve, reject }
+    const task: RecognitionTask = {
+      id: ++nextTaskId,
+      cacheKey: params.cacheKey,
+      onProgress: params.onProgress,
+      resolve,
+      reject
+    }
     activeTask = task
     void (async () => {
       params.onProgress(0, 'preparing image')
@@ -131,7 +137,10 @@ export function recognizeImageText(params: {
       if (preparingImage) await preparingImage.catch(() => {})
       if (activeTask !== task) return
       const preparation = prepareImageForOcr(
-        params.source.bytes, params.source.name, params.naturalWidth, params.naturalHeight,
+        params.source.bytes,
+        params.source.name,
+        params.naturalWidth,
+        params.naturalHeight,
         () => activeTask !== task
       )
       preparingImage = preparation
@@ -220,7 +229,11 @@ async function prepareImageForOcr(
   cancelled: () => boolean
 ): Promise<PreparedImage> {
   const blob = new Blob([bytes], { type: mimeFromName(name) })
-  const { source, width: natW, height: natH } = await decodeImage(blob, naturalWidth, naturalHeight, cancelled)
+  const {
+    source,
+    width: natW,
+    height: natH
+  } = await decodeImage(blob, naturalWidth, naturalHeight, cancelled)
   if (cancelled()) {
     if (source instanceof ImageBitmap) source.close()
     throw new DOMException(tr('图片文字识别已取消'), 'AbortError')

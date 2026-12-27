@@ -30,19 +30,19 @@ OCR now starts manually on every platform and restores cached results directly a
 
 ## 1. Current state
 
-| Area | State |
-|---|---|
-| Version | 0.70.0 introduces native Neiwangtong interoperability. [Release notes](../../.github/release-notes/v0.70.0.md) |
-| Branch/release base | Verify from `git log` and live GitHub Release state; design documentation does not establish release completion |
-| Core messaging | Private/group text, images, files, stickers, recall, forwarding, mentions, nudge, PK, offline retry |
-| Discovery | Same-subnet broadcast, manual IP/CIDR, gossip, scan-range sharing, confirmed global refresh |
-| Storage | SQLite WAL, append-only migrations, local history/search/transfers/settings |
-| File cabinet | Complete P1 browse/download/upload flow; now the third main-window tab |
-| Avatars/OCR/media | Managed custom avatars; PaddleOCR PP-OCRv6 tiny through local onnxruntime-web; bounded image metadata and thumbnails |
-| Platforms | Windows x64/ia32, Linux x64/arm64, macOS arm64/x64 CI packaging |
-| Documentation | Chinese canonical set plus maintained English current specifications and locale checks |
+| Area                      | State                                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version                   | 0.70.0 introduces native Neiwangtong interoperability. [Release notes](../../.github/release-notes/v0.70.0.md)                                                                               |
+| Branch/release base       | Verify from `git log` and live GitHub Release state; design documentation does not establish release completion                                                                              |
+| Core messaging            | Private/group text, images, files, stickers, recall, forwarding, mentions, nudge, PK, offline retry                                                                                          |
+| Discovery                 | Same-subnet broadcast, manual IP/CIDR, gossip, scan-range sharing, confirmed global refresh                                                                                                  |
+| Storage                   | SQLite WAL, append-only migrations, local history/search/transfers/settings                                                                                                                  |
+| File cabinet              | Complete P1 browse/download/upload flow; now the third main-window tab                                                                                                                       |
+| Avatars/OCR/media         | Managed custom avatars; PaddleOCR PP-OCRv6 tiny through local onnxruntime-web; bounded image metadata and thumbnails                                                                         |
+| Platforms                 | Windows x64/ia32, Linux x64/arm64, macOS arm64/x64 CI packaging                                                                                                                              |
+| Documentation             | Chinese canonical set plus maintained English current specifications and locale checks                                                                                                       |
 | Neiwangtong compatibility | Opt in during setup or in Settings → Network. Discover peers, exchange messages, pictures and files in private chats, and join native groups. [Interoperability notes](nwt-compat-design.md) |
-| Peer updater | Discovery/request/hidden package transfer foundation exists; package creation/apply/restart UX remains incomplete |
+| Peer updater              | Discovery/request/hidden package transfer foundation exists; package creation/apply/restart UX remains incomplete                                                                            |
 
 Decision #287 resolves Issue #30: the sticker panel imports multiple local images through a dedicated one-time path grant, reuses the existing WebP/GIF collection pipeline, keeps square grid rows non-overlapping with vertical overflow, and enables saved stickers in groups through the existing online-member media path. Protocol v0.50 and SQLite v14 remain unchanged.
 
@@ -77,21 +77,21 @@ Network tests use `127.0.0.1` and empty broadcast targets. Do not emit test traf
 
 ## 3. Code map
 
-| Path | Responsibility |
-|---|---|
-| `src/shared/` | Dependency-free protocol/IPC/types/constants |
-| `src/preload/` | Explicit `window.pantry` context bridge |
-| `src/main/net/` | Electron-free codec, UDP discovery, reliable messaging, TCP transfer |
-| `src/main/store/` | Electron-free SQLite migrations and repositories |
-| `src/main/services/` | Chat, groups, files, share, updater, search, backup orchestration |
-| `src/main/util/` | Pure path, archive, media, and atomic-write helpers |
-| `src/main/windows/` | Tray and auxiliary-window lifecycle |
-| `src/main/index.ts` | Assembly, validated IPC handlers, system integration |
-| `src/renderer/src/stores/` | Pinia projections of authoritative main-process state |
-| `src/renderer/src/components/` | Chat, group, media, file, cabinet, and profile surfaces |
-| `src/renderer/src/styles/tokens.css` | Single source of visual tokens |
-| `scripts/` | Builds, bundle/version/docs checks, CI helpers, local clients |
-| `.github/workflows/release.yml` | Five-platform validation/package matrix and tag release |
+| Path                                 | Responsibility                                                       |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `src/shared/`                        | Dependency-free protocol/IPC/types/constants                         |
+| `src/preload/`                       | Explicit `window.pantry` context bridge                              |
+| `src/main/net/`                      | Electron-free codec, UDP discovery, reliable messaging, TCP transfer |
+| `src/main/store/`                    | Electron-free SQLite migrations and repositories                     |
+| `src/main/services/`                 | Chat, groups, files, share, updater, search, backup orchestration    |
+| `src/main/util/`                     | Pure path, archive, media, and atomic-write helpers                  |
+| `src/main/windows/`                  | Tray and auxiliary-window lifecycle                                  |
+| `src/main/index.ts`                  | Assembly, validated IPC handlers, system integration                 |
+| `src/renderer/src/stores/`           | Pinia projections of authoritative main-process state                |
+| `src/renderer/src/components/`       | Chat, group, media, file, cabinet, and profile surfaces              |
+| `src/renderer/src/styles/tokens.css` | Single source of visual tokens                                       |
+| `scripts/`                           | Builds, bundle/version/docs checks, CI helpers, local clients        |
+| `.github/workflows/release.yml`      | Five-platform validation/package matrix and tag release              |
 
 Layer rules:
 
@@ -182,7 +182,6 @@ Local validation for #312: 121 files / 795 tests; database self-test on Node 16.
 Implemented: DiagnosticsService owns bounded logs and redaction; diagnostics-ui and its Worker export a local ZIP; DiagnosticsPanel lives in Settings → About. No database or wire changes. Next decision #316. Target-platform hardware/permission acceptance remains pending.
 
 Validation: 123 files / 801 tests, Electron ABI database checks, typecheck, build and isolated smoke all passed. `npm run test:diagnostics` exercises real Electron 22 IPC/Worker, redacted bundles, disk errors, abnormal restart and light/dark/English 125% UI. A local ~9 MiB fixture exported in 221 ms with a 17 ms maximum main-thread heartbeat interval; this is a local sample only. The synthetic-screen regression also passed. Win7/UOS/Kylin hardware acceptance remains pending. No new dependencies, migrations or wire changes.
-
 
 ### PR #42 integration (decision #318, v0.61.0)
 

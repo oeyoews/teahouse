@@ -1,6 +1,13 @@
 import { tr } from '../../i18n'
 import type { CaptureInit } from '../../shared/ipc'
-import { isNwtGroup, nwtCaptureId, nwtKey, type NwtMode, type NwtResult, type NwtView } from '../../shared/nwt'
+import {
+  isNwtGroup,
+  nwtCaptureId,
+  nwtKey,
+  type NwtMode,
+  type NwtResult,
+  type NwtView
+} from '../../shared/nwt'
 
 interface CompatSession {
   isRunning(): boolean
@@ -11,9 +18,12 @@ interface CompatSession {
 
 /** 快捷键只列在线收件人；从会话进入时，允许已知的内网通联系人按原有逻辑重连。 */
 export function compatCaptureRecipients(
-  session: CompatSession, mode: NwtMode, pinnedConvId: string | null
+  session: CompatSession,
+  mode: NwtMode,
+  pinnedConvId: string | null
 ): CaptureInit['recipients'] {
-  if (!session.isRunning() || (pinnedConvId && !pinnedConvId.startsWith(nwtCaptureId(mode, '')))) return []
+  if (!session.isRunning() || (pinnedConvId && !pinnedConvId.startsWith(nwtCaptureId(mode, ''))))
+    return []
   const { peers, groups } = session.snapshot()
   const recipients: CaptureInit['recipients'] = []
   for (const contact of [...peers, ...(groups ?? [])]) {
@@ -23,7 +33,8 @@ export function compatCaptureRecipients(
     if (!session.canSendImage(key)) continue
     const name = contact.name || (isNwtGroup(contact) ? tr('内网通群') : contact.ip)
     if (pinnedConvId) return [{ convId, name }]
-    const label = mode === 'ipmsg' ? tr('飞鸽/飞秋互通') : isNwtGroup(contact) ? tr('内网通群') : tr('内网通')
+    const label =
+      mode === 'ipmsg' ? tr('飞鸽/飞秋互通') : isNwtGroup(contact) ? tr('内网通群') : tr('内网通')
     const ip = !isNwtGroup(contact) && name !== contact.ip ? ' · ' + contact.ip : ''
     recipients.push({ convId, name: name + ' · ' + label + ip })
   }
@@ -32,7 +43,10 @@ export function compatCaptureRecipients(
 
 /** 只接受截图时列出的目标。确认期间可能已切换协议、退群或失去发图能力。 */
 export async function sendCompatCapture(
-  session: CompatSession, mode: NwtMode, convId: string, bytes: ArrayBuffer
+  session: CompatSession,
+  mode: NwtMode,
+  convId: string,
+  bytes: ArrayBuffer
 ): Promise<boolean> {
   const prefix = nwtCaptureId(mode, '')
   if (!convId.startsWith(prefix)) return false

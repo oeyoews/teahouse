@@ -9,8 +9,26 @@ import { textParts } from './message-row'
 // 只使用解析器。禁止 HTML，不使用第三方 HTML 输出，也不把 token 的属性透传给 DOM。
 const parser = new MarkdownIt({ html: false, linkify: false, typographer: false })
 const allowed = new Set([
-  'p', 'strong', 'em', 's', 'blockquote', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'table', 'thead', 'tbody', 'tr', 'th', 'td'
+  'p',
+  'strong',
+  'em',
+  's',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td'
 ])
 
 type Node = string | { tag: string; children: Node[]; url?: string; start?: number }
@@ -36,14 +54,22 @@ function parse(text: string): Node[] {
           if (/^https?:\/\//i.test(url) && parseChatUrl(url)) node.url = url
           node.tag = 'link'
         } else if (!allowed.has(token.tag)) throw new Error('Unsupported Markdown tag')
-        if (token.tag === 'ol' && token.attrGet('start')) node.start = Number(token.attrGet('start'))
+        if (token.tag === 'ol' && token.attrGet('start'))
+          node.start = Number(token.attrGet('start'))
         children.push(node)
         stack.push(node.children)
       } else if (token.type === 'image') {
         // 图片只保留替代文字，不请求图片地址，也不自动生成链接。
         children.push({ tag: 'alt', children: [token.content || token.attrGet('src') || ''] })
-      } else if (token.type === 'code_inline' || token.type === 'fence' || token.type === 'code_block') {
-        children.push({ tag: token.type === 'code_inline' ? 'code' : 'pre', children: [token.content] })
+      } else if (
+        token.type === 'code_inline' ||
+        token.type === 'fence' ||
+        token.type === 'code_block'
+      ) {
+        children.push({
+          tag: token.type === 'code_inline' ? 'code' : 'pre',
+          children: [token.content]
+        })
       } else if (token.type === 'hardbreak' || token.type === 'softbreak' || token.type === 'hr') {
         children.push({ tag: token.tag, children: [] })
       } else if (token.content) children.push(token.content)
@@ -71,27 +97,38 @@ export function markdownPlainText(text: string): string {
   return parse(text).map(plain).join('').replace(/\n+$/, '')
 }
 
-export function markdownNodes(text: string, emoji: (symbol: string) => VNodeChild, truncated = false): VNodeChild[] {
+export function markdownNodes(
+  text: string,
+  emoji: (symbol: string) => VNodeChild,
+  truncated = false
+): VNodeChild[] {
   function link(url: string, content: VNodeChild[]): VNodeChild {
-    return h('button', {
-      class: 'text-link', type: 'button', title: url,
-      onClick: (event: MouseEvent) => {
-        event.stopPropagation()
-        void window.pantry.openUrl(url)
-      }
-    }, content)
+    return h(
+      'button',
+      {
+        class: 'text-link',
+        type: 'button',
+        title: url,
+        onClick: (event: MouseEvent) => {
+          event.stopPropagation()
+          void window.pantry.openUrl(url)
+        }
+      },
+      content
+    )
   }
   let remainingEmoji = 512
-  const withEmoji = (value: string) => splitEmojiText(value, remainingEmoji).map(part => {
-    if (!part.emoji) return part.text
-    remainingEmoji--
-    return emoji(part.text)
-  })
+  const withEmoji = (value: string) =>
+    splitEmojiText(value, remainingEmoji).map((part) => {
+      if (!part.emoji) return part.text
+      remainingEmoji--
+      return emoji(part.text)
+    })
   function render(node: Node, insideLink = false): VNodeChild {
     if (typeof node === 'string') {
       // HTML 按字面显示，其属性里的网址也不转成聊天链接。
       if (insideLink || /<[!a-z/]/i.test(node)) return withEmoji(node)
-      return textParts(node).map(part => {
+      return textParts(node).map((part) => {
         if (!part.url || (truncated && text.endsWith(part.text))) return withEmoji(part.text)
         return link(part.url, [part.text])
       })
@@ -101,7 +138,7 @@ export function markdownNodes(text: string, emoji: (symbol: string) => VNodeChil
     if (tag === 'pre') return h('pre', h('code', children.join('')))
     if (tag === 'code') return h('code', children.join(''))
     if (tag === 'br' || tag === 'hr') return h(tag)
-    const content = children.map(child => render(child, insideLink || tag === 'link'))
+    const content = children.map((child) => render(child, insideLink || tag === 'link'))
     if (tag === 'link') return url ? link(url, content) : content
     if (tag === 'table') return h('div', { class: 'table-scroll' }, [h('table', content)])
     return h(tag, node.start ? { start: node.start } : null, content)
@@ -109,10 +146,15 @@ export function markdownNodes(text: string, emoji: (symbol: string) => VNodeChil
   const nodes = parse(text)
   // 收起位置可能正好落在代码围栏的首行，不能留下没有正文的空色块。
   const last = nodes.at(-1)
-  if (truncated && typeof last === 'object' && last.tag === 'pre' && !last.children.join('').trim()) {
+  if (
+    truncated &&
+    typeof last === 'object' &&
+    last.tag === 'pre' &&
+    !last.children.join('').trim()
+  ) {
     nodes.pop()
   }
   // 解析超出预算时原样显示，不再逐个创建链接和表情节点。
   if (nodes.length === 1 && typeof nodes[0] === 'string') return [h('p', nodes[0])]
-  return nodes.map(node => render(node))
+  return nodes.map((node) => render(node))
 }

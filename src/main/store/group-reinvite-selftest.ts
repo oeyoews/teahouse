@@ -28,10 +28,15 @@ export function verifyGroupReinvite(dir: string): void {
   let memberDb = openDatabase(memberPath)
   function client(selfId: string, repo: GroupRepo) {
     const messenger = new LocalMessenger()
-    const svc = new GroupsService({ selfId, groupRepo: repo,
+    const svc = new GroupsService({
+      selfId,
+      groupRepo: repo,
       messenger: messenger as unknown as Messenger,
       // 本例验证群元数据的真实存储；会话/UI 和网络不在此自测范围内。
-      convRepo: { ensureGroup: (id: string) => `group:${id}`, list: () => [] } as unknown as ConvRepo,
+      convRepo: {
+        ensureGroup: (id: string) => `group:${id}`,
+        list: () => []
+      } as unknown as ConvRepo,
       msgRepo: { insert: () => false, get: () => undefined } as unknown as MsgRepo,
       getSelfIp: () => '127.0.0.1'
     })
@@ -67,10 +72,20 @@ export function verifyGroupReinvite(dir: string): void {
     assert.deepEqual(persisted.get(groupId), ownerRepo.get(groupId), '再次重启保留采纳的完整快照')
     member = client('member', persisted)
     const local = persisted.get(groupId)!
-    member.messenger.emit('incoming', makeEnvelope<GroupPayload>(MSG_TYPES.group, 'other', {
-      op: 'info', group: { ...local, name: '越权改名', avatarHash: 'b'.repeat(64),
-        updatedBy: 'other', rev: local.rev + 100, updatedTs: local.updatedTs + 1000 }
-    }))
+    member.messenger.emit(
+      'incoming',
+      makeEnvelope<GroupPayload>(MSG_TYPES.group, 'other', {
+        op: 'info',
+        group: {
+          ...local,
+          name: '越权改名',
+          avatarHash: 'b'.repeat(64),
+          updatedBy: 'other',
+          rev: local.rev + 100,
+          updatedTs: local.updatedTs + 1000
+        }
+      })
+    )
     assert.deepEqual(persisted.get(groupId), local, '大版本号不越过权限检查')
     console.log('[db-selftest] 群重新邀请累计快照及重启持久化 PASS')
   } finally {

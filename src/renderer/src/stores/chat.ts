@@ -137,10 +137,10 @@ export const useChatStore = defineStore('chat', {
     initialized: false
   }),
   getters: {
-    hasDraft: state => state.drafts.has,
-    conversationsById: state => new Map(state.convs.map(row => [row.id, row])),
+    hasDraft: (state) => state.drafts.has,
+    conversationsById: (state) => new Map(state.convs.map((row) => [row.id, row])),
     activeConv(): ConversationView | null {
-      return this.activeConvId ? this.conversationsById.get(this.activeConvId) ?? null : null
+      return this.activeConvId ? (this.conversationsById.get(this.activeConvId) ?? null) : null
     },
     activeMessages(state): MessageView[] {
       return state.activeConvId ? (state.messages[state.activeConvId] ?? []) : []
@@ -156,7 +156,10 @@ export const useChatStore = defineStore('chat', {
     }
   },
   actions: {
-    setSelfProfile(nodeId: string, settings: Pick<SettingsView, 'nick' | 'avatar' | 'avatarHash'>): void {
+    setSelfProfile(
+      nodeId: string,
+      settings: Pick<SettingsView, 'nick' | 'avatar' | 'avatarHash'>
+    ): void {
       this.selfId = nodeId
       this.selfNick = settings.nick
       this.selfAvatar = settings.avatar
@@ -166,9 +169,15 @@ export const useChatStore = defineStore('chat', {
     async init(showChat?: () => void): Promise<void> {
       if (this.initialized) return
       this.initialized = true
-      const initial = subscribeConversations(window.pantry, update => {
-        if ('rows' in update) this.convs = markRaw(update.rows.map(row => shallowReactive(row)))
-        else this.convs = patchConversations(this.convs, this.conversationsById, update.changed, update.removed)
+      const initial = subscribeConversations(window.pantry, (update) => {
+        if ('rows' in update) this.convs = markRaw(update.rows.map((row) => shallowReactive(row)))
+        else
+          this.convs = patchConversations(
+            this.convs,
+            this.conversationsById,
+            update.changed,
+            update.removed
+          )
         flushWindowResume()
       })
       window.pantry.onMsgNew((msg) => {
@@ -178,7 +187,10 @@ export const useChatStore = defineStore('chat', {
           pending.arrivals.set(msg.id, msg)
           return
         }
-        if (msg.convId === this.activeConvId && (this.viewingHistory || this.openScrollMode === 'target')) {
+        if (
+          msg.convId === this.activeConvId &&
+          (this.viewingHistory || this.openScrollMode === 'target')
+        ) {
           if (msg.isMine || msg.systemRef?.key === 'nudge.sent') {
             void this.pushOwn(msg)
             return
@@ -232,9 +244,21 @@ export const useChatStore = defineStore('chat', {
     readVisibleConversation(): void {
       const id = this.visibleConvId
       const seq = this.visibleTail
-      if (!id || seq === null || id !== this.activeConvId || this.viewingHistory || !isWindowAttended()) return
+      if (
+        !id ||
+        seq === null ||
+        id !== this.activeConvId ||
+        this.viewingHistory ||
+        !isWindowAttended()
+      )
+        return
       const conv = this.activeConv
-      if (!conv?.unread || seq !== this.messages[id]?.at(-1)?.seq || (conv.lastSeq !== undefined && seq < conv.lastSeq)) return
+      if (
+        !conv?.unread ||
+        seq !== this.messages[id]?.at(-1)?.seq ||
+        (conv.lastSeq !== undefined && seq < conv.lastSeq)
+      )
+        return
       void window.pantry.markRead(id, seq)
     },
 
@@ -271,7 +295,10 @@ export const useChatStore = defineStore('chat', {
     },
 
     /** 按会话 id 打开（会话列表 / 群会话 / 通知跳转通用）：用户主动进入默认看最新（决议 #192）。 */
-    async openConv(convId: string, options: OpenConversationOptions = { scroll: 'latest' }): Promise<void> {
+    async openConv(
+      convId: string,
+      options: OpenConversationOptions = { scroll: 'latest' }
+    ): Promise<void> {
       const run = ++navigationRun
       this.hiddenConvId = null
       const scroll = options.scroll ?? 'latest'
@@ -289,28 +316,43 @@ export const useChatStore = defineStore('chat', {
       this.scrollTarget = null
       this.viewingHistory = false
       // latest 入口（通知 / 托盘直达等）重载最新页，不复用可能过期 / 历史的缓存（决议 #133）
-      if (scroll === 'latest' || !this.messages[convId]) await this.backToLatest(undefined, navigationRun)
+      if (scroll === 'latest' || !this.messages[convId])
+        await this.backToLatest(undefined, navigationRun)
       else this.requestConversationScroll(scroll)
     },
 
     /** 搜索结果跳转：载入目标前后窗口并短暂高亮（ui-design §6） */
     async jumpToMessage(
-      convId: string, seq: number, msgId: string,
+      convId: string,
+      seq: number,
+      msgId: string,
       current: () => boolean = () => true,
       target: MessageTarget = { id: msgId, historyId: msgId }
     ): Promise<boolean> {
       if (!current()) return false
       const run = ++navigationRun
       // 引用和返回优先沿用当前这段连续记录，不裁掉已经加载的页。
-      const cached = (target.origin || target.offset !== undefined) && this.activeConvId === convId
-        ? this.getCachedMessage(convId, msgId) : undefined
+      const cached =
+        (target.origin || target.offset !== undefined) && this.activeConvId === convId
+          ? this.getCachedMessage(convId, msgId)
+          : undefined
       const ctx = cached ? undefined : await window.pantry.getMessageContext(convId, seq)
-      const match = cached ?? ctx?.find(m => m.id === msgId)
-      if (run !== navigationRun || !current() || !match || match.convId !== convId || match.status === 'recalled') return false
+      const match = cached ?? ctx?.find((m) => m.id === msgId)
+      if (
+        run !== navigationRun ||
+        !current() ||
+        !match ||
+        match.convId !== convId ||
+        match.status === 'recalled'
+      )
+        return false
       let conv = this.conversationsById.get(convId)
       const single = convId.startsWith('single:')
       if (!conv || (single && this.activeConvId !== convId)) {
-        const restored = await window.pantry.openConversation(convId.slice(single ? 7 : 6), single ? 'single' : 'group')
+        const restored = await window.pantry.openConversation(
+          convId.slice(single ? 7 : 6),
+          single ? 'single' : 'group'
+        )
         if (!restored || run !== navigationRun || !current()) return false
         this.upsertConversation(restored)
         conv = restored
@@ -321,7 +363,8 @@ export const useChatStore = defineStore('chat', {
       if (ctx) {
         this.setConversationMessages(convId, ctx)
         const tail = ctx[ctx.length - 1]
-        this.viewingHistory = conv.lastSeq === undefined ? tail.ts < conv.lastTs : tail.seq < conv.lastSeq
+        this.viewingHistory =
+          conv.lastSeq === undefined ? tail.ts < conv.lastTs : tail.seq < conv.lastSeq
       }
       this.scrollTarget = target
       this.highlightId = msgId
@@ -335,7 +378,8 @@ export const useChatStore = defineStore('chat', {
     async getMessageById(msgId: string): Promise<MessageView | null> {
       let request = messageRequests.get(msgId)
       if (!request) {
-        request = window.pantry.getMessageById(msgId)
+        request = window.pantry
+          .getMessageById(msgId)
           .catch(() => null) // 读取失败沿用不可用提示，下次读取仍可重试。
           .finally(() => messageRequests.delete(msgId))
         messageRequests.set(msgId, request)
@@ -347,14 +391,25 @@ export const useChatStore = defineStore('chat', {
       return list ? messageCacheFor(convId, list).byId.get(msgId) : undefined
     },
     async getConversationMessage(convId: string, msgId: string): Promise<MessageView | null> {
-      const source = this.getCachedMessage(convId, msgId) ?? await this.getMessageById(msgId)
+      const source = this.getCachedMessage(convId, msgId) ?? (await this.getMessageById(msgId))
       return source?.convId === convId ? source : null
     },
-    async jumpToMessageById(convId: string, msgId: string, origin?: QuoteOrigin, current: () => boolean = () => true): Promise<boolean> {
+    async jumpToMessageById(
+      convId: string,
+      msgId: string,
+      origin?: QuoteOrigin,
+      current: () => boolean = () => true
+    ): Promise<boolean> {
       if (this.activeConvId !== convId || !current()) return false
       const run = ++navigationRun
       const source = await this.getConversationMessage(convId, msgId)
-      if (!source || source.status === 'recalled' || run !== navigationRun || this.activeConvId !== convId) return false
+      if (
+        !source ||
+        source.status === 'recalled' ||
+        run !== navigationRun ||
+        this.activeConvId !== convId
+      )
+        return false
       return this.jumpToMessage(convId, source.seq, msgId, current, { id: msgId, origin })
     },
 
@@ -362,8 +417,11 @@ export const useChatStore = defineStore('chat', {
       const origin = this.scrollTarget?.origin
       const id = this.activeConvId
       if (!origin || !id) return false
-      return this.jumpToMessage(id, origin.seq, origin.id, current,
-        { id: origin.id, offset: origin.offset, historyId: origin.historyId })
+      return this.jumpToMessage(id, origin.seq, origin.id, current, {
+        id: origin.id,
+        offset: origin.offset,
+        historyId: origin.historyId
+      })
     },
 
     showLatest(): void {
@@ -384,7 +442,10 @@ export const useChatStore = defineStore('chat', {
       // 自动刷新沿用发言时的导航，不能取消用户随后发起的会话切换或搜索。
       const run = openingRun ?? (sent ? navigationRun : ++navigationRun)
       const read: LatestRead = {
-        convId, run, arrivals: new Map(), updates: new Map(),
+        convId,
+        run,
+        arrivals: new Map(),
+        updates: new Map(),
         page: window.pantry.pageMessages(convId, null, 50).catch(() => null)
       }
       if (sent) read.arrivals.set(sent.id, sent)
@@ -397,7 +458,7 @@ export const useChatStore = defineStore('chat', {
         this.viewingHistory = true
         return
       }
-      const rows = new Map(messages.map(m => [m.id, m]))
+      const rows = new Map(messages.map((m) => [m.id, m]))
       const tail = messages[messages.length - 1]?.seq ?? 0
       for (const m of read.arrivals.values()) {
         if (m.seq > tail && !rows.has(m.id)) rows.set(m.id, m)
@@ -406,7 +467,10 @@ export const useChatStore = defineStore('chat', {
         const row = rows.get(id)
         if (row) Object.assign(row, changes)
       }
-      this.setConversationMessages(convId, [...rows.values()].sort((a, b) => a.seq - b.seq))
+      this.setConversationMessages(
+        convId,
+        [...rows.values()].sort((a, b) => a.seq - b.seq)
+      )
       this.viewingHistory = false
       this.highlightId = null
       this.requestConversationScroll('latest')
@@ -484,7 +548,11 @@ export const useChatStore = defineStore('chat', {
       return trimmed
     },
 
-    updateConversationMessageStatus(convId: string, msgId: string, status: MessageView['status']): void {
+    updateConversationMessageStatus(
+      convId: string,
+      msgId: string,
+      status: MessageView['status']
+    ): void {
       const pending = readingLatest(convId)
       if (pending) pending.updates.set(msgId, { ...pending.updates.get(msgId), status })
       const list = this.messages[convId]
@@ -574,18 +642,35 @@ export const useChatStore = defineStore('chat', {
       if (!list) return 0
       const before = list.length > 0 ? list[0].seq : null
       const earlier = await window.pantry.pageMessages(convId, before, 50)
-      if (run !== navigationRun || this.activeConvId !== convId || this.messages[convId] !== list) return 0
+      if (run !== navigationRun || this.activeConvId !== convId || this.messages[convId] !== list)
+        return 0
       return this.prependEarlierMessages(convId, earlier)
     },
 
-    async send(text: string, mentions: string[] = [], replyTo?: string, format?: 'markdown', learningRevision?: number): Promise<boolean> {
+    async send(
+      text: string,
+      mentions: string[] = [],
+      replyTo?: string,
+      format?: 'markdown',
+      learningRevision?: number
+    ): Promise<boolean> {
       const conv = this.activeConv
       if (!conv) return false
       const run = navigationRun
-      const learning = learningRevision !== undefined && !mentions.length && !replyTo && !format ? [learningRevision] : []
+      const learning =
+        learningRevision !== undefined && !mentions.length && !replyTo && !format
+          ? [learningRevision]
+          : []
       const view =
         conv.type === 'group'
-          ? await window.pantry.sendGroupText(conv.peerId, text, mentions, replyTo, format, ...learning)
+          ? await window.pantry.sendGroupText(
+              conv.peerId,
+              text,
+              mentions,
+              replyTo,
+              format,
+              ...learning
+            )
           : await window.pantry.sendText(conv.peerId, text, replyTo, format, ...learning)
       return this.pushOwn(view, run)
     },
@@ -651,7 +736,11 @@ export const useChatStore = defineStore('chat', {
     },
 
     /** 粘贴的图片字节（截图 Ctrl+V） */
-    async sendImageBytes(name: string, bytes: ArrayBuffer, tableText?: TableTextMeta): Promise<boolean> {
+    async sendImageBytes(
+      name: string,
+      bytes: ArrayBuffer,
+      tableText?: TableTextMeta
+    ): Promise<boolean> {
       const conv = this.activeConv
       if (!conv) return false
       const run = navigationRun
@@ -679,7 +768,10 @@ export const useChatStore = defineStore('chat', {
         await pending.page
         return true
       }
-      if (view.convId === this.activeConvId && (this.viewingHistory || this.openScrollMode === 'target')) {
+      if (
+        view.convId === this.activeConvId &&
+        (this.viewingHistory || this.openScrollMode === 'target')
+      ) {
         if (run === navigationRun) await this.backToLatest(view)
         return true
       }

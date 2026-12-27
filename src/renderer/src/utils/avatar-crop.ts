@@ -19,7 +19,8 @@ export function avatarCoverScale(
 }
 
 export function clampAvatarOffset(state: AvatarCropState): { x: number; y: number } {
-  const scale = avatarCoverScale(state.imageWidth, state.imageHeight, state.viewportSize) * state.zoom
+  const scale =
+    avatarCoverScale(state.imageWidth, state.imageHeight, state.viewportSize) * state.zoom
   const maxX = Math.max(0, (state.imageWidth * scale - state.viewportSize) / 2)
   const maxY = Math.max(0, (state.imageHeight * scale - state.viewportSize) / 2)
   return {
@@ -33,7 +34,8 @@ export function avatarCropSourceRect(state: AvatarCropState): {
   y: number
   size: number
 } {
-  const scale = avatarCoverScale(state.imageWidth, state.imageHeight, state.viewportSize) * state.zoom
+  const scale =
+    avatarCoverScale(state.imageWidth, state.imageHeight, state.viewportSize) * state.zoom
   const size = state.viewportSize / scale
   return {
     x: state.imageWidth / 2 - state.offsetX / scale - size / 2,

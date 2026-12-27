@@ -2,28 +2,28 @@
 
 > [简体中文](../tech-design.md) · **English**
 
-| Field | Value |
-|---|---|
-| Current design | v1.85; v0.60.1 contact profile revisions and refresh (#316) |
-| Runtime baseline | Electron 22.3.27 / Node 16.17 / Chrome 108 |
-| Upstream | [Requirements](requirements.md), [Protocol](protocol.md), and [UI design](ui-design.md) |
-| Authority | [tech-design.md](../tech-design.md) is the canonical technical design record |
+| Field            | Value                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| Current design   | v1.85; v0.60.1 contact profile revisions and refresh (#316)                             |
+| Runtime baseline | Electron 22.3.27 / Node 16.17 / Chrome 108                                              |
+| Upstream         | [Requirements](requirements.md), [Protocol](protocol.md), and [UI design](ui-design.md) |
+| Authority        | [tech-design.md](../tech-design.md) is the canonical technical design record            |
 
 ## 1. Technology decisions
 
-| Area | Decision | Rationale |
-|---|---|---|
-| Language | TypeScript across main, preload, renderer, and shared code | One strict contract language for wire, IPC, and storage models |
-| Build | electron-vite 2 and Vite 5 | Separate bundles with enforced Node 16 / Chrome 108 targets |
-| Renderer | Vue 3 and Pinia | Component/state model fits the three-column desktop UI |
-| Styling | Native CSS variables plus selective Naive UI 2.43.2 | Mature forms with project-owned messenger surfaces |
-| Storage | better-sqlite3 9.6.0, WAL, FTS5 | Synchronous main-process access with one audited native module |
-| Images | Chromium canvas and `createImageBitmap` | Avoid additional native image dependencies |
-| OCR | PaddleOCR PP-OCRv6 tiny through onnxruntime-web 1.20.1 | Fully local model and WASM runtime |
-| Configuration | Atomic JSON writes through temporary file + rename | Small, dependency-free, and Node 16 compatible |
-| Logging | Lightweight daily files, seven-day retention | Metadata-only logs without a new dependency |
-| Packaging | electron-builder 24.13.3 | Windows, Linux, and macOS output matrix |
-| Unit tests | Vitest 2 | Direct coverage of Electron-free modules |
+| Area          | Decision                                                   | Rationale                                                      |
+| ------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| Language      | TypeScript across main, preload, renderer, and shared code | One strict contract language for wire, IPC, and storage models |
+| Build         | electron-vite 2 and Vite 5                                 | Separate bundles with enforced Node 16 / Chrome 108 targets    |
+| Renderer      | Vue 3 and Pinia                                            | Component/state model fits the three-column desktop UI         |
+| Styling       | Native CSS variables plus selective Naive UI 2.43.2        | Mature forms with project-owned messenger surfaces             |
+| Storage       | better-sqlite3 9.6.0, WAL, FTS5                            | Synchronous main-process access with one audited native module |
+| Images        | Chromium canvas and `createImageBitmap`                    | Avoid additional native image dependencies                     |
+| OCR           | PaddleOCR PP-OCRv6 tiny through onnxruntime-web 1.20.1     | Fully local model and WASM runtime                             |
+| Configuration | Atomic JSON writes through temporary file + rename         | Small, dependency-free, and Node 16 compatible                 |
+| Logging       | Lightweight daily files, seven-day retention               | Metadata-only logs without a new dependency                    |
+| Packaging     | electron-builder 24.13.3                                   | Windows, Linux, and macOS output matrix                        |
+| Unit tests    | Vitest 2                                                   | Direct coverage of Electron-free modules                       |
 
 Dependencies use exact versions. Electron remains exactly 22.3.27. `better-sqlite3` is the only permitted native module and is rebuilt for Electron ABI 110.
 
@@ -114,16 +114,16 @@ Scope follows [requirements](requirements.md#remote-view); wire fields and hard 
 
 #### 3.1.1 Responsibilities
 
-| Location | Responsibility |
-|---|---|
-| `shared/protocol.ts`, `net/codec.ts`, `net/frame.ts` | Constants/types, exact control/frame allowlists, existing raw-byte FrameReader |
-| `net/transfer.ts`, `net/screen-stream.ts` | First-frame routing, independent screen connection without file slots, one-frame backpressure, deadlines and pacing; no Electron or storage |
-| `net/messenger.ts` | Non-queued control, actual UDP/TCP source validation before dedup/address refresh, bounded memory-only screen dedup, abortable request/accept retries |
-| `services/remote-view.ts` | One authoritative session, role/peer/grant/state, terminal cache, injected sample/display operations; no Electron |
-| `windows/remote-view-window.ts` | Restricted independent window, selected-screen grant, media permission, IPC identity, lock/suspend and forced destruction |
-| `util/linux-screen-lock.ts` | Existing DDE/UKUI lock-state reads and monitoring through system gdbus |
-| `RemoteViewApp.vue`, `#/remote-view` | Fifth dynamic renderer root for local selection/capture/encoding or image decoding/viewing; no Node/Electron/remote URL |
-| `shared/image-metadata.ts` | Reused JPEG type/dimension inspection |
+| Location                                             | Responsibility                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared/protocol.ts`, `net/codec.ts`, `net/frame.ts` | Constants/types, exact control/frame allowlists, existing raw-byte FrameReader                                                                        |
+| `net/transfer.ts`, `net/screen-stream.ts`            | First-frame routing, independent screen connection without file slots, one-frame backpressure, deadlines and pacing; no Electron or storage           |
+| `net/messenger.ts`                                   | Non-queued control, actual UDP/TCP source validation before dedup/address refresh, bounded memory-only screen dedup, abortable request/accept retries |
+| `services/remote-view.ts`                            | One authoritative session, role/peer/grant/state, terminal cache, injected sample/display operations; no Electron                                     |
+| `windows/remote-view-window.ts`                      | Restricted independent window, selected-screen grant, media permission, IPC identity, lock/suspend and forced destruction                             |
+| `util/linux-screen-lock.ts`                          | Existing DDE/UKUI lock-state reads and monitoring through system gdbus                                                                                |
+| `RemoteViewApp.vue`, `#/remote-view`                 | Fifth dynamic renderer root for local selection/capture/encoding or image decoding/viewing; no Node/Electron/remote URL                               |
+| `shared/image-metadata.ts`                           | Reused JPEG type/dimension inspection                                                                                                                 |
 
 The fifth root has a 128 KiB JS / 16 KiB CSS budget. Retain all four existing root budgets and the 200 KiB common bootstrap budget. No database or persistent setting is added.
 
@@ -139,13 +139,13 @@ Retain sandbox/contextIsolation, disabled Node integration, navigation/window-op
 
 #### 3.1.3 Defaults and load
 
-| Item | Current implementation |
-|---|---|
-| Rate | Auto starts at 10 and selects 10/5/3 fps; manual Economy 3, Standard 5, Smooth 10 |
-| Dimensions | Long edge ≤1600, preserve aspect ratio, do not enlarge small screens; also enforce protocol pixel bounds |
-| JPEG | Quality 0.60; when oversized retry 0.50, then long edge ≤1280 at 0.50, at most two retries within the original deadline |
-| Resources | One current frame, one encode/write, one display; no historical queue, file cache, tile encoder or worker pool |
-| Byte budget | JPEG ≤5 MiB/s, one frame of credit; consume actual byte size |
+| Item        | Current implementation                                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Rate        | Auto starts at 10 and selects 10/5/3 fps; manual Economy 3, Standard 5, Smooth 10                                       |
+| Dimensions  | Long edge ≤1600, preserve aspect ratio, do not enlarge small screens; also enforce protocol pixel bounds                |
+| JPEG        | Quality 0.60; when oversized retry 0.50, then long edge ≤1280 at 0.50, at most two retries within the original deadline |
+| Resources   | One current frame, one encode/write, one display; no historical queue, file cache, tile encoder or worker pool          |
+| Byte budget | JPEG ≤5 MiB/s, one frame of credit; consume actual byte size                                                            |
 
 Measure between sampling starts, waiting only the remaining interval/byte budget. Auto times the full next → consumed cycle, including capture, encoding, network, decoding and IPC, excluding deliberate pacing. Three consecutive cycles exceeding 80% of the current interval lower one tier. A downshift blocks upgrades for ten seconds; ten seconds continuously below 60% of the next faster interval permit one upgrade. Hysteresis is covered by deterministic tests; target hardware calibration is still pending.
 
@@ -155,29 +155,29 @@ Only the viewer can change mode. Changes reset rate counters and affect subseque
 
 One session follows requesting/awaiting-consent → preparing/connecting → active → ended. Phase changes clear prior timers; preparation retains the invitation deadline. End invalidates grants/bytes and retains terminal metadata for chat feedback; a later request replaces the session. Renderer claims alone never authorize a socket.
 
-| IPC | Caller and purpose |
-|---|---|
-| `screen:request` | Main window; recheck online status, capabilities, busy state and rate limits |
-| `screen:sources`, `screen:respond` | Current sharer window; consent and a source belonging to this local enumeration |
-| `screen:ready`, `screen:fail` | Sharer capture readiness/failure; viewer reports subscriptions ready before main delivers the one buffered first frame |
-| `screen:availability`, `screen:get-state`, `screen:state` | Main/assistance projections, revision-checked subscription followed by snapshot |
-| `screen:sample` → `screen:frame` | One requested JPEG from the authorized sharer window; main validates again |
-| `screen:image` → `screen:consumed` | Decode/draw before next; only the current viewer can acknowledge |
-| `screen:set-mode` | Current viewer only, `auto/economy/standard/smooth` allowlist |
-| `screen:stop` | Related window or local main entry; idempotent, no network wait |
+| IPC                                                       | Caller and purpose                                                                                                     |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `screen:request`                                          | Main window; recheck online status, capabilities, busy state and rate limits                                           |
+| `screen:sources`, `screen:respond`                        | Current sharer window; consent and a source belonging to this local enumeration                                        |
+| `screen:ready`, `screen:fail`                             | Sharer capture readiness/failure; viewer reports subscriptions ready before main delivers the one buffered first frame |
+| `screen:availability`, `screen:get-state`, `screen:state` | Main/assistance projections, revision-checked subscription followed by snapshot                                        |
+| `screen:sample` → `screen:frame`                          | One requested JPEG from the authorized sharer window; main validates again                                             |
+| `screen:image` → `screen:consumed`                        | Decode/draw before next; only the current viewer can acknowledge                                                       |
+| `screen:set-mode`                                         | Current viewer only, `auto/economy/standard/smooth` allowlist                                                          |
+| `screen:stop`                                             | Related window or local main entry; idempotent, no network wait                                                        |
 
 Exact types live in `shared/ipc.ts` and `shared/remote-view.ts`. Tokens remain in main, outside renderer state/URLs/logs. End invalidates generation and grant, aborts retries, destroys sockets and the entire assistance window, and rejects pending capture/display work. Renderer cleanup stops tracks and releases video/Canvas/Blob references; main destruction also covers unresponsive or crashed renderers. Main handles close, crash, unresponsive and quit. Chat shows the localized terminal reason after the assistance window closes.
 
 #### 3.1.5 Platform gates
 
-| Environment | Required physical checks / current boundary |
-|---|---|
-| Win7 SP1 x64 and ia32 | Capture, software-rendering CPU/memory, DPI, lock and VM display changes; each architecture separately |
-| Win10/11 | Permission, multiple displays/DPI, lock, minimize and protected content |
-| UOS/Kylin X11 x64/arm64 | Sustained capture and real desktop lock interface; screenshots do not establish compatibility |
-| Linux x64 Wayland | Portal/PipeWire, consent cancellation, repeated authorization, source loss and lock per desktop |
-| Linux ARM64 Wayland | Preserve #289 pre-enumeration sharing block; receiving needs separate verification |
-| macOS arm64 | Physical screen permission grant/deny/revoke, lock/suspend and multi-display changes |
+| Environment             | Required physical checks / current boundary                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Win7 SP1 x64 and ia32   | Capture, software-rendering CPU/memory, DPI, lock and VM display changes; each architecture separately |
+| Win10/11                | Permission, multiple displays/DPI, lock, minimize and protected content                                |
+| UOS/Kylin X11 x64/arm64 | Sustained capture and real desktop lock interface; screenshots do not establish compatibility          |
+| Linux x64 Wayland       | Portal/PipeWire, consent cancellation, repeated authorization, source loss and lock per desktop        |
+| Linux ARM64 Wayland     | Preserve #289 pre-enumeration sharing block; receiving needs separate verification                     |
+| macOS arm64             | Physical screen permission grant/deny/revoke, lock/suspend and multi-display changes                   |
 
 Electron 22 native lock/unlock signals cover Windows/macOS ([versioned documentation](https://github.com/electron/electron/blob/v22.3.27/docs/api/power-monitor.md)). Linux uses existing `gdbus` to read/monitor DDE `com.deepin.SessionManager.Locked` or UKUI `org.ukui.ScreenSaver.GetLockState` / `lock` / `unlock`. Startup checks both the method and monitor name ownership; request/consent refresh state. Initialization runs asynchronously without delaying chat. Support the newer org.deepin.dde.SessionManager1 Locked property as well. Signals plus five-second active / sixty-second idle polling detect changes; ignore unrelated properties. Retry missing or lost monitoring every sixty seconds, restoring capabilities only, never the terminated session. Command timeout, unknown state, owner loss or monitor exit disables capability and ends the session. Do not install tools/services or infer lock from idle time. References: [DDE property](https://github.com/linuxdeepin/startdde/blob/5.8.17/session.go), [DDE service](https://github.com/linuxdeepin/startdde/blob/5.8.17/session_stub.go), [UKUI interface](https://github.com/ukui/ukui-screensaver/blob/master/src/org.ukui.ScreenSaver.xml).
 
@@ -233,18 +233,18 @@ SQLite runs in WAL mode. The schema is migration-driven through `PRAGMA user_ver
 
 Logical repositories cover:
 
-| Repository/data | Purpose |
-|---|---|
-| Peers and notes | Persistent peer profile, address, local display note, last seen |
-| Conversations | Private/group conversation metadata, unread, pin, mute, sequence |
-| Messages | Message ID, sender, kind, timestamps, status, payload/file reference |
-| Reliable queue | Sender-side offline retry envelopes and expiry |
-| Deduplication | Recently received envelope IDs |
-| Groups | Metadata, roles, revisions, avatar hash, member state |
-| Transfers | Direction, purpose, file tree, progress, state, paths, expiry |
-| Stickers | Managed local media metadata and order |
-| Share grants | Per-peer cabinet permission override |
-| FTS | Search projection for message text and supported metadata |
+| Repository/data | Purpose                                                              |
+| --------------- | -------------------------------------------------------------------- |
+| Peers and notes | Persistent peer profile, address, local display note, last seen      |
+| Conversations   | Private/group conversation metadata, unread, pin, mute, sequence     |
+| Messages        | Message ID, sender, kind, timestamps, status, payload/file reference |
+| Reliable queue  | Sender-side offline retry envelopes and expiry                       |
+| Deduplication   | Recently received envelope IDs                                       |
+| Groups          | Metadata, roles, revisions, avatar hash, member state                |
+| Transfers       | Direction, purpose, file tree, progress, state, paths, expiry        |
+| Stickers        | Managed local media metadata and order                               |
+| Share grants    | Per-peer cabinet permission override                                 |
+| FTS             | Search projection for message text and supported metadata            |
 
 Configuration remains in atomically written JSON, including identity, network ports/ranges, UI preferences, directories, receive behavior, shortcuts, and file-cabinet root/default permission.
 
@@ -315,32 +315,32 @@ Readable export supports self-contained HTML and plain text. The custom archive 
 
 ## 10. Risks and controls
 
-| Risk | Control |
-|---|---|
-| Electron 22 age | Strict local-only renderer, sandbox/isolation, blocked navigation, allowlisted inbound data |
-| Windows 7 / UOS glyph differences | Project icons, local Twemoji, platform-specific composer paths |
-| Debian 10 glibc 2.28 | Build native module inside Buster container and inspect GLIBC symbols in final package |
-| Linux arm64 packaging | Native arm64 runner inside Buster container; pinned ffi/fpm; final architecture and GLIBC checks |
-| Weak/old GPU drivers | Disable hardware acceleration by default on Windows 7 and Linux; software-rendering UI profile |
+| Risk                                          | Control                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Electron 22 age                               | Strict local-only renderer, sandbox/isolation, blocked navigation, allowlisted inbound data                                                                                                                                                                                                                                                                                                                                                                          |
+| Windows 7 / UOS glyph differences             | Project icons, local Twemoji, platform-specific composer paths                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Debian 10 glibc 2.28                          | Build native module inside Buster container and inspect GLIBC symbols in final package                                                                                                                                                                                                                                                                                                                                                                               |
+| Linux arm64 packaging                         | Native arm64 runner inside Buster container; pinned ffi/fpm; final architecture and GLIBC checks                                                                                                                                                                                                                                                                                                                                                                     |
+| Weak/old GPU drivers                          | Disable hardware acceleration by default on Windows 7 and Linux; software-rendering UI profile                                                                                                                                                                                                                                                                                                                                                                       |
 | Wayland and Linux desktop capture differences | Detect Wayland from `XDG_SESSION_TYPE` (falling back to `WAYLAND_DISPLAY`) and merge-enable Electron 22's `WebRTCPipeWireCapturer`, but still probe `desktopCapturer` instead of returning early. Wait for the main-window hide signal plus compositor settling and verify invisibility before capture. Restore and provide in-app or system-notification guidance for empty sources, empty images, or exceptions, including the system-capture + `Ctrl+V` fallback. |
-| Broadcast isolation | Manual IP, rate-limited CIDR probe, gossip, persisted peer cache |
-| Large files/images | Streaming file I/O, bounded metadata/decode, pixel limits, bounded thumbnail/OCR caches |
-| Malformed/slow TCP peers | Exact frame allowlists, per-socket failure isolation, connection/stream/time budgets |
-| Unsolicited update package | Source/version/platform/architecture-bound one-time gate and exact package/size/version checks |
-| Arbitrary local path read | Picker authorization, managed schemes, record-state checks, canonical containment |
-| Clock skew | Local monotonic sequence plus bounded peer-clock correction for display |
-| 1,000-peer bursts | Jitter, rate limits, bounded inbound queues, aggregation before renderer projection |
-| Compatibility-mode leakage | Separate socket/codec/service/projection; default off; implementation paused |
+| Broadcast isolation                           | Manual IP, rate-limited CIDR probe, gossip, persisted peer cache                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Large files/images                            | Streaming file I/O, bounded metadata/decode, pixel limits, bounded thumbnail/OCR caches                                                                                                                                                                                                                                                                                                                                                                              |
+| Malformed/slow TCP peers                      | Exact frame allowlists, per-socket failure isolation, connection/stream/time budgets                                                                                                                                                                                                                                                                                                                                                                                 |
+| Unsolicited update package                    | Source/version/platform/architecture-bound one-time gate and exact package/size/version checks                                                                                                                                                                                                                                                                                                                                                                       |
+| Arbitrary local path read                     | Picker authorization, managed schemes, record-state checks, canonical containment                                                                                                                                                                                                                                                                                                                                                                                    |
+| Clock skew                                    | Local monotonic sequence plus bounded peer-clock correction for display                                                                                                                                                                                                                                                                                                                                                                                              |
+| 1,000-peer bursts                             | Jitter, rate limits, bounded inbound queues, aggregation before renderer projection                                                                                                                                                                                                                                                                                                                                                                                  |
+| Compatibility-mode leakage                    | Separate socket/codec/service/projection; default off; implementation paused                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ## 11. Build and CI
 
 electron-builder settings:
 
-| Platform | Targets | Architecture/baseline |
-|---|---|---|
-| Windows | NSIS and portable | x64 and ia32; Windows 7 SP1+ |
-| Linux | deb and AppImage | x64 and arm64; Debian 10 / UOS 20 glibc baseline |
-| macOS | dmg and zip | Apple Silicon arm64 and Intel x64 |
+| Platform | Targets           | Architecture/baseline                            |
+| -------- | ----------------- | ------------------------------------------------ |
+| Windows  | NSIS and portable | x64 and ia32; Windows 7 SP1+                     |
+| Linux    | deb and AppImage  | x64 and arm64; Debian 10 / UOS 20 glibc baseline |
+| macOS    | dmg and zip       | Apple Silicon arm64 and Intel x64                |
 
 `productName` is ASCII `Teahouse` for safe installation paths while platform display/shortcut names use 茶话间. Linux packaging disables hard-link copy optimization and validates that the deb archive has no cross-directory hard link or Chinese installation path.
 
@@ -365,26 +365,26 @@ Network integration binds `127.0.0.1` and uses empty broadcast targets. It must 
 
 ## 13. Current milestone map
 
-| Milestone   | Main delivery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-|-------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| v0.1–v0.5   | Discovery, reliable private/group chat, files, media, capture, history/search, settings, export/import                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| v0.17–v0.18 | Scan-range sharing and global refresh                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| v0.27+      | Peer-update discovery and package request/transfer foundation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| v0.28–v0.30 | Direct private files and media recall                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| v0.32+      | 200-member groups and UI/reliability hardening                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| v0.42–v0.44 | Content-addressed custom avatars and resilience                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| v0.45–v0.46 | File expiry, IME/composition, table paste, group creation recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| v0.47–v0.49 | Shared file cabinet permissions, browsing, download, upload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| v0.50–v0.51 | First-class cabinet navigation, finalized as the third main-window tab                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| v0.51.1     | Maintained English documentation, locale validation, bilingual release headings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| v0.51.2     | Capability-first Wayland capture, verified main-window hiding, visible failure feedback                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| v0.52.0     | Native multi-image sticker import, stable scrolling grid, group sticker delivery to online members                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| v0.53.0     | Group-text reply-to (decision #288): optional `replyTo` source message ID on `group-text`; codec rejects empty strings and objects; receiver looks up source in local group conversation to populate `ReplyMeta`; stores raw ID in `messages.reply_to`; missing target is handled gracefully by the renderer. Protocol v0.51, SQLite advances to v15                                                                                                                                                                                                                                                                     |
-| v0.53.1     | ARM64 Wayland capture skips Electron 22's unsafe native screen enumeration and uses the existing system-capture paste fallback; x64 Wayland, ARM64 X11, and other platforms keep their existing path (decision #289)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Milestone   | Main delivery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v0.1–v0.5   | Discovery, reliable private/group chat, files, media, capture, history/search, settings, export/import                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| v0.17–v0.18 | Scan-range sharing and global refresh                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| v0.27+      | Peer-update discovery and package request/transfer foundation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| v0.28–v0.30 | Direct private files and media recall                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| v0.32+      | 200-member groups and UI/reliability hardening                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| v0.42–v0.44 | Content-addressed custom avatars and resilience                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| v0.45–v0.46 | File expiry, IME/composition, table paste, group creation recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| v0.47–v0.49 | Shared file cabinet permissions, browsing, download, upload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| v0.50–v0.51 | First-class cabinet navigation, finalized as the third main-window tab                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| v0.51.1     | Maintained English documentation, locale validation, bilingual release headings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| v0.51.2     | Capability-first Wayland capture, verified main-window hiding, visible failure feedback                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| v0.52.0     | Native multi-image sticker import, stable scrolling grid, group sticker delivery to online members                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| v0.53.0     | Group-text reply-to (decision #288): optional `replyTo` source message ID on `group-text`; codec rejects empty strings and objects; receiver looks up source in local group conversation to populate `ReplyMeta`; stores raw ID in `messages.reply_to`; missing target is handled gracefully by the renderer. Protocol v0.51, SQLite advances to v15                                                                                                                                                                                                                                                                        |
+| v0.53.1     | ARM64 Wayland capture skips Electron 22's unsafe native screen enumeration and uses the existing system-capture paste fallback; x64 Wayland, ARM64 X11, and other platforms keep their existing path (decision #289)                                                                                                                                                                                                                                                                                                                                                                                                        |
 | v0.54.0     | Group description and announcement (decision #290): `GroupMeta` gains backward-compatible `description` (≤ 200 chars) and `announce` (≤ 1024 chars); owners, administrators, or password-authorized members may set or clear them. The codec validates present fields, service normalization preserves values omitted by old peers, and inbound metadata rejects unauthorized or mixed changes. SQLite v16 adds both columns and migration backups preserve them. `GroupPanel` routes one shared `GroupTextDialog` through the existing password-aware update path. Protocol v0.51, SQLite v16, version **0.53.1 → 0.54.0** |
-| v0.66.0     | Private-chat reply-to (decision #321): `text` gains an optional `replyTo` and continues to ignore unknown optional fields while rejecting group-only fields; receivers resolve the source message inside the private conversation to build `ReplyMeta`, and `messages.reply_to` reuses the existing global column. The context-menu entry no longer requires a group but still applies only to the peer's text messages. Protocol v0.52, SQLite v16 unchanged |
-| Paused      | Neiwangtong compatibility and experimental attachment interoperability                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| v1.0 work   | Target-platform polish, updater completion, release documentation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| v0.66.0     | Private-chat reply-to (decision #321): `text` gains an optional `replyTo` and continues to ignore unknown optional fields while rejecting group-only fields; receivers resolve the source message inside the private conversation to build `ReplyMeta`, and `messages.reply_to` reuses the existing global column. The context-menu entry no longer requires a group but still applies only to the peer's text messages. Protocol v0.52, SQLite v16 unchanged                                                                                                                                                               |
+| Paused      | Neiwangtong compatibility and experimental attachment interoperability                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| v1.0 work   | Target-platform polish, updater completion, release documentation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## 14. Change record
 

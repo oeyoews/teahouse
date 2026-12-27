@@ -1,7 +1,11 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import {
-  assistantBaseUrl, assistantNeedsTrust, assistantUrl,
-  type AssistantApi, type AssistantEndpoint, type AssistantSettings
+  assistantBaseUrl,
+  assistantNeedsTrust,
+  assistantUrl,
+  type AssistantApi,
+  type AssistantEndpoint,
+  type AssistantSettings
 } from '../../../shared/assistant'
 import { assistantError, assistantRequestId } from '../utils/assistant'
 import { tr } from '../utils/i18n'
@@ -17,7 +21,11 @@ export type Thinking = AssistantEndpoint['effort'] | 'adaptive'
 export function thinkingChoices(claude: boolean) {
   return [
     { value: 'default', label: tr('跟随模型'), hint: tr('沿用服务默认值，可能开启思考。') },
-    ...(claude ? [{ value: 'adaptive', label: tr('自适应'), hint: tr('按问题难度决定是否深入思考') }] as const : []),
+    ...(claude
+      ? ([
+          { value: 'adaptive', label: tr('自适应'), hint: tr('按问题难度决定是否深入思考') }
+        ] as const)
+      : []),
     { value: 'off', label: tr('关闭思考'), hint: tr('不启用额外思考') },
     { value: 'low', label: tr('低'), hint: tr('快速回复、简单润色') },
     { value: 'medium', label: tr('中'), hint: tr('整理草稿、回顾未读') },
@@ -28,7 +36,9 @@ export function thinkingChoices(claude: boolean) {
 }
 
 export function thinkingValue(endpoint?: AssistantEndpoint | null): Thinking {
-  return endpoint?.adaptive && endpoint.effort === 'default' ? 'adaptive' : endpoint?.effort ?? 'default'
+  return endpoint?.adaptive && endpoint.effort === 'default'
+    ? 'adaptive'
+    : (endpoint?.effort ?? 'default')
 }
 
 export function withThinking(endpoint: AssistantEndpoint, value: Thinking): AssistantEndpoint {
@@ -43,8 +53,11 @@ export function useAssistantModel(
   api: Pick<AssistantApi, 'testAssistant' | 'cancelAssistant'> = window.pantry
 ) {
   const saved = settings[kind]
-  const draft = reactive<AssistantEndpoint>(saved ? { ...saved } :
-    { protocol: kind, baseUrl: '', model: '', effort: 'default', adaptive: false })
+  const draft = reactive<AssistantEndpoint>(
+    saved
+      ? { ...saved }
+      : { protocol: kind, baseUrl: '', model: '', effort: 'default', adaptive: false }
+  )
   const secret = ref('')
   const keepKey = ref(kind === 'chat' ? settings.hasChatKey : settings.hasEmbeddingKey)
   const missingKey = ref(kind === 'chat' ? settings.missingChatKey : settings.missingEmbeddingKey)
@@ -68,14 +81,22 @@ export function useAssistantModel(
     if (id) void api.cancelAssistant(id).catch(() => {})
   }
 
-  watch([() => draft.baseUrl, () => draft.protocol], () => {
-    clearKey()
-    delete draft.trustedBaseUrl
-  }, { flush: 'sync' })
-  watch([() => draft.baseUrl, () => draft.protocol, () => draft.model], () => {
-    draft.effort = 'default'
-    draft.adaptive = false
-  }, { flush: 'sync' })
+  watch(
+    [() => draft.baseUrl, () => draft.protocol],
+    () => {
+      clearKey()
+      delete draft.trustedBaseUrl
+    },
+    { flush: 'sync' }
+  )
+  watch(
+    [() => draft.baseUrl, () => draft.protocol, () => draft.model],
+    () => {
+      draft.effort = 'default'
+      draft.adaptive = false
+    },
+    { flush: 'sync' }
+  )
   watch([draft, secret, keepKey, missingKey], stop, { flush: 'sync' })
   onScopeDispose(() => {
     stop()
@@ -126,5 +147,19 @@ export function useAssistantModel(
     }
   }
 
-  return { draft, secret, keepKey, missingKey, url, activeTest, verified, error, invalidField, clearKey, stop, test, prepare }
+  return {
+    draft,
+    secret,
+    keepKey,
+    missingKey,
+    url,
+    activeTest,
+    verified,
+    error,
+    invalidField,
+    clearKey,
+    stop,
+    test,
+    prepare
+  }
 }

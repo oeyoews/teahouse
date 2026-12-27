@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useImagePreview } from './use-image-preview'
 
 describe('聊天图片预览入口', () => {
-  afterEach(() => { vi.unstubAllGlobals() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
 
   it('无图片或已在打开时不重复请求，失败后能重试', async () => {
     const openImageViewer = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
@@ -27,7 +29,9 @@ describe('聊天图片预览入口', () => {
 
   it('切换缩略图后丢弃前一次错误，当前图请求异常仍显示失败', async () => {
     let reject: (error: Error) => void = () => {}
-    const pending = new Promise<boolean>((_, fail) => { reject = fail })
+    const pending = new Promise<boolean>((_, fail) => {
+      reject = fail
+    })
     const openImageViewer = vi.fn().mockReturnValueOnce(pending).mockRejectedValueOnce(new Error())
     vi.stubGlobal('window', { pantry: { openImageViewer } })
     const id = ref('first')

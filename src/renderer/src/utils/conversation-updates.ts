@@ -4,8 +4,10 @@ import { compareConversations, orderConversations } from './conversation-list'
 
 /** 只替换有变化的行属性。预览是只读值，列表顺序只依赖置顶和时间。 */
 export function patchConversations(
-  current: ConversationView[], byId: ReadonlyMap<string, ConversationView>,
-  changed: ConversationView[], removed: string[]
+  current: ConversationView[],
+  byId: ReadonlyMap<string, ConversationView>,
+  changed: ConversationView[],
+  removed: string[]
 ): ConversationView[] {
   const added: ConversationView[] = []
   let reorder = false
@@ -24,12 +26,15 @@ export function patchConversations(
     if (changed.length === 1) {
       const row = byId.get(changed[0].id)!
       const i = current.indexOf(row)
-      if ((!i || compareConversations(current[i - 1], row) <= 0) &&
-          (i === current.length - 1 || compareConversations(row, current[i + 1]) <= 0)) return current
+      if (
+        (!i || compareConversations(current[i - 1], row) <= 0) &&
+        (i === current.length - 1 || compareConversations(row, current[i + 1]) <= 0)
+      )
+        return current
     }
   }
   const deleted = new Set(removed)
-  const rows = current.filter(row => !deleted.has(row.id)).concat(added)
+  const rows = current.filter((row) => !deleted.has(row.id)).concat(added)
   if (reorder || added.length) orderConversations(rows)
   return markRaw(rows)
 }
@@ -49,7 +54,7 @@ export function subscribeConversations(
       return
     }
     if (!('rows' in update) && update.revision !== revision + 1) {
-      void reload().catch(error => console.error('[chat] 重新读取会话失败', error))
+      void reload().catch((error) => console.error('[chat] 重新读取会话失败', error))
       return
     }
     apply(update)

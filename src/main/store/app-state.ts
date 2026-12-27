@@ -146,9 +146,8 @@ function normalizeConfigCidr(input: string): string | null {
   const hostBits = 32 - prefix
   const hostCount = 2 ** hostBits - 2
   if (hostCount <= 0 || hostCount > 1024) return null
-  const base =
-    ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
-  const network = (base >> hostBits << hostBits) >>> 0
+  const base = ((octets[0] << 24) | (octets[1] << 16) | (octets[2] << 8) | octets[3]) >>> 0
+  const network = ((base >> hostBits) << hostBits) >>> 0
   return `${(network >>> 24) & 0xff}.${(network >>> 16) & 0xff}.${(network >>> 8) & 0xff}.${network & 0xff}/${prefix}`
 }
 
@@ -207,7 +206,11 @@ function saveProfileRevision(state: AppState, changed: boolean): void {
 
 /** 动态能力只持久化版本；不改变首次向导状态，重复通知不写盘。 */
 export function saveProfileCaps(state: AppState, caps: string[]): boolean {
-  if (caps.length === state.profile.caps.length && caps.every((cap, i) => cap === state.profile.caps[i])) return false
+  if (
+    caps.length === state.profile.caps.length &&
+    caps.every((cap, i) => cap === state.profile.caps[i])
+  )
+    return false
   saveProfileRevision(state, true)
   state.profile.caps = [...caps]
   return true
@@ -225,12 +228,17 @@ export function updateProfileMac(state: AppState, mac: string | undefined): bool
 }
 
 function adapterPreference(preferredAdapter: unknown, preferredLocalIp: unknown) {
-  if (preferredAdapter === '' && preferredLocalIp === '') return { preferredAdapter, preferredLocalIp }
+  if (preferredAdapter === '' && preferredLocalIp === '')
+    return { preferredAdapter, preferredLocalIp }
   if (
-    typeof preferredAdapter !== 'string' || !preferredAdapter.trim() || preferredAdapter.length > 256 ||
+    typeof preferredAdapter !== 'string' ||
+    !preferredAdapter.trim() ||
+    preferredAdapter.length > 256 ||
     /[\x00-\x1f\x7f-\x9f]/.test(preferredAdapter) ||
-    typeof preferredLocalIp !== 'string' || !isIPv4(preferredLocalIp)
-  ) return null
+    typeof preferredLocalIp !== 'string' ||
+    !isIPv4(preferredLocalIp)
+  )
+    return null
   return { preferredAdapter, preferredLocalIp }
 }
 
@@ -478,7 +486,8 @@ export function loadAppState(
   config.avatar = isAvatarPresetValue(config.avatar) ? config.avatar : -1
   config.avatarHash = isAvatarHash(config.avatarHash) ? config.avatarHash : ''
   config.setupDone = config.setupDone === true
-  if (config.nwtEnabled !== undefined && typeof config.nwtEnabled !== 'boolean') delete config.nwtEnabled
+  if (config.nwtEnabled !== undefined && typeof config.nwtEnabled !== 'boolean')
+    delete config.nwtEnabled
   config.fileDir = typeof config.fileDir === 'string' ? config.fileDir : ''
   config.notifications = config.notifications !== false
   if (!adapterPreference(config.preferredAdapter, config.preferredLocalIp)) {
@@ -554,9 +563,13 @@ export function loadAppState(
   config.language = initialLanguage(true, config.language, systemLanguage)
   config.theme = config.theme === 'dark' ? 'dark' : DEFAULT_APPEARANCE.theme
   if (!isAccentColor(config.accentColor)) config.accentColor = DEFAULT_APPEARANCE.accentColor
-  if (!isMessageDensity(config.messageDensity)) config.messageDensity = DEFAULT_APPEARANCE.messageDensity
+  if (!isMessageDensity(config.messageDensity))
+    config.messageDensity = DEFAULT_APPEARANCE.messageDensity
   if (!isChatFontSize(config.chatFontSize)) config.chatFontSize = DEFAULT_APPEARANCE.chatFontSize
-  config.fontScale = config.fontScale === 110 || config.fontScale === 125 ? config.fontScale : DEFAULT_APPEARANCE.fontScale
+  config.fontScale =
+    config.fontScale === 110 || config.fontScale === 125
+      ? config.fontScale
+      : DEFAULT_APPEARANCE.fontScale
   config.showMessagePreview = config.showMessagePreview !== false
   config.allowDirectFileSend = config.allowDirectFileSend !== false
   // 共享文件柜默认关闭（决议 #271）：老配置缺字段或字段损坏时不得凭空开放任何目录
@@ -573,13 +586,9 @@ export function loadAppState(
       : 'none'
   config.sendKey = config.sendKey === 'ctrlEnter' ? 'ctrlEnter' : 'enter'
   config.captureShortcut =
-    typeof config.captureShortcut === 'string'
-      ? config.captureShortcut
-      : 'CommandOrControl+Alt+A'
+    typeof config.captureShortcut === 'string' ? config.captureShortcut : 'CommandOrControl+Alt+A'
   config.showHideShortcut =
-    typeof config.showHideShortcut === 'string'
-      ? config.showHideShortcut
-      : 'CommandOrControl+Alt+P'
+    typeof config.showHideShortcut === 'string' ? config.showHideShortcut : 'CommandOrControl+Alt+P'
 
   const profile: Profile = {
     nodeId: identity.nodeId,

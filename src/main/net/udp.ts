@@ -48,7 +48,7 @@ export class UdpChannel extends EventEmitter {
   }
 
   get localAddress(): string | undefined {
-    return this.paused ? '' : this.opts.adapter?.address ?? this.opts.bindAddress
+    return this.paused ? '' : (this.opts.adapter?.address ?? this.opts.bindAddress)
   }
 
   /** 固定地址暂时离线时保留原绑定，不允许通配广播监听继续接收消息。 */
@@ -58,7 +58,10 @@ export class UdpChannel extends EventEmitter {
 
   async start(): Promise<void> {
     if (this.localAddress === '') throw new Error('adapter-unavailable')
-    const socket = createSocket({ type: 'udp4', reuseAddr: !this.opts.adapter || process.platform !== 'linux' })
+    const socket = createSocket({
+      type: 'udp4',
+      reuseAddr: !this.opts.adapter || process.platform !== 'linux'
+    })
     try {
       await new Promise<void>((resolve, reject) => {
         socket.once('error', reject)
@@ -69,8 +72,11 @@ export class UdpChannel extends EventEmitter {
         })
       })
       if (this.opts.adapter) {
-        this.broadcastSocket = await listenAdapterBroadcast(socket.address().port, this.opts.adapter,
-          (buf, rinfo) => this.onMessage(buf, rinfo))
+        this.broadcastSocket = await listenAdapterBroadcast(
+          socket.address().port,
+          this.opts.adapter,
+          (buf, rinfo) => this.onMessage(buf, rinfo)
+        )
       }
       socket.on('message', (buf, rinfo) => this.onMessage(buf, rinfo))
       try {
@@ -89,7 +95,9 @@ export class UdpChannel extends EventEmitter {
     const sockets = [this.socket, this.broadcastSocket]
     this.socket = null
     this.broadcastSocket = undefined
-    await Promise.all(sockets.map(socket => socket && new Promise<void>(resolve => socket.close(resolve))))
+    await Promise.all(
+      sockets.map((socket) => socket && new Promise<void>((resolve) => socket.close(resolve)))
+    )
   }
 
   send(env: Envelope, address: string, port: number): void {

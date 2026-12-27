@@ -7,17 +7,28 @@ import type { ImageViewerNavigation } from '../../shared/ipc'
 import { applyPerformanceProfile } from './utils/performance-profile'
 
 const params = computed(() => {
-  const query = location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''
+  const query = location.hash.includes('?')
+    ? location.hash.slice(location.hash.indexOf('?') + 1)
+    : ''
   return new URLSearchParams(query)
 })
 
 const transferId = ref(params.value.get('transferId') ?? '')
-const src = computed(() => isNwtViewerId(transferId.value) ? `pantry-nwt-image://${transferId.value}` : (transferId.value ? `pantry-img://${transferId.value}` : ''))
+const src = computed(() =>
+  isNwtViewerId(transferId.value)
+    ? `pantry-nwt-image://${transferId.value}`
+    : transferId.value
+      ? `pantry-img://${transferId.value}`
+      : ''
+)
 const navigation = ref<ImageViewerNavigation | null>(null)
 const navigating = ref(false)
 const navigationError = ref('')
 const runtimeReady = ref(false)
-watch(language, () => { document.title = navigation.value?.name.trim().slice(0, 120) || params.value.get('name') || tr('图片') })
+watch(language, () => {
+  document.title =
+    navigation.value?.name.trim().slice(0, 120) || params.value.get('name') || tr('图片')
+})
 
 onMounted(async () => {
   void loadNavigation(transferId.value)

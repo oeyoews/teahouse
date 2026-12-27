@@ -14,7 +14,9 @@ function storageApi() {
 it('资料页和网络页不读取记录，切换页面不会重复发起进行中或已完成的请求', async () => {
   const api = storageApi()
   let finish!: () => void
-  const pending = new Promise<void>(resolve => { finish = resolve })
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
   api.listTransfers.mockReturnValueOnce(pending.then(() => []))
   const section = ref('profile')
   const page = useSettingsStorage(() => section.value === 'storage', api)

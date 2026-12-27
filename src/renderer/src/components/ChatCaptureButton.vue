@@ -12,9 +12,12 @@ const hint = computed(() => captureShortcutHint(props.settings, isMac))
 function capture(): void {
   const target = props.convId
   if (!target) return
-  const start = () => { void window.pantry.startCapture(target) }
+  const start = () => {
+    void window.pantry.startCapture(target)
+  }
   // 主窗保留在截图里时，先让「＋」菜单收起并完成绘制。
-  if (props.settings?.hideOnCapture === false) requestAnimationFrame(() => requestAnimationFrame(start))
+  if (props.settings?.hideOnCapture === false)
+    requestAnimationFrame(() => requestAnimationFrame(start))
   else start()
 }
 </script>

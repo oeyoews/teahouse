@@ -134,8 +134,11 @@ export type Platform = 'win' | 'mac' | 'linux'
 export type RuntimeArch = 'x64' | 'ia32' | 'arm64'
 
 export function isMacAddress(value: unknown): value is string {
-  return typeof value === 'string' && value !== '00:00:00:00:00:00' &&
+  return (
+    typeof value === 'string' &&
+    value !== '00:00:00:00:00:00' &&
     /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(value)
+  )
 }
 
 /** 节点资料（protocol §3），随 entry / alive / profile 报文携带 */
@@ -352,9 +355,7 @@ export interface GroupMeta {
   announce: string
 }
 
-export type GroupPayload =
-  | { op: 'info'; group: GroupMeta }
-  | { op: 'need'; groupId: string }
+export type GroupPayload = { op: 'info'; group: GroupMeta } | { op: 'need'; groupId: string }
 
 /** 自定义头像按需取图（决议 #243）；groupId 缺省表示用户头像。
  *  miss（决议 #249）= 来源无法提供数据的尽力而为提示，只允许一次性 UDP 单发：
@@ -523,9 +524,14 @@ export interface FileCtlSimple {
 }
 
 export const TRANSFER_FAILURE_REASONS = [
-  'write-error', 'hash-mismatch', 'connection-error', 'decode-error', 'invalid-data', 'canceled'
+  'write-error',
+  'hash-mismatch',
+  'connection-error',
+  'decode-error',
+  'invalid-data',
+  'canceled'
 ] as const
-export type TransferFailureReason = typeof TRANSFER_FAILURE_REASONS[number]
+export type TransferFailureReason = (typeof TRANSFER_FAILURE_REASONS)[number]
 
 export type FileCtlResult =
   | { op: 'result'; transferId: string; status: 'delivered' }
@@ -594,32 +600,71 @@ export const SCREEN_MAX_BYTES_PER_SECOND = 5 * 1024 * 1024
 export const SCREEN_REQUEST_INTERVAL_MS = 20_000
 export const SCREEN_TERMINAL_TTL_MS = 120_000
 export const SCREEN_TERMINAL_MAX = 64
-export const SCREEN_REJECT_REASONS = ['declined', 'busy', 'unsupported', 'permission-denied', 'capture-failed', 'timeout'] as const
-export const SCREEN_END_REASONS = ['user', 'canceled', 'timeout', 'locked', 'suspended', 'disconnected', 'capture-ended', 'protocol-error', 'app-exit'] as const
-export type ScreenRejectReason = typeof SCREEN_REJECT_REASONS[number]
-export type ScreenEndReason = typeof SCREEN_END_REASONS[number]
+export const SCREEN_REJECT_REASONS = [
+  'declined',
+  'busy',
+  'unsupported',
+  'permission-denied',
+  'capture-failed',
+  'timeout'
+] as const
+export const SCREEN_END_REASONS = [
+  'user',
+  'canceled',
+  'timeout',
+  'locked',
+  'suspended',
+  'disconnected',
+  'capture-ended',
+  'protocol-error',
+  'app-exit'
+] as const
+export type ScreenRejectReason = (typeof SCREEN_REJECT_REASONS)[number]
+export type ScreenEndReason = (typeof SCREEN_END_REASONS)[number]
 export type ScreenPayload =
   | { op: 'request'; sessionId: string }
   | { op: 'accept'; sessionId: string; token: string }
   | { op: 'reject'; sessionId: string; reason: ScreenRejectReason }
   | { op: 'end'; sessionId: string; reason: ScreenEndReason }
-export type ScreenOpenFrame = { type: 'screen-open'; from: string; sessionId: string; token: string }
-export type ScreenFrame = { type: 'screen-frame'; sessionId: string; seq: number; width: number; height: number; len: number }
-export type ScreenTcpFrame = ScreenOpenFrame | ScreenFrame
+export type ScreenOpenFrame = {
+  type: 'screen-open'
+  from: string
+  sessionId: string
+  token: string
+}
+export type ScreenFrame = {
+  type: 'screen-frame'
+  sessionId: string
+  seq: number
+  width: number
+  height: number
+  len: number
+}
+export type ScreenTcpFrame =
+  | ScreenOpenFrame
+  | ScreenFrame
   | { type: 'screen-ready'; sessionId: string }
   | { type: 'screen-next'; sessionId: string; seq: number }
 
 export function isScreenSessionId(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
+  )
 }
 export function isScreenToken(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{32}$/.test(value)
 }
 export function isScreenSize(width: unknown, height: unknown): boolean {
-  return Number.isSafeInteger(width) && Number.isSafeInteger(height) &&
-    (width as number) > 0 && (height as number) > 0 &&
-    (width as number) <= SCREEN_MAX_EDGE && (height as number) <= SCREEN_MAX_EDGE &&
+  return (
+    Number.isSafeInteger(width) &&
+    Number.isSafeInteger(height) &&
+    (width as number) > 0 &&
+    (height as number) > 0 &&
+    (width as number) <= SCREEN_MAX_EDGE &&
+    (height as number) <= SCREEN_MAX_EDGE &&
     (width as number) * (height as number) <= SCREEN_MAX_PIXELS
+  )
 }
 export type TcpFrame =
   | ScreenTcpFrame

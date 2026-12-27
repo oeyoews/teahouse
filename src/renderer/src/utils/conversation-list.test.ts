@@ -27,22 +27,25 @@ const recent = [
 
 it('按会话计数，保留免打扰和重名的不同来源，未读与草稿可重叠', () => {
   const drafts = new Set(['group:design', 'compat:group:design', 'single:hidden'])
-  const lists = conversationLists(orderConversations([...recent]), c => drafts.has(c.id))
-  expect(lists.all.map(row => row.conv.id)).toEqual([
-    'compat:group:design', 'group:design', 'single:chen', 'compat:nwt:chen'
+  const lists = conversationLists(orderConversations([...recent]), (c) => drafts.has(c.id))
+  expect(lists.all.map((row) => row.conv.id)).toEqual([
+    'compat:group:design',
+    'group:design',
+    'single:chen',
+    'compat:nwt:chen'
   ])
-  expect(lists.unread.map(row => row.conv.id)).toEqual(['compat:group:design', 'single:chen'])
-  expect(lists.drafts.map(row => row.conv.id)).toEqual(['compat:group:design', 'group:design'])
+  expect(lists.unread.map((row) => row.conv.id)).toEqual(['compat:group:design', 'single:chen'])
+  expect(lists.drafts.map((row) => row.conv.id)).toEqual(['compat:group:design', 'group:design'])
   expect(lists.unread[0].draft).toBe(true)
   expect(lists.unread[0].conv.unread).toBe(12)
 })
 
 it('已读、草稿和隐藏变化独立更新，输入和置读不导致重排', () => {
-  const visible = reactive(recent.map(c => ({ ...c })))
+  const visible = reactive(recent.map((c) => ({ ...c })))
   const drafts = reactive(new Set<string>())
   const sort = vi.fn(() => orderConversations([...visible]))
   const ordered = computed(sort)
-  const lists = computed(() => conversationLists(ordered.value, c => drafts.has(c.id)))
+  const lists = computed(() => conversationLists(ordered.value, (c) => drafts.has(c.id)))
   expect(lists.value.drafts).toHaveLength(0)
   drafts.add('single:chen')
   visible[0].unread = 0

@@ -23,7 +23,9 @@ const failed = ref(false)
 const pickerRef = ref<InstanceType<typeof RecipientPicker> | null>(null)
 const dialogRef = useRecipientDialog(() => pickerRef.value?.focusSearch(), requestClose, sending)
 
-const forwardGroups = computed(() => props.msg.kind === 'text' ? Object.values(groupsStore.byId) : [])
+const forwardGroups = computed(() =>
+  props.msg.kind === 'text' ? Object.values(groupsStore.byId) : []
+)
 const canSend = computed(() => picked.value.length > 0 && !sending.value)
 const summary = computed(() => {
   if (props.msg.kind === 'text') return props.msg.text.slice(0, 256)
@@ -51,11 +53,16 @@ async function forward(): Promise<void> {
     const total = picked.value.length
     picked.value = remainingRecipients(picked.value, res.messages)
     failed.value = picked.value.length > 0
-    result.value = res.reason === 'legacy' ? tr('有人不支持长消息，本次未转发。请改发文本文件。')
-      : res.reason === 'oversize' ? tr('消息过长，本次未转发。请改发文本文件。')
-      : !res.ok ? tr('转发失败，请重试') : failed.value
-      ? tr('已转发 {0}/{1}，其余可重试', { 0: res.ok, 1: total })
-      : tr('已转发 {0}/{1}', { 0: res.ok, 1: total })
+    result.value =
+      res.reason === 'legacy'
+        ? tr('有人不支持长消息，本次未转发。请改发文本文件。')
+        : res.reason === 'oversize'
+          ? tr('消息过长，本次未转发。请改发文本文件。')
+          : !res.ok
+            ? tr('转发失败，请重试')
+            : failed.value
+              ? tr('已转发 {0}/{1}，其余可重试', { 0: res.ok, 1: total })
+              : tr('已转发 {0}/{1}', { 0: res.ok, 1: total })
   } catch {
     failed.value = true
     result.value = tr('转发失败，请重试')

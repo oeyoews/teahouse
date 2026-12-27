@@ -117,12 +117,17 @@ export class AvatarService extends EventEmitter {
 
   async ensureGroup(groupId: string, preferredSource?: string): Promise<void> {
     const group = this.deps.groupRepo.get(groupId)
-    if (!group || !isAvatarHash(group.avatarHash) || !group.members.includes(this.deps.selfId)) return
+    if (!group || !isAvatarHash(group.avatarHash) || !group.members.includes(this.deps.selfId))
+      return
     await this.ensureGroupHash(groupId, group.avatarHash, preferredSource)
   }
 
-  private async ensureGroupHash(groupId: string, hash: string, preferredSource?: string): Promise<void> {
-    if (this.pending.has(hash) || await this.hasAvatar(hash)) return
+  private async ensureGroupHash(
+    groupId: string,
+    hash: string,
+    preferredSource?: string
+  ): Promise<void> {
+    if (this.pending.has(hash) || (await this.hasAvatar(hash))) return
     const entry = this.begin(hash, groupId)
     if (!entry) return
     await this.requestFromGroupSources(hash, entry, preferredSource)
@@ -206,7 +211,10 @@ export class AvatarService extends EventEmitter {
     await this.accept(env.from, payload)
   }
 
-  private async serve(peerId: string, payload: Extract<AvatarPayload, { op: 'get' }>): Promise<void> {
+  private async serve(
+    peerId: string,
+    payload: Extract<AvatarPayload, { op: 'get' }>
+  ): Promise<void> {
     const requester = this.deps.registry.get(peerId)
     if (!requester?.online || !requester.profile.caps.includes(CAPS.avatarImages)) return
 
@@ -262,7 +270,10 @@ export class AvatarService extends EventEmitter {
     }
   }
 
-  private async accept(peerId: string, payload: Extract<AvatarPayload, { op: 'data' }>): Promise<void> {
+  private async accept(
+    peerId: string,
+    payload: Extract<AvatarPayload, { op: 'data' }>
+  ): Promise<void> {
     if (payload.groupId) {
       const group = this.deps.groupRepo.get(payload.groupId)
       if (

@@ -6,10 +6,7 @@ import type { PeerView } from '../../../shared/ipc'
 import { GROUP_MAX_MEMBERS } from '../../../shared/protocol'
 import { usePeersStore } from '../stores/peers'
 import { useChatStore } from '../stores/chat'
-import {
-  shouldCloseGroupCreatorFromMask,
-  snapshotGroupMemberIds
-} from '../utils/group-creator'
+import { shouldCloseGroupCreatorFromMask, snapshotGroupMemberIds } from '../utils/group-creator'
 import RecipientPicker from './RecipientPicker.vue'
 import { containTab } from '../utils/recipient-dialog'
 import { isPlainEscape } from '../utils/escape'
@@ -30,18 +27,14 @@ const adminPasswordConfirm = ref('')
 const adminHint = ref('')
 const maxPickOthers = GROUP_MAX_MEMBERS - 1
 const pickedIds = ref(
-  [...new Set(props.preselect ?? [])]
-    .filter((id) => !!peersStore.byId(id))
-    .slice(0, maxPickOthers)
+  [...new Set(props.preselect ?? [])].filter((id) => !!peersStore.byId(id)).slice(0, maxPickOthers)
 )
 const creating = ref(false)
 const createError = ref('')
 let maskPointerStartedOnMask = false
 
 const selectedPeers = computed(() =>
-  pickedIds.value
-    .map((id) => peersStore.byId(id))
-    .filter((peer): peer is PeerView => !!peer)
+  pickedIds.value.map((id) => peersStore.byId(id)).filter((peer): peer is PeerView => !!peer)
 )
 
 const fallbackName = computed(() => {
@@ -146,8 +139,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <dialog ref="dialogEl"
-    class="mask" :aria-label="tr('发起讨论组')" @keydown.tab="containTab" @cancel.prevent
+  <dialog
+    ref="dialogEl"
+    class="mask"
+    :aria-label="tr('发起讨论组')"
+    @keydown.tab="containTab"
+    @cancel.prevent
     @pointerdown="rememberMaskPointerDown"
     @click.self="requestMaskClose"
   >
@@ -218,27 +215,16 @@ onUnmounted(() => {
       />
 
       <div class="foot">
-        <span v-if="step === 'settings'" class="status error" aria-live="polite">{{ passwordError || createError }}</span>
-        <NButton
-          secondary
-          :disabled="creating"
-          @click="backOrClose"
-        >
+        <span v-if="step === 'settings'" class="status error" aria-live="polite">{{
+          passwordError || createError
+        }}</span>
+        <NButton secondary :disabled="creating" @click="backOrClose">
           {{ step === 'settings' ? tr('上一步') : tr('取消') }}
         </NButton>
-        <NButton
-          v-if="step === 'members'"
-          type="primary"
-          :disabled="!canNext"
-          @click="nextStep"
-        >{{ tr('下一步') }}</NButton>
-        <NButton
-          v-else
-          type="primary"
-          :disabled="!canCreate"
-          :loading="creating"
-          @click="create"
-        >
+        <NButton v-if="step === 'members'" type="primary" :disabled="!canNext" @click="nextStep">{{
+          tr('下一步')
+        }}</NButton>
+        <NButton v-else type="primary" :disabled="!canCreate" :loading="creating" @click="create">
           {{ creating ? tr('创建中') : tr('创建') }}
         </NButton>
       </div>
@@ -261,9 +247,16 @@ onUnmounted(() => {
   place-items: center;
   z-index: 15;
 }
-.mask::backdrop { background: transparent; }
-.admin-options summary { cursor: pointer; margin: 8px 0 12px; }
-.settings { height: auto; }
+.mask::backdrop {
+  background: transparent;
+}
+.admin-options summary {
+  cursor: pointer;
+  margin: 8px 0 12px;
+}
+.settings {
+  height: auto;
+}
 .page {
   min-height: 0;
   flex: 0 1 auto;

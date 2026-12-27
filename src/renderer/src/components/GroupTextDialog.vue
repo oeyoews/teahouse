@@ -34,12 +34,14 @@ const hint = computed(() =>
 )
 const placeholder = computed(() => (isDescription.value ? tr('请输入群简介') : tr('请输入群公告')))
 const maxLength = computed(() => (isDescription.value ? 200 : 1024))
-const inputId = computed(() => (isDescription.value ? 'group-description-input' : 'group-announce-input'))
+const inputId = computed(() =>
+  isDescription.value ? 'group-description-input' : 'group-announce-input'
+)
 const normalizedValue = computed(() => value.value.trim())
 const canSave = computed(() => !props.busy && normalizedValue.value !== initialValue.value)
 
 function syncValue(): void {
-  value.value = isDescription.value ? props.group.description ?? '' : props.group.announce ?? ''
+  value.value = isDescription.value ? (props.group.description ?? '') : (props.group.announce ?? '')
   initialValue.value = value.value
 }
 
@@ -124,7 +126,9 @@ onBeforeUnmount(() => {
           <div v-if="error" class="feedback" aria-live="polite">{{ error }}</div>
         </div>
         <div class="footer">
-          <button class="ghost dialog-cancel" :disabled="busy" @click="requestClose">{{ tr('取消') }}</button>
+          <button class="ghost dialog-cancel" :disabled="busy" @click="requestClose">
+            {{ tr('取消') }}
+          </button>
           <button class="primary dialog-confirm" :disabled="!canSave" @click="save">
             {{ busy ? tr('保存中…') : tr('保存') }}
           </button>

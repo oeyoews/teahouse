@@ -28,10 +28,7 @@ export function placeCaptureToolbar(
   gap = 8
 ): CaptureToolbarPosition {
   const maxLeft = Math.max(margin, viewport.width - toolbar.width - margin)
-  const preferredLeft = Math.min(
-    selection.x,
-    selection.x + selection.width - toolbar.width
-  )
+  const preferredLeft = Math.min(selection.x, selection.x + selection.width - toolbar.width)
   const left = clamp(preferredLeft, margin, maxLeft)
 
   const maxTop = Math.max(margin, viewport.height - toolbar.height - margin)

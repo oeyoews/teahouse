@@ -4,14 +4,26 @@ import type { TransferView } from '../../../shared/ipc'
 import { useTransfersStore } from './transfers'
 
 const transfer: TransferView = {
-  transferId: 't1', msgId: 'm1', convId: 'group:a', peerId: 'peer', direction: 'in',
-  status: 'offering', bytesDone: 0, totalSize: 100, fileCount: 1, name: '验证.txt',
-  expiresAt: 0, savedPath: '', direct: false
+  transferId: 't1',
+  msgId: 'm1',
+  convId: 'group:a',
+  peerId: 'peer',
+  direction: 'in',
+  status: 'offering',
+  bytesDone: 0,
+  totalSize: 100,
+  fileCount: 1,
+  name: '验证.txt',
+  expiresAt: 0,
+  savedPath: '',
+  direct: false
 }
 
 function deferred() {
   let resolve!: (value: TransferView | null) => void
-  const promise = new Promise<TransferView | null>((done) => { resolve = done })
+  const promise = new Promise<TransferView | null>((done) => {
+    resolve = done
+  })
   return { promise, resolve }
 }
 
@@ -22,9 +34,15 @@ describe('传输懒读取去重与实时状态优先', () => {
   it('操作结果与异常返回文件卡，保留另存为的选择', async () => {
     const acceptTransfer = vi.fn().mockResolvedValue(false)
     const reject = vi.fn().mockRejectedValue(new Error('IPC failed'))
-    vi.stubGlobal('window', { pantry: {
-      acceptTransfer, cancelTransfer: reject, directTransfer: reject, declineTransfer: reject, revealTransfer: reject
-    } })
+    vi.stubGlobal('window', {
+      pantry: {
+        acceptTransfer,
+        cancelTransfer: reject,
+        directTransfer: reject,
+        declineTransfer: reject,
+        revealTransfer: reject
+      }
+    })
     const store = useTransfersStore()
     await expect(store.accept('t1', true)).resolves.toBe(false)
     expect(acceptTransfer).toHaveBeenCalledWith('t1', true)
@@ -47,31 +65,41 @@ describe('传输懒读取去重与实时状态优先', () => {
     expect(getTransfer).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['accepted', 'done', 'canceled', 'expired'] as const)('旧读取不能覆盖后到的 %s 推送', async (status) => {
-    const pending = deferred()
-    let onUpdate!: (view: TransferView) => void
-    vi.stubGlobal('window', { pantry: {
-      getTransfer: vi.fn().mockReturnValue(pending.promise),
-      onTransferUpdated: (listener: typeof onUpdate) => { onUpdate = listener }
-    } })
-    const store = useTransfersStore()
-    store.init()
-    const reading = store.ensure('t1')
-    onUpdate({ ...transfer, status: 'accepted', bytesDone: 25 })
-    const latest = { ...transfer, status, bytesDone: 75 }
-    onUpdate(latest)
-    const sample = store.samples.t1
-    const speed = store.speed.t1
-    pending.resolve(transfer)
-    await reading
-    expect(store.byId.t1).toEqual(latest)
-    expect(store.samples.t1).toBe(sample)
-    expect(store.speed.t1).toBe(speed)
-  })
+  it.each(['accepted', 'done', 'canceled', 'expired'] as const)(
+    '旧读取不能覆盖后到的 %s 推送',
+    async (status) => {
+      const pending = deferred()
+      let onUpdate!: (view: TransferView) => void
+      vi.stubGlobal('window', {
+        pantry: {
+          getTransfer: vi.fn().mockReturnValue(pending.promise),
+          onTransferUpdated: (listener: typeof onUpdate) => {
+            onUpdate = listener
+          }
+        }
+      })
+      const store = useTransfersStore()
+      store.init()
+      const reading = store.ensure('t1')
+      onUpdate({ ...transfer, status: 'accepted', bytesDone: 25 })
+      const latest = { ...transfer, status, bytesDone: 75 }
+      onUpdate(latest)
+      const sample = store.samples.t1
+      const speed = store.speed.t1
+      pending.resolve(transfer)
+      await reading
+      expect(store.byId.t1).toEqual(latest)
+      expect(store.samples.t1).toBe(sample)
+      expect(store.speed.t1).toBe(speed)
+    }
+  )
 
   it('不同传输独立读取，失败或缺失后可重新补载', async () => {
-    const getTransfer = vi.fn().mockRejectedValueOnce(new Error('临时失败'))
-      .mockResolvedValueOnce(null).mockResolvedValue(transfer)
+    const getTransfer = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('临时失败'))
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(transfer)
     vi.stubGlobal('window', { pantry: { getTransfer } })
     const store = useTransfersStore()
     await Promise.all([store.ensure('t1'), store.ensure('t2')])
@@ -84,9 +112,14 @@ describe('传输懒读取去重与实时状态优先', () => {
 
   function liveStore(getTransfer = vi.fn().mockResolvedValue(null)) {
     let onUpdate!: (view: TransferView) => void
-    vi.stubGlobal('window', { pantry: {
-      getTransfer, onTransferUpdated: (listener: typeof onUpdate) => { onUpdate = listener }
-    } })
+    vi.stubGlobal('window', {
+      pantry: {
+        getTransfer,
+        onTransferUpdated: (listener: typeof onUpdate) => {
+          onUpdate = listener
+        }
+      }
+    })
     const store = useTransfersStore()
     store.init()
     return { store, push: (view: TransferView) => onUpdate(view) }
@@ -144,7 +177,9 @@ describe('传输懒读取去重与实时状态优先', () => {
 
   it('终态推送在旧读取完成前受到保护，回收后可补载并继续重试', async () => {
     const pending = deferred()
-    const getTransfer = vi.fn().mockReturnValueOnce(pending.promise)
+    const getTransfer = vi
+      .fn()
+      .mockReturnValueOnce(pending.promise)
       .mockResolvedValue({ ...transfer, status: 'failed', retryable: true })
     const { store, push } = liveStore(getTransfer)
     const reading = store.ensure('t1')

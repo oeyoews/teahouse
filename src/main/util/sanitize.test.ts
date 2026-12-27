@@ -26,8 +26,14 @@ describe('sanitizeRelPath（路径穿越防护红线）', () => {
     expect(sanitizeRelPath('')).toBeNull()
   })
 
-  it.each(['CON', 'prn', 'Aux', 'NUL', ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`),
-    ...Array.from({ length: 9 }, (_, i) => `LPT${i + 1}`)])('跨平台清洗设备名 %s（含扩展名和目录段）', (name) => {
+  it.each([
+    'CON',
+    'prn',
+    'Aux',
+    'NUL',
+    ...Array.from({ length: 9 }, (_, i) => `com${i + 1}`),
+    ...Array.from({ length: 9 }, (_, i) => `LPT${i + 1}`)
+  ])('跨平台清洗设备名 %s（含扩展名和目录段）', (name) => {
     expect(sanitizeRelPath(name)).toBe(`_${name}`)
     expect(sanitizeRelPath(`${name}.tar.gz`)).toBe(`_${name}.tar.gz`)
     expect(sanitizeRelPath(`${name}/CON.txt`)).toBe(`_${name}/_CON.txt`)

@@ -3,17 +3,27 @@ import { previewCidrImport, SCAN_IMPORT_MAX_LENGTH, SCAN_MAX_RANGES } from './ci
 
 describe('批量网段预览', () => {
   it('按行归一网络地址并去重已有和本次输入，保留空行后的错误行号', () => {
-    const result = previewCidrImport('10.1.2.88/24\r\n\n10.2.0.1/25\n10.2.0.99/25\n', ['10.1.2.0/24'])
+    const result = previewCidrImport('10.1.2.88/24\r\n\n10.2.0.1/25\n10.2.0.99/25\n', [
+      '10.1.2.0/24'
+    ])
     expect(result).toMatchObject({
-      additions: ['10.2.0.0/25'], ranges: ['10.1.2.0/24', '10.2.0.0/25'],
-      duplicateCount: 2, invalidLines: [], hostCount: 380, error: null
+      additions: ['10.2.0.0/25'],
+      ranges: ['10.1.2.0/24', '10.2.0.0/25'],
+      duplicateCount: 2,
+      invalidLines: [],
+      hostCount: 380,
+      error: null
     })
-    expect(previewCidrImport('\n10.1.2.0/24\n999.1.2.0/24\n10.0.0.0/21', []).invalidLines).toEqual([3, 4])
+    expect(previewCidrImport('\n10.1.2.0/24\n999.1.2.0/24\n10.0.0.0/21', []).invalidLines).toEqual([
+      3, 4
+    ])
   })
 
   it('超过已有 20 段总额度时拒绝整批，而非静默截断', () => {
     const saved = Array.from({ length: SCAN_MAX_RANGES - 1 }, (_, i) => `10.${i}.0.0/24`)
-    expect(previewCidrImport('10.40.0.0/24\n10.41.0.0/24', saved)).toMatchObject({ error: 'too-many' })
+    expect(previewCidrImport('10.40.0.0/24\n10.41.0.0/24', saved)).toMatchObject({
+      error: 'too-many'
+    })
     expect(previewCidrImport('10.40.0.0/24', saved)).toMatchObject({ error: null })
   })
 

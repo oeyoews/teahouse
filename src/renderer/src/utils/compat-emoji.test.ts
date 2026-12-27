@@ -8,8 +8,8 @@ describe('compat emoji rendering helpers', () => {
   it('超过图片数量预算保留完整草稿文本，普通短消息继续逐一渲染', () => {
     const value = '😀正文'.repeat(513)
     expect(splitEmojiText(value, 512)).toEqual([{ text: value, emoji: false }])
-    expect(splitEmojiText(value.slice(0, -4), 512).filter(item => item.emoji)).toHaveLength(512)
-    expect(splitEmojiText(value).filter(item => item.emoji)).toHaveLength(513)
+    expect(splitEmojiText(value.slice(0, -4), 512).filter((item) => item.emoji)).toHaveLength(512)
+    expect(splitEmojiText(value).filter((item) => item.emoji)).toHaveLength(513)
   })
 
   it('识别多码点 emoji，并保留普通文本顺序', () => {
@@ -58,17 +58,20 @@ describe('compat emoji rendering helpers', () => {
   })
 
   it('内网通两个原厂面板的每个选项可独立插入、识别和离线显示', () => {
-    expect(nwtEmojiSections.map(s => s.items.length)).toEqual([84, 15])
-    const faces = nwtEmojiSections.flatMap(section => section.items)
-    expect(new Set(faces.map(f => f.text)).size).toBe(99)
+    expect(nwtEmojiSections.map((s) => s.items.length)).toEqual([84, 15])
+    const faces = nwtEmojiSections.flatMap((section) => section.items)
+    expect(new Set(faces.map((f) => f.text)).size).toBe(99)
     for (const face of faces) {
       expect(nwtFace(face.text)).toBe(face)
       expect(splitNwtEmojiText(face.text)).toEqual([{ text: face.text, emoji: true }])
       expect(twemojiUrl(emojiToTwemojiCode(face.symbol))).toBeTruthy()
     }
     expect(splitNwtEmojiText('甲🤭[偷笑][抠鼻子]🏀乙')).toEqual([
-      { text: '甲', emoji: false }, { text: '🤭[偷笑]', emoji: true },
-      { text: '[抠鼻子]', emoji: true }, { text: '🏀', emoji: true }, { text: '乙', emoji: false }
+      { text: '甲', emoji: false },
+      { text: '🤭[偷笑]', emoji: true },
+      { text: '[抠鼻子]', emoji: true },
+      { text: '🏀', emoji: true },
+      { text: '乙', emoji: false }
     ])
   })
 

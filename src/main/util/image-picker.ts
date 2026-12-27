@@ -10,7 +10,6 @@ export const IMAGE_PICKER_EXTENSIONS = IMAGE_FILE_EXTENSIONS.map((extension) => 
 export function filterImagePickerPaths(paths: string[]): string[] {
   const allowed = new Set<string>(IMAGE_FILE_EXTENSIONS)
   return paths.filter(
-    (path) =>
-      path.length > 0 && path.length < 2048 && allowed.has(extname(path).toLowerCase())
+    (path) => path.length > 0 && path.length < 2048 && allowed.has(extname(path).toLowerCase())
   )
 }

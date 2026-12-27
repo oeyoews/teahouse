@@ -17,7 +17,8 @@ describe('文件名中间省略', () => {
   })
 
   it('按字形实际宽度适配，容器变宽后恢复全名', () => {
-    const mixedWidth = (text: string): number => Array.from(text).reduce((n, c) => n + (/[^\x00-\x7f]/.test(c) ? 2 : 1), 0)
+    const mixedWidth = (text: string): number =>
+      Array.from(text).reduce((n, c) => n + (/[^\x00-\x7f]/.test(c) ? 2 : 1), 0)
     const name = '部门总结文件-2026.pdf'
     const fitted = fitFileName(name, 15, mixedWidth)
     expect(mixedWidth(fitted)).toBeLessThanOrEqual(15)

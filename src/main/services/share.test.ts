@@ -1,12 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import {
-  mkdirSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import {
@@ -325,13 +318,19 @@ it('仅向声明排序能力的对端发送合法 sort，旧版请求仍符合�
   const legacy = makeShareListRequest([CAPS.fileCabinet], '资料', 12, 's', sort)
   expect(legacy.canSort).toBe(false)
   expect(legacy.request).toEqual({
-    op: 'list', reqId: expect.any(String), path: '资料', offset: 12, snapshotId: 's'
+    op: 'list',
+    reqId: expect.any(String),
+    path: '资料',
+    offset: 12,
+    snapshotId: 's'
   })
   const caps = [CAPS.fileCabinet, CAPS.fileCabinetSort]
   const current = makeShareListRequest(caps, '资料', 12, 's', sort)
   expect(current.canSort).toBe(true)
   expect(current.request.sort).toEqual(sort)
-  expect(makeShareListRequest(caps, '', 0, undefined, { ...sort, extra: 1 }).request).not.toHaveProperty('sort')
+  expect(
+    makeShareListRequest(caps, '', 0, undefined, { ...sort, extra: 1 }).request
+  ).not.toHaveProperty('sort')
 })
 
 describe('ShareService 应答 list / get（§8.2）', () => {
@@ -423,13 +422,22 @@ describe('ShareService 应答 list / get（§8.2）', () => {
     const page = { ...base, snapshotId: first.snapshotId }
     const sort = { key: 'size', direction: 'desc' } as const
     const head = service.handleList('bob', { ...page, reqId: 'r2', sort })
-    const tail = service.handleList('bob', { ...page, reqId: 'r3', offset: SHARE_LIST_PAGE, sort: { ...sort } })
+    const tail = service.handleList('bob', {
+      ...page,
+      reqId: 'r3',
+      offset: SHARE_LIST_PAGE,
+      sort: { ...sort }
+    })
     if (head.op !== 'list-ok' || tail.op !== 'list-ok') throw new Error('expected list-ok')
-    expect([...head.entries, ...tail.entries].map(e => e.name)).toEqual(
+    expect([...head.entries, ...tail.entries].map((e) => e.name)).toEqual(
       Array.from({ length: total }, (_, i) => `f${total - i}`)
     )
 
-    const asc = service.handleList('bob', { ...page, reqId: 'r4', sort: { ...sort, direction: 'asc' } })
+    const asc = service.handleList('bob', {
+      ...page,
+      reqId: 'r4',
+      sort: { ...sort, direction: 'asc' }
+    })
     expect(asc.op === 'list-ok' && asc.entries[1].name).toBe('f2')
     const original = service.handleList('bob', { ...page, reqId: 'r5' })
     expect(original.op === 'list-ok' && original.entries).toEqual(first.entries)
@@ -449,7 +457,10 @@ describe('ShareService 应答 list / get（§8.2）', () => {
     if (first.op !== 'list-ok') return
     root = mkdtempSync(join(tmpdir(), 'pantry-share-new-'))
     tmpRoots.push(root)
-    expect(service.handleList('bob', { ...req, snapshotId: first.snapshotId })).toMatchObject({ op: 'deny', reason: 'gone' })
+    expect(service.handleList('bob', { ...req, snapshotId: first.snapshotId })).toMatchObject({
+      op: 'deny',
+      reason: 'gone'
+    })
   })
 
   it('同一对端列目录限流，超出回 busy；窗口滑过后恢复', () => {
@@ -465,7 +476,9 @@ describe('ShareService 应答 list / get（§8.2）', () => {
       reason: 'busy'
     })
     // 换个人不受影响
-    expect(service.handleList('carol', { reqId: 'c', path: '', offset: 0 }, 1000).op).toBe('list-ok')
+    expect(service.handleList('carol', { reqId: 'c', path: '', offset: 0 }, 1000).op).toBe(
+      'list-ok'
+    )
     expect(
       service.handleList('bob', { reqId: 'later', path: '', offset: 0 }, 1000 + 10_001).op
     ).toBe('list-ok')
@@ -490,7 +503,10 @@ describe('ShareService 应答 list / get（§8.2）', () => {
     expect(service.handleGet('bob', [''])).toEqual({ ok: false, reason: 'not-found' })
     expect(service.handleGet('bob', [])).toEqual({ ok: false, reason: 'not-found' })
     expect(
-      service.handleGet('bob', Array.from({ length: SHARE_GET_MAX_PATHS + 1 }, () => 'a.txt'))
+      service.handleGet(
+        'bob',
+        Array.from({ length: SHARE_GET_MAX_PATHS + 1 }, () => 'a.txt')
+      )
     ).toEqual({ ok: false, reason: 'not-found' })
   })
 })

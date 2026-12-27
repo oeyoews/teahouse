@@ -3,8 +3,8 @@ import { createSearchHighlight, type SearchField } from './search-highlight'
 
 function marked(text: string, query: string, field: SearchField = 'name'): string[] {
   const parts = createSearchHighlight(query)(text, field)
-  expect(parts.map(p => p.text).join('')).toBe(text)
-  return parts.filter(p => p.matched).map(p => p.text)
+  expect(parts.map((p) => p.text).join('')).toBe(text)
+  return parts.filter((p) => p.matched).map((p) => p.text)
 }
 
 it('首字母只标出对应的姓名片段，沿用多音字和全角输入规则', () => {
@@ -29,7 +29,11 @@ it('历史和文件支持多词、大小写、重复命中及正则特殊字符�
   const highlight = createSearchHighlight('pdf 预算 预算表')
   const file = '预算表（预算）.PDF'
   for (let i = 0; i < 2; i++) {
-    expect(highlight(file, 'record').filter(p => p.matched).map(p => p.text)).toEqual(['预算表', '预算', 'PDF'])
+    expect(
+      highlight(file, 'record')
+        .filter((p) => p.matched)
+        .map((p) => p.text)
+    ).toEqual(['预算表', '预算', 'PDF'])
   }
   const symbols = '.*+?^$()|[]{}\\%_'
   expect(marked('a' + symbols + 'Z', symbols, 'record')).toEqual([symbols])

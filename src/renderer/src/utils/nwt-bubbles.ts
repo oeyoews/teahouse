@@ -1,4 +1,9 @@
-import { canRetryNwtImage, nwtImageFailureText, nwtMessageKey, type NwtMessage } from '../../../shared/nwt'
+import {
+  canRetryNwtImage,
+  nwtImageFailureText,
+  nwtMessageKey,
+  type NwtMessage
+} from '../../../shared/nwt'
 import { closeInTime, textParts } from './message-row'
 import { splitNwtEmojiText } from './nwt-emoji'
 
@@ -15,14 +20,18 @@ interface DisplayBubble extends NwtMessage {
 }
 
 function splitText(text: string) {
-  return textParts(text).flatMap<{ text: string; url?: string; emoji?: boolean }>(
-    span => span.url ? [span] : splitNwtEmojiText(span.text)
+  return textParts(text).flatMap<{ text: string; url?: string; emoji?: boolean }>((span) =>
+    span.url ? [span] : splitNwtEmojiText(span.text)
   )
 }
 
 function plainText(m: NwtMessage): boolean {
-  return !!m.text && !m.notice && !m.file &&
+  return (
+    !!m.text &&
+    !m.notice &&
+    !m.file &&
     (!m.parts?.length || (m.parts.length === 1 && m.parts[0].kind === 'text'))
+  )
 }
 
 /** 已发出和对端已回执不能互相代替。群里的同名成员也不能合并。 */
@@ -31,27 +40,58 @@ export function continuesNwtText(m: NwtMessage, next?: NwtMessage): boolean {
   const key = nwtMessageKey(m)
   if (!key || key !== nwtMessageKey(next) || !closeInTime(m.at, next.at)) return false
   if (m.state !== 'received') return m.state === 'sent' || m.state === 'acknowledged'
-  return (!key.startsWith('group:') || !!m.senderUid) && m.senderUid === next.senderUid &&
-    m.sender === next.sender && m.ip === next.ip
+  return (
+    (!key.startsWith('group:') || !!m.senderUid) &&
+    m.senderUid === next.senderUid &&
+    m.sender === next.sender &&
+    m.ip === next.ip
+  )
 }
 
 function splitMessage(m: NwtMessage, group: boolean): DisplayBubble[] {
   if (!m.parts?.length) return m.text && !m.notice ? [{ ...m, segments: splitText(m.text) }] : [m]
-  return m.parts.map((part, index) => ({
-    ...m, sourceId: m.id, id: m.id + '/' + index,
-    text: part.kind === 'text' ? part.text : '',
-    segments: part.kind === 'text' ? splitText(part.text) : undefined,
-    imageKey: part.kind === 'image' && part.state === 'ready' ? part.key : undefined,
-    viewerId: part.kind === 'image' ? part.viewerId : undefined,
-    imageReadId: part.kind === 'image' && !m.text && m.state === 'received' && !group ? m.id : undefined,
-    loadingImage: part.kind === 'image' && part.state === 'loading',
-    imageError: part.kind === 'image' && part.state === 'failed' && part.reason ? nwtImageFailureText[part.reason]
-      : part.kind === 'unavailable' && part.image ? '无法识别对方发送的图片引用' : undefined,
-    retryKey: part.kind === 'image' && canRetryNwtImage(part) ? part.key : undefined,
-    imagePort: part.kind === 'image' && part.state === 'failed' && ['connect', 'refused', 'unreachable', 'timeout', 'permission'].includes(part.reason ?? '') ? part.port : undefined,
-    notice: (part.kind === 'image' && part.state === 'failed' ? 'native-image-unavailable'
-      : part.kind === 'unavailable' ? (part.image ? 'native-image-unavailable' : 'native-media') : undefined) as NwtMessage['notice']
-  })).filter(part => part.text || part.imageKey || part.loadingImage || part.imageError || part.notice || part.file)
+  return m.parts
+    .map((part, index) => ({
+      ...m,
+      sourceId: m.id,
+      id: m.id + '/' + index,
+      text: part.kind === 'text' ? part.text : '',
+      segments: part.kind === 'text' ? splitText(part.text) : undefined,
+      imageKey: part.kind === 'image' && part.state === 'ready' ? part.key : undefined,
+      viewerId: part.kind === 'image' ? part.viewerId : undefined,
+      imageReadId:
+        part.kind === 'image' && !m.text && m.state === 'received' && !group ? m.id : undefined,
+      loadingImage: part.kind === 'image' && part.state === 'loading',
+      imageError:
+        part.kind === 'image' && part.state === 'failed' && part.reason
+          ? nwtImageFailureText[part.reason]
+          : part.kind === 'unavailable' && part.image
+            ? '无法识别对方发送的图片引用'
+            : undefined,
+      retryKey: part.kind === 'image' && canRetryNwtImage(part) ? part.key : undefined,
+      imagePort:
+        part.kind === 'image' &&
+        part.state === 'failed' &&
+        ['connect', 'refused', 'unreachable', 'timeout', 'permission'].includes(part.reason ?? '')
+          ? part.port
+          : undefined,
+      notice: (part.kind === 'image' && part.state === 'failed'
+        ? 'native-image-unavailable'
+        : part.kind === 'unavailable'
+          ? part.image
+            ? 'native-image-unavailable'
+            : 'native-media'
+          : undefined) as NwtMessage['notice']
+    }))
+    .filter(
+      (part) =>
+        part.text ||
+        part.imageKey ||
+        part.loadingImage ||
+        part.imageError ||
+        part.notice ||
+        part.file
+    )
 }
 
 /** 每个会话仅按消息对象复用解析结果。实时回执与图片状态会替换对象，旧页释放后对应结果可回收。 */

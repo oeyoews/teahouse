@@ -166,7 +166,17 @@ async function makeStack(
   messenger.on('incoming', (env: Envelope) => incoming.push(env))
   await udp.start()
   const port = udp.port
-  const stack: Stack = { udp, registry, discovery, messenger, queue, dedup, profile, port, incoming }
+  const stack: Stack = {
+    udp,
+    registry,
+    discovery,
+    messenger,
+    queue,
+    dedup,
+    profile,
+    port,
+    incoming
+  }
   stacks.push(stack)
   return stack
 }
@@ -233,7 +243,9 @@ describe('messenger 回环集成', () => {
     await startTcpReceiver(b)
     a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
     const env = textEnv(a.profile.nodeId, transport === 'UDP' ? '短消息' : '长消息'.repeat(200))
-    const fail = () => { throw new Error('模拟写库失败') }
+    const fail = () => {
+      throw new Error('模拟写库失败')
+    }
     b.messenger.prependListener('incoming', fail)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
@@ -264,7 +276,7 @@ describe('messenger 回环集成', () => {
     a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
     expect(await a.messenger.sendUserMessage(b.profile.nodeId, env)).toBe('sent')
     expect(sends).toHaveBeenCalledTimes(1)
-    expect(a.queue.items.map(item => item.peerId)).toEqual(['node-carol'])
+    expect(a.queue.items.map((item) => item.peerId)).toEqual(['node-carol'])
     expect(a.registry.get(b.profile.nodeId)?.online).toBe(true)
   })
 
@@ -276,20 +288,22 @@ describe('messenger 回环集成', () => {
     const env = textEnv(a.profile.nodeId, '写入失败'.repeat(200))
     const created = Date.now() - 1000
     a.queue.enqueue(env.id, peerId, JSON.stringify(env), created)
-    const fail = () => { throw new Error('模拟写库失败') }
+    const fail = () => {
+      throw new Error('模拟写库失败')
+    }
     b.messenger.prependListener('incoming', fail)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
       a.registry.touch(peerId, '127.0.0.1', b.port, b.profile)
       await waitFor(() => a.registry.get(peerId)?.online === false)
-      expect(a.queue.items.map(item => item.created)).toEqual([created])
+      expect(a.queue.items.map((item) => item.created)).toEqual([created])
     } finally {
       b.messenger.off('incoming', fail)
       warn.mockRestore()
     }
     a.registry.touch(peerId, '127.0.0.1', b.port, b.profile)
     await waitFor(() => a.queue.items.length === 0)
-    expect(b.incoming.map(msg => msg.id)).toEqual([env.id])
+    expect(b.incoming.map((msg) => msg.id)).toEqual([env.id])
   })
 
   it('手动重发遇到自动补发和过期清理时，未确认的消息重新入队', async () => {
@@ -302,7 +316,7 @@ describe('messenger 回环集成', () => {
     const retry = a.messenger.sendUserMessage(peerId, env)
     expect(a.messenger.prune()).toEqual([{ msgId: env.id, peerId }])
     expect(await retry).toBe('queued')
-    expect(a.queue.items.map(item => item.msgId)).toEqual([env.id])
+    expect(a.queue.items.map((item) => item.msgId)).toEqual([env.id])
     expect(a.messenger.prune()).toEqual([])
   })
 
@@ -312,7 +326,8 @@ describe('messenger 回环集成', () => {
     const peerId = b.profile.nodeId
     const first = textEnv(a.profile.nodeId, '撤回')
     const next = textEnv(a.profile.nodeId, '继续')
-    for (const msg of [first, next]) a.queue.enqueue(msg.id, peerId, JSON.stringify(msg), Date.now())
+    for (const msg of [first, next])
+      a.queue.enqueue(msg.id, peerId, JSON.stringify(msg), Date.now())
     const statuses: string[] = []
     a.messenger.on('status', (id: string) => statuses.push(id))
     vi.spyOn(a.udp, 'sendBuffer').mockImplementationOnce(() => undefined)
@@ -320,7 +335,7 @@ describe('messenger 回环集成', () => {
     a.messenger.dropQueuedMessage(first.id)
     await waitFor(() => a.queue.items.length === 0)
     expect(statuses).toEqual([next.id])
-    expect(b.incoming.map(msg => msg.id)).toEqual([next.id])
+    expect(b.incoming.map((msg) => msg.id)).toEqual([next.id])
   })
 
   it('补发期间再次上线时，新入队的消息也会投递', async () => {
@@ -335,7 +350,7 @@ describe('messenger 回环集成', () => {
     a.queue.enqueue(next.id, peerId, JSON.stringify(next), Date.now())
     a.registry.touch(peerId, '127.0.0.1', b.port, b.profile)
     await waitFor(() => a.queue.items.length === 0)
-    expect(b.incoming.map(msg => msg.id)).toEqual([first.id, next.id])
+    expect(b.incoming.map((msg) => msg.id)).toEqual([first.id, next.id])
   })
 
   it('本地队列写入失败时保留已收到的确认，也不把未入队的消息报告为排队中', async () => {
@@ -344,15 +359,19 @@ describe('messenger 回环集成', () => {
     const peerId = b.profile.nodeId
     const env = textEnv(a.profile.nodeId, '已确认')
     a.queue.enqueue(env.id, peerId, JSON.stringify(env), Date.now())
-    const busy = () => { throw Object.assign(new Error(), { code: 'SQLITE_BUSY' }) }
+    const busy = () => {
+      throw Object.assign(new Error(), { code: 'SQLITE_BUSY' })
+    }
     vi.spyOn(a.queue, 'remove').mockImplementationOnce(busy)
     vi.spyOn(a.queue, 'enqueue').mockImplementationOnce(busy)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     try {
       a.registry.touch(peerId, '127.0.0.1', b.port, b.profile)
       expect(await a.messenger.sendUserMessage(peerId, env)).toBe('sent')
-      expect(b.incoming.map(msg => msg.id)).toEqual([env.id])
-      expect(await a.messenger.sendUserMessage('unknown', textEnv(a.profile.nodeId, '未入队'))).toBe('failed')
+      expect(b.incoming.map((msg) => msg.id)).toEqual([env.id])
+      expect(
+        await a.messenger.sendUserMessage('unknown', textEnv(a.profile.nodeId, '未入队'))
+      ).toBe('failed')
       await a.messenger.flushQueue(peerId)
       expect(a.queue.items).toHaveLength(0)
       expect(b.incoming).toHaveLength(1)
@@ -366,7 +385,10 @@ describe('messenger 回环集成', () => {
     const b = await makeStack('bob')
     a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
     b.registry.touch(a.profile.nodeId, '127.0.0.1', a.port, a.profile)
-    const env = makeEnvelope(MSG_TYPES.screen, a.profile.nodeId, { op: 'request', sessionId: randomUUID() })
+    const env = makeEnvelope(MSG_TYPES.screen, a.profile.nodeId, {
+      op: 'request',
+      sessionId: randomUUID()
+    })
     expect(b.messenger.acceptTcpEnvelope(env, '127.0.0.2')).toBe(false)
     expect(b.messenger.acceptTcpEnvelope(env)).toBe(false)
     expect(b.registry.get(a.profile.nodeId)?.ip).toBe('127.0.0.1')
@@ -376,7 +398,10 @@ describe('messenger 回环集成', () => {
     expect(b.dedup.has(env.id)).toBe(false)
     expect(a.queue.items).toEqual([])
     expect(b.queue.items).toEqual([])
-    const unknown = makeEnvelope(MSG_TYPES.screen, 'unknown', { op: 'request', sessionId: randomUUID() })
+    const unknown = makeEnvelope(MSG_TYPES.screen, 'unknown', {
+      op: 'request',
+      sessionId: randomUUID()
+    })
     a.udp.send(unknown, '127.0.0.1', b.port)
     await sleep(40)
     expect(b.incoming).toHaveLength(1)
@@ -389,7 +414,10 @@ describe('messenger 回环集成', () => {
     a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
     const send = vi.spyOn(a.udp, 'sendBuffer')
     const abort = new AbortController()
-    const env = makeEnvelope(MSG_TYPES.screen, a.profile.nodeId, { op: 'request', sessionId: randomUUID() })
+    const env = makeEnvelope(MSG_TYPES.screen, a.profile.nodeId, {
+      op: 'request',
+      sessionId: randomUUID()
+    })
     const pending = a.messenger.sendReliable(b.profile.nodeId, env, abort.signal)
     abort.abort()
     await expect(pending).resolves.toBe(false)
@@ -443,25 +471,44 @@ describe('messenger 回环集成', () => {
     await expect(sending).resolves.toBe(false)
   })
 
-  it.runIf(process.platform === 'linux')('TCP 选用与 UDP 相同的本机地址，指定网卡不可用时不尝试默认路由', async () => {
-    const received: string[] = []
-    const server = new TransferServer(0, {
-      resolve: () => null,
-      receiveMessage: (_, ip) => { received.push(ip); return true }
-    }, '127.0.0.1')
-    tcpServers.push(server)
-    await server.start()
-    const registry = new PeerRegistry('node-local')
-    const peer = makeProfile('target', server.port)
-    registry.touch(peer.nodeId, '127.0.0.1', 17878, peer)
-    for (const bindAddress of ['127.0.0.2', '']) {
-      const udp = new UdpChannel({ port: 0, bindAddress, broadcastTargets: [] })
-      const messenger = new Messenger({ udp, registry, selfId: 'node-local', queue: new MemQueue(), dedup: new MemDedup() })
-      const outcome = await messenger.sendUserMessage(peer.nodeId, textEnv('node-local', '回环'.repeat(250)))
-      expect(outcome).toBe(bindAddress ? 'sent' : 'queued')
+  it.runIf(process.platform === 'linux')(
+    'TCP 选用与 UDP 相同的本机地址，指定网卡不可用时不尝试默认路由',
+    async () => {
+      const received: string[] = []
+      const server = new TransferServer(
+        0,
+        {
+          resolve: () => null,
+          receiveMessage: (_, ip) => {
+            received.push(ip)
+            return true
+          }
+        },
+        '127.0.0.1'
+      )
+      tcpServers.push(server)
+      await server.start()
+      const registry = new PeerRegistry('node-local')
+      const peer = makeProfile('target', server.port)
+      registry.touch(peer.nodeId, '127.0.0.1', 17878, peer)
+      for (const bindAddress of ['127.0.0.2', '']) {
+        const udp = new UdpChannel({ port: 0, bindAddress, broadcastTargets: [] })
+        const messenger = new Messenger({
+          udp,
+          registry,
+          selfId: 'node-local',
+          queue: new MemQueue(),
+          dedup: new MemDedup()
+        })
+        const outcome = await messenger.sendUserMessage(
+          peer.nodeId,
+          textEnv('node-local', '回环'.repeat(250))
+        )
+        expect(outcome).toBe(bindAddress ? 'sent' : 'queued')
+      }
+      expect(received).toEqual(['127.0.0.2'])
     }
-    expect(received).toEqual(['127.0.0.2'])
-  })
+  )
 
   it('超长文本通过 TCP 控制帧直达', async () => {
     const a = await makeStack('alice')
@@ -490,7 +537,10 @@ describe('messenger 回环集成', () => {
     const silent = await silentUdp()
     await startTcpReceiver(b)
     a.registry.touch(b.profile.nodeId, '127.0.0.1', silent.port, b.profile)
-    const sending = a.messenger.sendUserMessage(b.profile.nodeId, textEnv(a.profile.nodeId, '暂时断线'))
+    const sending = a.messenger.sendUserMessage(
+      b.profile.nodeId,
+      textEnv(a.profile.nodeId, '暂时断线')
+    )
     a.udp.setAdapterAvailable(false)
     expect(await sending).toBe('queued')
     expect(b.incoming).toHaveLength(0)
@@ -504,8 +554,11 @@ describe('messenger 回环集成', () => {
     a.registry.touch(b.profile.nodeId, '127.0.0.1', b.port, b.profile)
     const udpSend = vi.spyOn(a.udp, 'sendBuffer')
     for (const bytes of [801, TEXT_TCP_LIMIT]) {
-      const env = makeEnvelope<MsgPayload>(MSG_TYPES.msg, a.profile.nodeId,
-        { kind: 'text', text: 'a'.repeat(bytes), format: 'markdown' })
+      const env = makeEnvelope<MsgPayload>(MSG_TYPES.msg, a.profile.nodeId, {
+        kind: 'text',
+        text: 'a'.repeat(bytes),
+        format: 'markdown'
+      })
       expect(await a.messenger.sendUserMessage(b.profile.nodeId, env)).toBe('sent')
       expect(b.incoming.at(-1)).toEqual(env)
     }
@@ -518,15 +571,27 @@ describe('messenger 回环集成', () => {
     const peer = b.profile.nodeId
     a.registry.touch(peer, '127.0.0.1', b.port, b.profile)
     const long = textEnv(a.profile.nodeId, 'a'.repeat(4097))
-    const short = makeEnvelope<MsgPayload>(MSG_TYPES.msg, a.profile.nodeId,
-      { kind: 'text', text: '**原文**', format: 'markdown', replyTo: 'source' })
+    const short = makeEnvelope<MsgPayload>(MSG_TYPES.msg, a.profile.nodeId, {
+      kind: 'text',
+      text: '**原文**',
+      format: 'markdown',
+      replyTo: 'source'
+    })
     for (const env of [long, short]) a.queue.enqueue(env.id, peer, JSON.stringify(env), Date.now())
     const status = vi.fn()
     a.messenger.on('status', status)
     await a.messenger.flushQueue(peer)
-    expect(status.mock.calls).toEqual([[long.id, 'failed'], [short.id, 'sent']])
+    expect(status.mock.calls).toEqual([
+      [long.id, 'failed'],
+      [short.id, 'sent']
+    ])
     expect(b.incoming).toHaveLength(1)
-    expect(b.incoming[0].payload).toEqual({ kind: 'text', text: '**原文**', replyTo: 'source', resend: true })
+    expect(b.incoming[0].payload).toEqual({
+      kind: 'text',
+      text: '**原文**',
+      replyTo: 'source',
+      resend: true
+    })
     expect(a.queue.items).toHaveLength(0)
     expect(a.registry.get(peer)?.online).toBe(true)
   })
@@ -682,9 +747,7 @@ describe('messenger 回环集成', () => {
     const targetRoot = await mkdtemp(join(tmpdir(), 'pantry-avatar-loop-target-'))
     try {
       const a = await makeStack('avatar-source')
-      const b = await makeStack('avatar-target', [
-        { host: '127.0.0.1', port: a.port }
-      ])
+      const b = await makeStack('avatar-target', [{ host: '127.0.0.1', port: a.port }])
       const bytes = avatarWebp()
       const hash = avatarHashOf(bytes)
       a.profile.avatarHash = hash
@@ -730,9 +793,7 @@ describe('messenger 回环集成', () => {
     const targetRoot = await mkdtemp(join(tmpdir(), 'pantry-avatar-miss-target-'))
     try {
       const a = await makeStack('miss-source')
-      const b = await makeStack('miss-target', [
-        { host: '127.0.0.1', port: a.port }
-      ])
+      const b = await makeStack('miss-target', [{ host: '127.0.0.1', port: a.port }])
       const bytes = avatarWebp()
       const hash = avatarHashOf(bytes)
       a.profile.avatarHash = hash // 声明了哈希但受管缓存里没有文件
@@ -839,7 +900,7 @@ describe('messenger 回环集成', () => {
     const env = textEnv(a.profile.nodeId, '后续投递')
     a.messenger.dropQueuedMessage(env.id)
     expect(await a.messenger.sendUserMessage('node-bob', env)).toBe('queued')
-    expect(a.queue.items.map(item => item.msgId)).toEqual([env.id])
+    expect(a.queue.items.map((item) => item.msgId)).toEqual([env.id])
   })
 
   it('退出期数据库已关闭时忽略晚到的补发触发', async () => {

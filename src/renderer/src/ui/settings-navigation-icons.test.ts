@@ -2,8 +2,14 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const settingsSource = readFileSync(new URL('../SettingsApp.vue', import.meta.url), 'utf8')
-const iconSource = readFileSync(new URL('../components/SettingsNavIcon.vue', import.meta.url), 'utf8')
-const sharedIconSource = readFileSync(new URL('../components/PantryIcon.vue', import.meta.url), 'utf8')
+const iconSource = readFileSync(
+  new URL('../components/SettingsNavIcon.vue', import.meta.url),
+  'utf8'
+)
+const sharedIconSource = readFileSync(
+  new URL('../components/PantryIcon.vue', import.meta.url),
+  'utf8'
+)
 
 const iconNames = [
   'settings-profile',
@@ -23,7 +29,9 @@ describe('设置分组导航图标', () => {
       expect(settingsSource).toContain(`icon: '${name}'`)
       expect(iconSource).toContain(`name === '${name}'`)
     }
-    expect(Array.from(settingsSource.matchAll(/icon: '(settings-[^']+)'/g), match => match[1])).toEqual(iconNames)
+    expect(
+      Array.from(settingsSource.matchAll(/icon: '(settings-[^']+)'/g), (match) => match[1])
+    ).toEqual(iconNames)
     expect(settingsSource).toContain(
       '<SettingsNavIcon class="nav-icon" :name="item.icon" :size="20" />'
     )
@@ -37,7 +45,9 @@ describe('设置分组导航图标', () => {
     expect(navButtonRule).toContain('align-items: center')
     expect(navButtonRule).toContain('gap: 9px')
     expect(navButtonRule).toContain('font-size: var(--font-md)')
-    expect(settingsSource).toMatch(/\.nav button:not\(\.on\) \.nav-icon \{[^}]*color: var\(--text-2\)/)
+    expect(settingsSource).toMatch(
+      /\.nav button:not\(\.on\) \.nav-icon \{[^}]*color: var\(--text-2\)/
+    )
     expect(iconSource).toContain('stroke: currentColor')
     expect(settingsSource).toMatch(/\.nav button\.on \{[^}]*color: var\(--primary-hover\)/)
   })

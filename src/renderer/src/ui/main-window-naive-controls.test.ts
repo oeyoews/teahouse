@@ -54,7 +54,10 @@ describe('主窗口 Naive UI 标准控件复用', () => {
 
   it('建群、内网通、邀请与转发沿用同一选择器和键盘规则', () => {
     for (const name of ['GroupCreator', 'NwtGroupCreator', 'GroupInviteDialog', 'ForwardDialog']) {
-      const dialog = readFileSync(new URL('../components/' + name + '.vue', import.meta.url), 'utf8')
+      const dialog = readFileSync(
+        new URL('../components/' + name + '.vue', import.meta.url),
+        'utf8'
+      )
       expect(dialog).toContain('<RecipientPicker')
       expect(dialog).toContain('recipient-panel')
       expect(dialog).toContain('<header class="head">')
@@ -62,7 +65,9 @@ describe('主窗口 Naive UI 标准控件复用', () => {
       expect(dialog).not.toContain('type="checkbox"')
     }
     expect(memberPickerSource).toContain('isImeCompositionKey(event, false)')
-    expect(memberPickerSource).toContain("event.key === 'Enter' && event.target instanceof HTMLInputElement")
+    expect(memberPickerSource).toContain(
+      "event.key === 'Enter' && event.target instanceof HTMLInputElement"
+    )
     expect(memberPickerSource).toContain('useContactBatch(')
     expect(memberPickerSource).toContain('<SearchMatch')
     expect(memberPickerSource).toContain('row.identity')
@@ -84,9 +89,13 @@ describe('主窗口 Naive UI 标准控件复用', () => {
   it('备注只保留一处隐私说明，补充说明支持聚焦和读屏', () => {
     expect(profileCardSource).toContain('<label for="peer-remark">')
     expect(profileCardSource.match(/仅自己可见/g)).toHaveLength(1)
-    expect(profileCardSource).toContain("'aria-describedby': 'peer-remark-privacy peer-remark-hint'")
+    expect(profileCardSource).toContain(
+      "'aria-describedby': 'peer-remark-privacy peer-remark-hint'"
+    )
     expect(profileCardSource).toContain('class="remark-line tool-wrap" :data-tip="remarkHint"')
-    expect(profileCardSource).toContain('<span id="peer-remark-hint" hidden>{{ remarkHint }}</span>')
+    expect(profileCardSource).toContain(
+      '<span id="peer-remark-hint" hidden>{{ remarkHint }}</span>'
+    )
   })
 
   it('在线状态只在页头显示，离线且有记录时展示最近时间', () => {

@@ -212,7 +212,11 @@ export function openSettingsWindow(
         onPaintSignalsReady()
       }, 80)
     }
-    if (pendingNetworkTarget && win === settingsWindow && !settingsWindow.webContents.isDestroyed()) {
+    if (
+      pendingNetworkTarget &&
+      win === settingsWindow &&
+      !settingsWindow.webContents.isDestroyed()
+    ) {
       pendingNetworkTarget = false
       settingsWindow.webContents.send(IpcEvents.openNetworkSettings)
     }
@@ -248,8 +252,10 @@ export function openSettingsWindow(
   if (rendererUrl) {
     void win.loadURL(rendererUrl).catch(destroyWindow)
   } else {
-    void win.loadFile(join(__dirname, '../renderer/index.html'), {
-      hash: target === 'network' ? '/settings/network' : '/settings'
-    }).catch(destroyWindow)
+    void win
+      .loadFile(join(__dirname, '../renderer/index.html'), {
+        hash: target === 'network' ? '/settings/network' : '/settings'
+      })
+      .catch(destroyWindow)
   }
 }

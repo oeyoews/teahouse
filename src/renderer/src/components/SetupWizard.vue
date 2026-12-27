@@ -87,11 +87,16 @@ async function finish(): Promise<void> {
     <div class="card">
       <div class="brand">
         <PantryBrandLogo variant="color" :size="52" class="brand-logo" />
-        <div class="brand-name">{{ tr('茶话间') }}<span v-if="language === 'zh-CN'" class="brand-latin">Teahouse</span></div>
+        <div class="brand-name">
+          {{ tr('茶话间') }}<span v-if="language === 'zh-CN'" class="brand-latin">Teahouse</span>
+        </div>
       </div>
-      <label class="language-choice">语言 / Language
+      <label class="language-choice"
+        >语言 / Language
         <select :value="language" @change="changeLanguage">
-          <option v-for="option in LANGUAGE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+          <option v-for="option in LANGUAGE_OPTIONS" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
         </select>
       </label>
       <div v-if="!migrationOnly" class="dots">
@@ -101,16 +106,41 @@ async function finish(): Promise<void> {
       <div v-if="step === 1" class="body">
         <h2>{{ tr('怎么称呼你？') }}</h2>
         <p class="tip">{{ tr('昵称会显示在同事们的通讯录里（必填，可随时修改）') }}</p>
-        <input v-model="nick" class="field" maxlength="32" :aria-label="tr('昵称')" :placeholder="tr('昵称')" autofocus />
+        <input
+          v-model="nick"
+          class="field"
+          maxlength="32"
+          :aria-label="tr('昵称')"
+          :placeholder="tr('昵称')"
+          autofocus
+        />
         <button class="primary" :disabled="!nickOk" @click="step = 2">{{ tr('下一步') }}</button>
       </div>
 
       <div v-else-if="step === 2" class="body">
         <h2>{{ tr('你在哪个团队？') }}</h2>
         <p class="tip">{{ tr('选填——填了之后，你会出现在通讯录对应的分组树下') }}</p>
-        <input v-model="company" class="field" maxlength="32" :aria-label="tr('公司（选填）')" :placeholder="tr('公司（选填）')" />
-        <input v-model="dept" class="field" maxlength="32" :aria-label="tr('部门（选填）')" :placeholder="tr('部门（选填）')" />
-        <input v-model="team" class="field" maxlength="32" :aria-label="tr('团队（选填）')" :placeholder="tr('团队（选填）')" />
+        <input
+          v-model="company"
+          class="field"
+          maxlength="32"
+          :aria-label="tr('公司（选填）')"
+          :placeholder="tr('公司（选填）')"
+        />
+        <input
+          v-model="dept"
+          class="field"
+          maxlength="32"
+          :aria-label="tr('部门（选填）')"
+          :placeholder="tr('部门（选填）')"
+        />
+        <input
+          v-model="team"
+          class="field"
+          maxlength="32"
+          :aria-label="tr('团队（选填）')"
+          :placeholder="tr('团队（选填）')"
+        />
         <div class="actions">
           <button class="ghost" @click="step = 1">{{ tr('上一步') }}</button>
           <button class="primary" @click="step = 3">{{ tr('下一步') }}</button>
@@ -126,19 +156,27 @@ async function finish(): Promise<void> {
         </div>
         <div class="actions">
           <button class="ghost" :disabled="busy" @click="step = 2">{{ tr('上一步') }}</button>
-          <button class="primary" :disabled="busy" @click="saveProfileStep">{{ saving ? tr('正在保存…') : tr('下一步') }}</button>
+          <button class="primary" :disabled="busy" @click="saveProfileStep">
+            {{ saving ? tr('正在保存…') : tr('下一步') }}
+          </button>
         </div>
       </div>
 
       <div v-else class="body">
         <h2>{{ tr('有同事还在使用内网通吗？') }}</h2>
-        <p class="tip">{{ tr('不需要互通，可以直接进入茶话间。以后可在「设置 → 网络」中开启。') }}</p>
+        <p class="tip">
+          {{ tr('不需要互通，可以直接进入茶话间。以后可在「设置 → 网络」中开启。') }}
+        </p>
         <div class="compat-step">
           <NwtCompatibilitySwitch surface="setup" @busy="switchBusy = $event" />
         </div>
         <div class="actions">
-          <button v-if="!migrationOnly" class="ghost" :disabled="busy" @click="step = 3">{{ tr('上一步') }}</button>
-          <button class="primary" :disabled="busy" @click="finish">{{ finishing ? tr('正在保存…') : tr('进入茶话间') }}</button>
+          <button v-if="!migrationOnly" class="ghost" :disabled="busy" @click="step = 3">
+            {{ tr('上一步') }}
+          </button>
+          <button class="primary" :disabled="busy" @click="finish">
+            {{ finishing ? tr('正在保存…') : tr('进入茶话间') }}
+          </button>
         </div>
       </div>
       <p v-if="error" class="wizard-error" role="status">{{ tr(error) }}</p>
@@ -261,8 +299,12 @@ async function finish(): Promise<void> {
   flex: 1;
 }
 @media (hover: hover) {
-  .primary:enabled:hover { background: var(--primary-hover); }
-  .ghost:hover { background: var(--surface-hover); }
+  .primary:enabled:hover {
+    background: var(--primary-hover);
+  }
+  .ghost:hover {
+    background: var(--surface-hover);
+  }
 }
 .primary:disabled {
   opacity: 0.4;
@@ -284,6 +326,20 @@ async function finish(): Promise<void> {
 </style>
 
 <style scoped>
-.language-choice { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 16px; font-size: 12px; color: var(--text-2); }
-.language-choice select { color: var(--text-1); background: var(--bg-window); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 4px 8px; }
+.language-choice {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.language-choice select {
+  color: var(--text-1);
+  background: var(--bg-window);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 4px 8px;
+}
 </style>

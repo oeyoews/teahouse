@@ -36,7 +36,11 @@
 .recipient-panel:focus {
   outline: none;
 }
-.recipient-panel > .head h3 { flex: none; font-size: 16px; line-height: 24px; }
+.recipient-panel > .head h3 {
+  flex: none;
+  font-size: 16px;
+  line-height: 24px;
+}
 .recipient-panel > .head > span {
   min-width: 0;
   max-width: 75%;
@@ -47,24 +51,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.recipient-panel > .head, .recipient-panel > .foot {
+.recipient-panel > .head,
+.recipient-panel > .foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   flex: none;
 }
-.recipient-panel > .foot { justify-content: flex-end; }
-.recipient-panel > .foot > .n-button { min-width: 74px; }
+.recipient-panel > .foot {
+  justify-content: flex-end;
+}
+.recipient-panel > .foot > .n-button {
+  min-width: 74px;
+}
 .recipient-panel > .foot > .status {
   margin-inline-end: auto;
   font-size: 12px;
   line-height: 1.4;
   color: var(--primary-hover);
 }
-.recipient-panel > .foot > .error { color: var(--danger); }
+.recipient-panel > .foot > .error {
+  color: var(--danger);
+}
 @media (max-height: 550px), (max-width: 520px) {
-  .recipient-panel { padding: 14px 16px; gap: 10px; }
+  .recipient-panel {
+    padding: 14px 16px;
+    gap: 10px;
+  }
 }
 
 .dialog-cancel,
@@ -88,10 +102,15 @@
 }
 
 @keyframes dialog-mask-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 @keyframes dialog-panel-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .dialog-mask,

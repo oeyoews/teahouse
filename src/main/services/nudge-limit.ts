@@ -1,4 +1,8 @@
-import { NUDGE_MAX_PER_WINDOW, NUDGE_MIN_INTERVAL_MS, NUDGE_RATE_WINDOW_MS } from '../../shared/protocol'
+import {
+  NUDGE_MAX_PER_WINDOW,
+  NUDGE_MIN_INTERVAL_MS,
+  NUDGE_RATE_WINDOW_MS
+} from '../../shared/protocol'
 import type { NudgeResult } from '../../shared/ipc'
 
 export function consumeNudgeLimit(

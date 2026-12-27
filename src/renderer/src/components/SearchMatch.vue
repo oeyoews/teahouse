@@ -12,7 +12,10 @@ const parts = computed(() => props.highlight(props.text, props.field))
 
 <template>
   <!-- 单行结果先省略匹配词两侧。会话历史的多行摘要和表情继续按原文换行。 -->
-  <span v-if="!$slots.default && parts.length > 1 && !parts[0].matched && !/[\r\n]/.test(text)" class="match-line">
+  <span
+    v-if="!$slots.default && parts.length > 1 && !parts[0].matched && !/[\r\n]/.test(text)"
+    class="match-line"
+  >
     <span>{{ parts[0].text }}</span>
     <mark class="search-match">{{ parts[1].text }}</mark>
     <span v-if="parts.length > 2">
@@ -33,7 +36,18 @@ const parts = computed(() => props.highlight(props.text, props.field))
 </template>
 
 <style scoped>
-.match-line { display: inline-flex; max-width: 100%; vertical-align: bottom; }
-.match-line > * { overflow: hidden; white-space: pre; text-overflow: ellipsis; }
-.match-line > mark { flex: none; max-width: 100%; }
+.match-line {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+.match-line > * {
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+.match-line > mark {
+  flex: none;
+  max-width: 100%;
+}
 </style>

@@ -5,7 +5,12 @@ defineProps<{ count: number; muted?: boolean }>()
 </script>
 
 <template>
-  <span class="badge" :class="{ muted }" role="img" :aria-label="tr('{0} 条未读消息', { 0: count })">
+  <span
+    class="badge"
+    :class="{ muted }"
+    role="img"
+    :aria-label="tr('{0} 条未读消息', { 0: count })"
+  >
     {{ count > 99 ? '99+' : count }}
   </span>
 </template>
@@ -23,5 +28,8 @@ defineProps<{ count: number; muted?: boolean }>()
   font-weight: 600;
   text-align: center;
 }
-.badge.muted { background: var(--line); color: var(--text-2); }
+.badge.muted {
+  background: var(--line);
+  color: var(--text-2);
+}
 </style>

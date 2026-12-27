@@ -1,6 +1,6 @@
 name: 问题反馈 / Bug report
 description: 描述复现步骤并附上诊断包，帮助定位问题。
-title: "[Bug] "
+title: '[Bug] '
 body:
   - type: markdown
     attributes:
@@ -26,7 +26,7 @@ body:
     attributes:
       label: 发生时间 / Time of occurrence
       description: 尽量给出日期、时间和时区，以便与日志对照。
-      placeholder: "例如 2026-09-17 14:30，UTC+8"
+      placeholder: '例如 2026-09-17 14:30，UTC+8'
     validations:
       required: true
   - type: textarea

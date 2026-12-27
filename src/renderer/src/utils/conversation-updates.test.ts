@@ -1,13 +1,26 @@
 import { computed, shallowReactive, shallowRef } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
-import type { ConversationSnapshot, ConversationUpdate, ConversationView } from '../../../shared/ipc'
+import type {
+  ConversationSnapshot,
+  ConversationUpdate,
+  ConversationView
+} from '../../../shared/ipc'
 import { conversationLists } from './conversation-list'
 import { patchConversations, subscribeConversations } from './conversation-updates'
 
 function row(id: string, lastTs: number): ConversationView {
   return {
-    id, type: 'single', peerId: id, lastTs, lastSeq: 4, pinned: false, muted: false,
-    mentioned: false, unread: 0, preview: id, previewMessage: { kind: 'text', text: id }
+    id,
+    type: 'single',
+    peerId: id,
+    lastTs,
+    lastSeq: 4,
+    pinned: false,
+    muted: false,
+    mentioned: false,
+    unread: 0,
+    preview: id,
+    previewMessage: { kind: 'text', text: id }
   }
 }
 
@@ -19,11 +32,22 @@ function source() {
       receive = listener
       return () => {}
     },
-    conversationSnapshot: vi.fn(() => new Promise<ConversationSnapshot>(resolve => { reply = resolve }))
+    conversationSnapshot: vi.fn(
+      () =>
+        new Promise<ConversationSnapshot>((resolve) => {
+          reply = resolve
+        })
+    )
   }
   const applied: ConversationUpdate[] = []
-  const ready = subscribeConversations(api, update => applied.push(update))
-  return { receive, api, ready, applied, resolve: (revision: number) => reply({ revision, rows: [] }) }
+  const ready = subscribeConversations(api, (update) => applied.push(update))
+  return {
+    receive,
+    api,
+    ready,
+    applied,
+    resolve: (revision: number) => reply({ revision, rows: [] })
+  }
 }
 
 describe('会话版本和局部合并', () => {
@@ -35,7 +59,7 @@ describe('会话版本和局部合并', () => {
     await ready
     receive({ revision: 5, changed: [], removed: ['b'] })
     expect(api.conversationSnapshot).toHaveBeenCalledOnce()
-    expect(applied.map(update => update.revision)).toEqual([4, 5])
+    expect(applied.map((update) => update.revision)).toEqual([4, 5])
     expect(applied[1]).toMatchObject({ changed: [{ id: 'b' }] })
   })
 
@@ -51,19 +75,28 @@ describe('会话版本和局部合并', () => {
     await Promise.resolve()
     receive({ revision: 7, rows: [row('e', 5)] })
     receive({ revision: 5, changed: [], removed: ['e'] })
-    expect(applied.map(update => update.revision)).toEqual([0, 3, 4, 7])
+    expect(applied.map((update) => update.revision)).toEqual([0, 3, 4, 7])
     expect(api.conversationSnapshot).toHaveBeenCalledTimes(2)
   })
 
   it('单行改变保留其他行和预览引用，未读变化不重复扫描草稿，清除陈旧预览', () => {
-    const a = shallowReactive(row('a', 20)), b = shallowReactive(row('b', 10))
-    const current = [a, b], previous = b.previewMessage
-    const byId = new Map(current.map(item => [item.id, item]))
+    const a = shallowReactive(row('a', 20)),
+      b = shallowReactive(row('b', 10))
+    const current = [a, b],
+      previous = b.previewMessage
+    const byId = new Map(current.map((item) => [item.id, item]))
     const hasDraft = vi.fn(() => false)
     const ordered = shallowRef(current)
     const lists = computed(() => conversationLists(ordered.value, hasDraft))
     expect(lists.value.unread).toHaveLength(0)
-    const changed = { ...a, lastTs: 30, unread: 1, preview: '', previewMessage: undefined, lastSeq: undefined }
+    const changed = {
+      ...a,
+      lastTs: 30,
+      unread: 1,
+      preview: '',
+      previewMessage: undefined,
+      lastSeq: undefined
+    }
     ordered.value = patchConversations(current, byId, [changed], [])
     expect(ordered.value).toBe(current)
     expect(a.previewMessage).toBeUndefined()
@@ -76,8 +109,13 @@ describe('会话版本和局部合并', () => {
   it('插入、置顶、静音、时间重排和移除保持与全量相同的排序', () => {
     let rows: ConversationView[] = []
     const merge = (changed: ConversationView[], removed: string[] = []) => {
-      rows = patchConversations(rows, new Map(rows.map(item => [item.id, item])), changed, removed)
-      return rows.map(item => item.id)
+      rows = patchConversations(
+        rows,
+        new Map(rows.map((item) => [item.id, item])),
+        changed,
+        removed
+      )
+      return rows.map((item) => item.id)
     }
     expect(merge([row('a', 2), row('b', 4)])).toEqual(['b', 'a'])
     expect(merge([{ ...row('a', 2), pinned: true, muted: true }])).toEqual(['a', 'b'])

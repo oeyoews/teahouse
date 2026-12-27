@@ -6,7 +6,10 @@ import { useGlobalSearch } from './global-search'
 function deferred() {
   let resolve!: (value: SearchResult) => void
   let reject!: (reason: Error) => void
-  const promise = new Promise<SearchResult>((done, fail) => { resolve = done; reject = fail })
+  const promise = new Promise<SearchResult>((done, fail) => {
+    resolve = done
+    reject = fail
+  })
   return { promise, resolve, reject }
 }
 
@@ -43,7 +46,12 @@ describe('全局搜索请求生命周期', () => {
     const visible = ref(true)
     const query = ref('旧')
     search.mockResolvedValue(empty)
-    const state = scope.run(() => useGlobalSearch(() => query.value, () => visible.value))!
+    const state = scope.run(() =>
+      useGlobalSearch(
+        () => query.value,
+        () => visible.value
+      )
+    )!
     visible.value = false
     await vi.advanceTimersByTimeAsync(200)
     query.value = '新'
@@ -77,7 +85,10 @@ describe('全局搜索请求生命周期', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(state.searching.value).toBe(false)
     expect(state.result.value).not.toBe(initial)
-    expect(search.mock.calls).toEqual([['旧', 'history'], ['新', 'history']])
+    expect(search.mock.calls).toEqual([
+      ['旧', 'history'],
+      ['新', 'history']
+    ])
   })
 
   it.each(['成功', '失败'])('旧请求晚%s不覆盖新结果或状态', async (outcome) => {
@@ -130,7 +141,10 @@ describe('全局搜索请求生命周期', () => {
     expect(state.failed.value).toBe(true)
     state.retry()
     await vi.advanceTimersByTimeAsync(200)
-    expect(search.mock.calls).toEqual([['会议纪要', 'history'], ['会议纪要', 'history']])
+    expect(search.mock.calls).toEqual([
+      ['会议纪要', 'history'],
+      ['会议纪要', 'history']
+    ])
     expect(state.failed.value).toBe(false)
   })
 

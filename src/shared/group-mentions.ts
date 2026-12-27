@@ -8,7 +8,10 @@ export interface GroupMentionLink {
 }
 
 export function groupMentionLinks(
-  text: string, mentions: readonly string[], members: readonly string[], namesOf: (id: string) => readonly string[]
+  text: string,
+  mentions: readonly string[],
+  members: readonly string[],
+  namesOf: (id: string) => readonly string[]
 ): GroupMentionLink[] {
   const mentioned = new Set(mentions)
   mentioned.delete(MENTION_ALL)
@@ -30,11 +33,14 @@ export function groupMentionLinks(
   while (links.length < GROUP_MAX_MEMBERS && (match = tokens.exec(text))) {
     if (match[0].length !== 1 || /[\w.@%+\-/]/.test(text.charAt(match.index - 1))) continue
     const start = tokens.lastIndex
-    const name = names.find(n => text.startsWith(n, start) && !/^[\p{L}\p{N}\p{M}_]/u.test(text.slice(start + n.length)))
+    const name = names.find(
+      (n) => text.startsWith(n, start) && !/^[\p{L}\p{N}\p{M}_]/u.test(text.slice(start + n.length))
+    )
     if (!name) continue
     const memberId = owners.get(name)
     tokens.lastIndex = start + name.length
-    if (memberId && mentioned.has(memberId)) links.push({ start: match.index, end: tokens.lastIndex, memberId })
+    if (memberId && mentioned.has(memberId))
+      links.push({ start: match.index, end: tokens.lastIndex, memberId })
   }
   return links
 }
@@ -44,10 +50,21 @@ export function storedMentionLinks(text: string, value: unknown): GroupMentionLi
   if (!Array.isArray(value) || !value.length || value.length > GROUP_MAX_MEMBERS) return
   let previousEnd = 0
   for (const link of value) {
-    if (!link || !Number.isSafeInteger(link.start) || !Number.isSafeInteger(link.end) ||
-      link.start < previousEnd || link.end <= link.start + 1 || link.end > text.length ||
-      link.end - link.start > LIMITS.nick + 1 || !['@', '＠'].includes(text[link.start]) ||
-      typeof link.memberId !== 'string' || !link.memberId || link.memberId.length > LIMITS.from || link.memberId === MENTION_ALL) return
+    if (
+      !link ||
+      !Number.isSafeInteger(link.start) ||
+      !Number.isSafeInteger(link.end) ||
+      link.start < previousEnd ||
+      link.end <= link.start + 1 ||
+      link.end > text.length ||
+      link.end - link.start > LIMITS.nick + 1 ||
+      !['@', '＠'].includes(text[link.start]) ||
+      typeof link.memberId !== 'string' ||
+      !link.memberId ||
+      link.memberId.length > LIMITS.from ||
+      link.memberId === MENTION_ALL
+    )
+      return
     previousEnd = link.end
   }
   return value

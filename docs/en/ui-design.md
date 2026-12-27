@@ -2,12 +2,12 @@
 
 > [简体中文](../ui-design.md) · **English**
 
-| Field | Value |
-|---|---|
-| Current design | v2.14 · v1.0.0 Unified contacts and longer chat names |
-| Date | 2026-12-16 |
-| Main-window model | Three columns with Chat, Contacts, and File Cabinet tabs |
-| Authority | [ui-design.md](../ui-design.md) is the canonical UI and interaction record |
+| Field             | Value                                                                      |
+| ----------------- | -------------------------------------------------------------------------- |
+| Current design    | v2.14 · v1.0.0 Unified contacts and longer chat names                      |
+| Date              | 2026-12-16                                                                 |
+| Main-window model | Three columns with Chat, Contacts, and File Cabinet tabs                   |
+| Authority         | [ui-design.md](../ui-design.md) is the canonical UI and interaction record |
 
 ## 1. Design direction
 
@@ -277,9 +277,9 @@ Scope follows [requirements](requirements.md#remote-view). Use an independent no
 
 #### Viewing and persistent sharing status
 
-| Role | Presentation and behavior |
-|---|---|
-| Viewer | Independent resizable, non-modal window titled Screen assistance, with peer name and IP in the toolbar. Proportional image, fit, received-pixel 100%, local pan/scroll, and End. Fit initial bounds to the work area and permit maximize. No input forwarding, OCR, saving, or recording controls. |
+| Role   | Presentation and behavior                                                                                                                                                                                                                                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Viewer | Independent resizable, non-modal window titled Screen assistance, with peer name and IP in the toolbar. Proportional image, fit, received-pixel 100%, local pan/scroll, and End. Fit initial bounds to the work area and permit maximize. No input forwarding, OCR, saving, or recording controls.                              |
 | Sharer | A 320×56 DIP always-on-top strip at the selected screen work-area edge, showing sharing status, viewer and Stop; full peer/IP/source details are available as a tooltip. Show connecting before active. Do not steal typing focus; do not allow minimizing away the stop entry. Close stops sharing, while chat remains usable. |
 
 The local sharing indicator may appear in transmitted images; do not promise cross-platform window exclusion. Validate source-pointer capture and never present the viewer's pointer as the sharer's operation position.
@@ -290,14 +290,14 @@ Hiding main or selecting a different chat leaves a separate session running. Min
 
 #### State feedback and accessibility
 
-| State | Visible feedback |
-|---|---|
-| requesting / awaiting-consent | Waiting for consent / incoming request, with cancel or decline |
-| preparing | Preparing screen, system permission may be required; cancel available |
-| connecting | Consent received, connecting; show an empty waiting area |
-| active | Live image on viewer; named viewer and persistent stop on sharer |
-| No refreshed frame for 2 seconds | Explicit stale-image message above the image until a new frame; terminate at protocol deadline |
-| ended | Destroy the assistance window and image; retain the localized outcome and local request/start/end/duration in the corresponding chat card. A new request requires confirmation and new consent. |
+| State                            | Visible feedback                                                                                                                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| requesting / awaiting-consent    | Waiting for consent / incoming request, with cancel or decline                                                                                                                                  |
+| preparing                        | Preparing screen, system permission may be required; cancel available                                                                                                                           |
+| connecting                       | Consent received, connecting; show an empty waiting area                                                                                                                                        |
+| active                           | Live image on viewer; named viewer and persistent stop on sharer                                                                                                                                |
+| No refreshed frame for 2 seconds | Explicit stale-image message above the image until a new frame; terminate at protocol deadline                                                                                                  |
+| ended                            | Destroy the assistance window and image; retain the localized outcome and local request/start/end/duration in the corresponding chat card. A new request requires confirmation and new consent. |
 
 Keep tokens, sequence numbers, wire fields, and stack traces out of user flows. Announce meaningful state changes accessibly without announcing every frame. Use labeled native buttons, Tab/Enter/Space, native-window focus order for consent, and IME/consumed-event-aware Escape. Reuse visual tokens and reduced-motion behavior; locally validate Chinese/English and minimum sizes; validate high DPI on target machines.
 
@@ -309,16 +309,16 @@ Bulk subnet entry (issue #10): Below the single-range scan field, an expandable 
 
 The 640×480 frameless Settings window lists Profile, General, Appearance, Notifications, Chats & files, Network, Shortcuts and About in the sidebar. The two 18px headings align, as do the first navigation item and the first panel. A stable scrollbar gutter keeps the panel width consistent across pages. Rows are 36px tall, or 32px when the viewport height is 430px or less. Each row has a 20px line icon with a 9px gap before the 14px label. The selected row uses the accent color for both the icon and the bold label. The sidebar does not repeat avatar/nickname summary content.
 
-| Section | Current controls |
-|---|---|
-| Profile | Avatar mode/crop, nickname, company, department, team |
-| General | Auto-start, close behavior, language, Reset application settings |
-| Appearance | Live chat preview, light/dark theme, accent color (Mist blue, Tea green or Graphite), message spacing (Compact, Standard or Relaxed), 100/110/125% font zoom, Reset appearance |
-| Notifications | System notification, message-content privacy, optional sound |
+| Section       | Current controls                                                                                                                                                                                                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile       | Avatar mode/crop, nickname, company, department, team                                                                                                                                                                                                                                   |
+| General       | Auto-start, close behavior, language, Reset application settings                                                                                                                                                                                                                        |
+| Appearance    | Live chat preview, light/dark theme, accent color (Mist blue, Tea green or Graphite), message spacing (Compact, Standard or Relaxed), 100/110/125% font zoom, Reset appearance                                                                                                          |
+| Notifications | System notification, message-content privacy, optional sound                                                                                                                                                                                                                            |
 | Chats & files | Save location, Allow direct file delivery (private chats only, on by default), Open File Cabinet guidance, send-key control, export/import, transfer records. Native Neiwangtong direct deliveries go into the displayed save folder itself. Manual acceptance uses a sender subfolder. |
-| Network | Manual peers, CIDR ranges, per-range refresh/remove, confirmed UDP/TCP port editing, paused compatibility placeholders |
-| Shortcuts | Record-style capture and show/hide bindings, conflict error, restore defaults, hide app during capture |
-| About | Brand/trust statement, version, GPL license, LAN update status/action, expandable runtime and attribution details |
+| Network       | Manual peers, CIDR ranges, per-range refresh/remove, confirmed UDP/TCP port editing, paused compatibility placeholders                                                                                                                                                                  |
+| Shortcuts     | Record-style capture and show/hide bindings, conflict error, restore defaults, hide app during capture                                                                                                                                                                                  |
+| About         | Brand/trust statement, version, GPL license, LAN update status/action, expandable runtime and attribution details                                                                                                                                                                       |
 
 **Settings → Appearance** follows General in the sidebar. Language remains under General. Changes to theme, accent, message spacing and font zoom take effect immediately. The live preview uses two sample messages without accessing real conversations. **Reset appearance** restores only Light, Mist blue, Standard spacing and 100% zoom. Spacing and fine rules separate settings groups. The selected navigation item uses the current accent.
 
@@ -360,34 +360,34 @@ Chat, Contacts, File cabinet and Settings share 18px headings with a 24px line h
 
 In both chat types, messages and the composer use 16px text with a 24px line height and normal letter spacing. Text bubbles have 16px of padding on each side. Message spacing adjusts only vertical measurements. Values below are in CSS pixels.
 
-| Message spacing | Regular row gap | Consecutive text gap | Vertical bubble padding |
-|---|---:|---:|---:|
-| Compact | 8 | 3 | 5 |
-| Standard (default) | 17 | 6 | 8 |
-| Relaxed | 20 | 7 | 11 |
+| Message spacing    | Regular row gap | Consecutive text gap | Vertical bubble padding |
+| ------------------ | --------------: | -------------------: | ----------------------: |
+| Compact            |               8 |                    3 |                       5 |
+| Standard (default) |              17 |                    6 |                       8 |
+| Relaxed            |              20 |                    7 |                      11 |
 
 Recent chats use 14px names. Contact search, Contacts and File cabinet use 15px names. Regular names use weight 400. Selected names and unmuted unread chats use weight 700. Selected names use `--primary-hover`. Chat previews use `--text-2`. Timestamps use `--text-3`, switching to `--text-2` on hover or selection. The following table uses light Mist blue.
 
-| Token | Light value or role |
-|---|---|
-| `--primary` | `#416D9F` |
-| `--primary-rgb/weak/border` | `65, 109, 159` / `#EAF1F8` / `#B4C9E0` |
-| `--on-primary` | `#FFFFFF` |
-| `--text-1/2/3` | `#253449` / `#495E74` / `#596B80` |
-| `--text-placeholder` | `#596B80` |
+| Token                         | Light value or role                           |
+| ----------------------------- | --------------------------------------------- |
+| `--primary`                   | `#416D9F`                                     |
+| `--primary-rgb/weak/border`   | `65, 109, 159` / `#EAF1F8` / `#B4C9E0`        |
+| `--on-primary`                | `#FFFFFF`                                     |
+| `--text-1/2/3`                | `#253449` / `#495E74` / `#596B80`             |
+| `--text-placeholder`          | `#596B80`                                     |
 | `--bg-window/list/chat/input` | `#FFFFFF` / `#F5F7FA` / `#EFF3F7` / `#FFFFFF` |
-| `--rail-bg/text/active` | `#243B57` / `#DFE9F7` / `#416487` |
-| `--bg-pinned` | `#F0F3F8` |
-| `--bubble-peer/mine` | `#FFFFFF` / `#D5E7F9` |
-| `--line` | `#DCE3EB` |
-| `--material-bar/panel/strong` | `#FFFFFF` / `#FFFFFF` / `#FFFFFF` |
-| `--scrim` | theme-specific translucent modal backdrop |
-| `--surface-hover/selected` | `#E8EEF4` / `#DCE9F6` |
-| `--online/offline` | `#36788A` / `#A5B3AF` |
-| `--danger/badge` | `#AC394A` / `#C73D4F` |
-| `--font-xs/sm/md/lg` | 12 / 13 / 14 / 16px |
-| Message spacing | See above, independent of font zoom |
-| `--radius-control/panel/pill` | 8 / 12 / 999px |
+| `--rail-bg/text/active`       | `#243B57` / `#DFE9F7` / `#416487`             |
+| `--bg-pinned`                 | `#F0F3F8`                                     |
+| `--bubble-peer/mine`          | `#FFFFFF` / `#D5E7F9`                         |
+| `--line`                      | `#DCE3EB`                                     |
+| `--material-bar/panel/strong` | `#FFFFFF` / `#FFFFFF` / `#FFFFFF`             |
+| `--scrim`                     | theme-specific translucent modal backdrop     |
+| `--surface-hover/selected`    | `#E8EEF4` / `#DCE9F6`                         |
+| `--online/offline`            | `#36788A` / `#A5B3AF`                         |
+| `--danger/badge`              | `#AC394A` / `#C73D4F`                         |
+| `--font-xs/sm/md/lg`          | 12 / 13 / 14 / 16px                           |
+| Message spacing               | See above, independent of font zoom           |
+| `--radius-control/panel/pill` | 8 / 12 / 999px                                |
 
 With dark Mist blue, the window, list panel, chat and input backgrounds are `#171E29`, `#202A38`, `#18212B` and `#212C3A` respectively. Software rendering reduces shadow costs.
 
@@ -468,7 +468,6 @@ The confirmation uses the Chrome 108 native dialog focus scope. Global Escape ha
 Keep the seven navigation groups. Add a compact section under About, with Export diagnostics as the primary action and Copy environment info as secondary. Explain local-only export and excluded chat/file content. An unchecked Include real network addresses option applies to this window only; copied information always stays redacted. Use a native save dialog, a disabled busy action, inline accessible success/error feedback and Reveal in folder after success. Cancellation is silent. Ask for occurrence time and steps, and bundles from both sides for transfer problems. Reuse theme tokens; wrap and scroll at 640×480, without effects or a live dashboard.
 
 - 2026-09-17: Decision #315, application **0.60.0**; diagnostics design recorded before implementation.
-
 
 ### PR #42 integration (decision #318, v0.61.0)
 

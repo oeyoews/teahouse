@@ -27,8 +27,12 @@ export async function verify(run = npm) {
       await run(['run', 'build'])
     })()
   ])
-  const failures = results.filter(result => result.status === 'rejected')
-  if (failures.length) throw new AggregateError(failures.map(f => f.reason), 'CI verification failed')
+  const failures = results.filter((result) => result.status === 'rejected')
+  if (failures.length)
+    throw new AggregateError(
+      failures.map((f) => f.reason),
+      'CI verification failed'
+    )
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verify()

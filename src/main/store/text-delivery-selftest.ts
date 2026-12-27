@@ -24,15 +24,29 @@ export function verifyTextDelivery(dir: string): void {
     const dedup = new DedupRepo(db)
     const queue = new QueueRepo(db)
     const messenger = new Messenger({
-      selfId, dedup, queue, registry: new PeerRegistry(selfId),
+      selfId,
+      dedup,
+      queue,
+      registry: new PeerRegistry(selfId),
       udp: new UdpChannel({ port: 0, bindAddress: '127.0.0.1', broadcastTargets: [] })
     })
     const msgRepo = new MsgRepo(db)
     const groupRepo = new GroupRepo(db)
     groupRepo.save({
-      groupId: 'team', name: '项目群', members: [selfId, 'sender'], rev: 1,
-      updatedBy: 'sender', updatedTs: 1, creatorIp: '127.0.0.1', creatorId: 'sender', ownerId: 'sender', adminIds: [],
-      adminSecretHash: '', adminHint: '', description: '', announce: ''
+      groupId: 'team',
+      name: '项目群',
+      members: [selfId, 'sender'],
+      rev: 1,
+      updatedBy: 'sender',
+      updatedTs: 1,
+      creatorIp: '127.0.0.1',
+      creatorId: 'sender',
+      ownerId: 'sender',
+      adminIds: [],
+      adminSecretHash: '',
+      adminHint: '',
+      description: '',
+      announce: ''
     })
     const deps = { selfId, messenger, convRepo, msgRepo, groupRepo }
     const events: Array<{ id: string; committed: boolean }> = []
@@ -45,13 +59,17 @@ export function verifyTextDelivery(dir: string): void {
     const ftsCount = db.prepare('SELECT count(*) FROM messages_fts WHERE msg_id = ?').pluck()
     const cases = [
       [convRepo.ensureSingle('sender'), { kind: 'text', text: '私聊' }],
-      [convRepo.ensureGroup('team'), { kind: 'group-text', text: '群聊', groupId: 'team', groupRev: 1, mentions: [selfId] }]
+      [
+        convRepo.ensureGroup('team'),
+        { kind: 'group-text', text: '群聊', groupId: 'team', groupRev: 1, mentions: [selfId] }
+      ]
     ] satisfies Array<[string, MsgPayload]>
     for (const [convId, payload] of cases) {
       const env = makeEnvelope(MSG_TYPES.msg, 'sender', payload)
       const before = convRepo.get(convId)
       // 群聊在最后写入去重标记时失败，连同已设置的 @ 提示和待发通知一起回滚。
-      const fault = payload.kind === 'text' ? 'UPDATE OF unread ON conversations' : 'INSERT ON dedup'
+      const fault =
+        payload.kind === 'text' ? 'UPDATE OF unread ON conversations' : 'INSERT ON dedup'
       db.exec(`CREATE TEMP TRIGGER fail_text AFTER ${fault}
         BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END`)
       assert.equal(messenger.acceptTcpEnvelope(env), false, '写库失败不能确认')
@@ -74,16 +92,33 @@ export function verifyTextDelivery(dir: string): void {
     }
     // 长消息发出后两位成员都退群了。撤回仍需移除他们的原文副本，并保留其他排队消息。
     const text = '离线群消息'.repeat(800)
-    const sent = makeEnvelope(MSG_TYPES.msg, selfId, { kind: 'group-text', text, groupId: 'team', groupRev: 1 })
-    msgRepo.insert({ id: sent.id, convId: 'group:team', senderId: selfId, isMine: true,
-      kind: 'text', content: text, ts: sent.ts, status: 'sent' })
-    for (const peerId of ['sender', 'former']) queue.enqueue(sent.id, peerId, JSON.stringify(sent), sent.ts)
+    const sent = makeEnvelope(MSG_TYPES.msg, selfId, {
+      kind: 'group-text',
+      text,
+      groupId: 'team',
+      groupRev: 1
+    })
+    msgRepo.insert({
+      id: sent.id,
+      convId: 'group:team',
+      senderId: selfId,
+      isMine: true,
+      kind: 'text',
+      content: text,
+      ts: sent.ts,
+      status: 'sent'
+    })
+    for (const peerId of ['sender', 'former'])
+      queue.enqueue(sent.id, peerId, JSON.stringify(sent), sent.ts)
     queue.enqueue('other', 'former', '{}', sent.ts)
     groupRepo.save({ ...groupRepo.get('team')!, members: [selfId], rev: 2 })
     assert.equal(chat.recall(sent.id), true)
     assert.equal(msgRepo.get(sent.id)?.status, 'recalled')
     assert.deepEqual(queue.listByPeer('sender'), [])
-    assert.deepEqual(queue.listByPeer('former').map(item => item.msgId), ['other'])
+    assert.deepEqual(
+      queue.listByPeer('former').map((item) => item.msgId),
+      ['other']
+    )
     console.log('[db-selftest] 私聊和群聊文本写入回滚、重试去重、提交后通知与撤回清队 PASS')
   } finally {
     // 会话列表刷新由微任务合并，避免同步自测收尾后再查询已关闭的数据库。

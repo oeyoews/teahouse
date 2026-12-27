@@ -16,30 +16,62 @@ const code = ts.transpileModule(script.content, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText
 
-const original = { convId: 'group:a', seq: 1, msgId: 'q', ts: 100, text: '今天能发清单吗？', sender: '陈晨' }
-const latest = { ...original, seq: 2, msgId: 'a', ts: 200, text: '我来发，你不用发了。', sender: '小林' }
+const original = {
+  convId: 'group:a',
+  seq: 1,
+  msgId: 'q',
+  ts: 100,
+  text: '今天能发清单吗？',
+  sender: '陈晨'
+}
+const latest = {
+  ...original,
+  seq: 2,
+  msgId: 'a',
+  ts: 200,
+  text: '我来发，你不用发了。',
+  sender: '小林'
+}
 function harness() {
-  const todo: AssistantTodo = { source: original, latest, updatedAt: 80, status: 'pending', progress: 'taken' }
-  const todos = vue.reactive({ items: [todo], busy: false, error: '', act: vi.fn().mockResolvedValue(true) })
+  const todo: AssistantTodo = {
+    source: original,
+    latest,
+    updatedAt: 80,
+    status: 'pending',
+    progress: 'taken'
+  }
+  const todos = vue.reactive({
+    items: [todo],
+    busy: false,
+    error: '',
+    act: vi.fn().mockResolvedValue(true)
+  })
   const modules: Record<string, object> = {
-    vue: { ...vue, onMounted: vi.fn() }, './PantryIcon.vue': { default: () => null },
+    vue: { ...vue, onMounted: vi.fn() },
+    './PantryIcon.vue': { default: () => null },
     './AssistantWorkTimeline.vue': { default: () => null },
     '../stores/assistant-todos': { useAssistantTodosStore: () => todos },
-    '../utils/assistant-recap': { progressLabel }, '../utils/i18n': { tr },
-    '../utils/ime': { isImeCompositionKey }, '../utils/time': { separatorTime: () => '09:35' }
+    '../utils/assistant-recap': { progressLabel },
+    '../utils/i18n': { tr },
+    '../utils/ime': { isImeCompositionKey },
+    '../utils/time': { separatorTime: () => '09:35' }
   }
   const component = new Function('require', 'exports', code + '\nreturn exports.default')(
-    (id: string) => modules[id], {})
+    (id: string) => modules[id],
+    {}
+  )
   const emit = vi.fn()
   const props = { sourceTitle: () => '项目组 · 陈晨', locateFailed: false }
   const render = component.setup(props, { emit })
   const tree = (): vue.VNode => render(props, [])
   function nodes(node: vue.VNode): vue.VNode[] {
-    const children = Array.isArray(node.children) ? node.children.filter(vue.isVNode).flatMap(nodes) : []
+    const children = Array.isArray(node.children)
+      ? node.children.filter(vue.isVNode).flatMap(nodes)
+      : []
     return [node, ...children]
   }
   function find(attr: string, value: string) {
-    return nodes(tree()).find(node => node.props?.[attr] === value)!.props!
+    return nodes(tree()).find((node) => node.props?.[attr] === value)!.props!
   }
   return { todos, emit, html: () => renderToString(tree()), find }
 }
@@ -47,10 +79,16 @@ function harness() {
 describe('我的待办', () => {
   it('筛选支持左右方向键循环切换，不截获输入法组词按键', async () => {
     const { find, html } = harness()
-    const buttons = ['pending', 'done', 'cancelled'].map(status => ({
-      focus: vi.fn(), click: find('data-status', status).onClick
+    const buttons = ['pending', 'done', 'cancelled'].map((status) => ({
+      focus: vi.fn(),
+      click: find('data-status', status).onClick
     }))
-    const key = { currentTarget: { querySelectorAll: () => buttons }, target: buttons[0], key: 'ArrowLeft', preventDefault: vi.fn() }
+    const key = {
+      currentTarget: { querySelectorAll: () => buttons },
+      target: buttons[0],
+      key: 'ArrowLeft',
+      preventDefault: vi.fn()
+    }
     const filters = find('class', 'filters choice-group')
     filters.onKeydown({ ...key, isComposing: true })
     expect(key.preventDefault).not.toHaveBeenCalled()
@@ -62,7 +100,8 @@ describe('我的待办', () => {
   it('手动状态独立于聊天进展，两条原话都能定位，完成和取消只操作最初的消息', async () => {
     const { todos, html, find, emit } = harness()
     const content = await html()
-    for (const text of ['项目组 · 陈晨', original.text, '小林已接手', latest.text]) expect(content).toContain(text)
+    for (const text of ['项目组 · 陈晨', original.text, '小林已接手', latest.text])
+      expect(content).toContain(text)
     expect(content.match(/项目组/g)).toHaveLength(1)
     expect(content).toContain('09:35')
     find('class', 'todo-source').onClick()

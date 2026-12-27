@@ -12,18 +12,18 @@
 
 ## 技术栈
 
-| 领域 | 选型 | 说明 |
-|---|---|---|
-| 桌面框架 | **Electron 45.8.2**（精确锁死） | 当前 npm `latest`；目标 Windows 10+ / 现代 Linux / macOS 12+ |
-| 渲染层 | **Vue 3** + **Pinia** | 构建目标 Chrome 131（运行时 Chromium 156） |
-| 语言 | **TypeScript 6.0**（strict） | 主进程、渲染层、共享层全 TS |
-| 本地存储 | **better-sqlite3 13.2**（WAL） | 项目里**唯一**的原生模块 |
-| 构建 | **electron-vite 2** + **Vite 5** | 三套产物：main / preload / renderer |
-| 样式 | **tokens.css** / **appearance.css**；新 UI 可选用 **Tailwind CSS 4** | 设计 token 仍在 `styles/tokens.css`；`styles/tailwind.css` 桥接到同名 CSS 变量，供新代码写工具类 |
-| 测试 | **vitest 2** | 网络/存储/纯函数单测 + 回环集成 |
-| 静态检查 | **oxlint** / **oxfmt** | 配置见 `.oxlintrc.json` / `.oxfmtrc.json` |
-| 打包 | **electron-builder 24** | NSIS / 便携版 / deb / AppImage / dmg / zip |
-| 本地 OCR | **PaddleOCR PP-OCRv6 tiny** + **onnxruntime-web 1.20.1** | 模型与 WASM 本地打包，运行时不联网 |
+| 领域     | 选型                                                                 | 说明                                                                                             |
+| -------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 桌面框架 | **Electron 45.8.2**（精确锁死）                                      | 当前 npm `latest`；目标 Windows 10+ / 现代 Linux / macOS 12+                                     |
+| 渲染层   | **Vue 3** + **Pinia**                                                | 构建目标 Chrome 131（运行时 Chromium 156）                                                       |
+| 语言     | **TypeScript 6.0**（strict）                                         | 主进程、渲染层、共享层全 TS                                                                      |
+| 本地存储 | **better-sqlite3 13.2**（WAL）                                       | 项目里**唯一**的原生模块                                                                         |
+| 构建     | **electron-vite 2** + **Vite 5**                                     | 三套产物：main / preload / renderer                                                              |
+| 样式     | **tokens.css** / **appearance.css**；新 UI 可选用 **Tailwind CSS 4** | 设计 token 仍在 `styles/tokens.css`；`styles/tailwind.css` 桥接到同名 CSS 变量，供新代码写工具类 |
+| 测试     | **vitest 2**                                                         | 网络/存储/纯函数单测 + 回环集成                                                                  |
+| 静态检查 | **oxlint** / **oxfmt**                                               | 配置见 `.oxlintrc.json` / `.oxfmtrc.json`                                                        |
+| 打包     | **electron-builder 24**                                              | NSIS / 便携版 / deb / AppImage / dmg / zip                                                       |
+| 本地 OCR | **PaddleOCR PP-OCRv6 tiny** + **onnxruntime-web 1.20.1**             | 模型与 WASM 本地打包，运行时不联网                                                               |
 
 ## 运行时基线（写代码前必懂）
 
@@ -170,14 +170,14 @@ net/udp 收到数据包
 
 ## 二次开发：常见任务从哪改
 
-| 你想做的事 | 改动顺序 |
-|---|---|
-| **加一种新消息类型** | `shared/protocol.ts` 定义 → `net/codec.ts` 加校验器 → `net/messenger.ts` / `services/` 处理 → 渲染层组件渲染。**协议永远先改 `protocol.ts`**。 |
-| **加一个界面 / 组件** | `renderer/src/components/` 写组件，数据经 `window.pantry` 取；颜色字号用 `tokens.css` 里的 CSS 变量（或 Tailwind 语义类如 `text-primary`），不写死色值。 |
-| **加一项设置** | `shared/ipc.ts` 补契约 → `preload/index.ts` 暴露 → `main/index.ts` 加 handler → `store/app-state.ts` 存配置 → `SettingsApp.vue` 加界面。 |
-| **加一张表 / 字段** | `store/migrations.ts` **追加**一条迁移（绝不改旧迁移）→ 写/改对应 `*-repo.ts` → `npm run test:db` 验证迁移在真实 ABI 上跑通。 |
-| **加一个独立窗口** | `main/windows/` 建窗口模块 → `renderer/src/` 加根组件并在 `main.ts` 的 hash 分流里挂上。 |
-| **暴露一个新的主进程能力给前端** | 全链路都要过一遍：`shared/ipc.ts`（类型）→ `preload`（桥接）→ `main/index.ts`（handler，只校验转发）→ `services/`（真正的业务）。 |
+| 你想做的事                       | 改动顺序                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **加一种新消息类型**             | `shared/protocol.ts` 定义 → `net/codec.ts` 加校验器 → `net/messenger.ts` / `services/` 处理 → 渲染层组件渲染。**协议永远先改 `protocol.ts`**。           |
+| **加一个界面 / 组件**            | `renderer/src/components/` 写组件，数据经 `window.pantry` 取；颜色字号用 `tokens.css` 里的 CSS 变量（或 Tailwind 语义类如 `text-primary`），不写死色值。 |
+| **加一项设置**                   | `shared/ipc.ts` 补契约 → `preload/index.ts` 暴露 → `main/index.ts` 加 handler → `store/app-state.ts` 存配置 → `SettingsApp.vue` 加界面。                 |
+| **加一张表 / 字段**              | `store/migrations.ts` **追加**一条迁移（绝不改旧迁移）→ 写/改对应 `*-repo.ts` → `npm run test:db` 验证迁移在真实 ABI 上跑通。                            |
+| **加一个独立窗口**               | `main/windows/` 建窗口模块 → `renderer/src/` 加根组件并在 `main.ts` 的 hash 分流里挂上。                                                                 |
+| **暴露一个新的主进程能力给前端** | 全链路都要过一遍：`shared/ipc.ts`（类型）→ `preload`（桥接）→ `main/index.ts`（handler，只校验转发）→ `services/`（真正的业务）。                        |
 
 改协议时记住：入站报文一律按不可信输入做白名单校验，未知类型**忽略而不是报错**——这是跨版本兼容的基础。
 

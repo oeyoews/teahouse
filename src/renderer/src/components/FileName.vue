@@ -42,7 +42,8 @@ async function show(): Promise<void> {
   const box = popup.value.getBoundingClientRect()
   const left = Math.max(8, Math.min(anchor.left, window.innerWidth - box.width - 8))
   const below = anchor.bottom + 6
-  const top = below + box.height <= window.innerHeight - 8 ? below : Math.max(8, anchor.top - box.height - 6)
+  const top =
+    below + box.height <= window.innerHeight - 8 ? below : Math.max(8, anchor.top - box.height - 6)
   position.value = { left: `${left}px`, top: `${top}px` }
 }
 
@@ -53,18 +54,37 @@ onMounted(() => {
   void document.fonts.ready.then(fit)
 })
 watch(() => props.name, fit, { flush: 'post' })
-onBeforeUnmount(() => { observer?.disconnect(); hide() })
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  hide()
+})
 </script>
 
 <template>
   <span
-    ref="label" class="file-name" :aria-label="name" :tabindex="truncated ? 0 : undefined"
+    ref="label"
+    class="file-name"
+    :aria-label="name"
+    :tabindex="truncated ? 0 : undefined"
     :aria-describedby="visible ? tooltipId : undefined"
-    @mouseenter="show" @mouseleave="hide" @focus="show" @blur="hide"
-    @keydown.esc.stop="hide" @contextmenu="hide"
-  >{{ displayed }}<span ref="probe" class="file-name-probe" aria-hidden="true"></span>
+    @mouseenter="show"
+    @mouseleave="hide"
+    @focus="show"
+    @blur="hide"
+    @keydown.esc.stop="hide"
+    @contextmenu="hide"
+    >{{ displayed }}<span ref="probe" class="file-name-probe" aria-hidden="true"></span>
     <Teleport to="body">
-      <div v-if="visible" :id="tooltipId" ref="popup" role="tooltip" class="file-name-popup" :style="position">{{ name }}</div>
+      <div
+        v-if="visible"
+        :id="tooltipId"
+        ref="popup"
+        role="tooltip"
+        class="file-name-popup"
+        :style="position"
+      >
+        {{ name }}
+      </div>
     </Teleport>
   </span>
 </template>

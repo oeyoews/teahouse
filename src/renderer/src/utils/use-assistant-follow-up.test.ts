@@ -4,7 +4,14 @@ import type { AssistantFollowUp, AssistantResult } from '../../../shared/assista
 import { useAssistantFollowUp } from './use-assistant-follow-up'
 
 const convId = 'single:lin'
-const source = { convId, msgId: 'one', seq: 3, ts: 10, sender: '小林', text: '能帮忙核对验收清单吗？' }
+const source = {
+  convId,
+  msgId: 'one',
+  seq: 3,
+  ts: 10,
+  sender: '小林',
+  text: '能帮忙核对验收清单吗？'
+}
 const reply: AssistantFollowUp = { kind: 'reply', source }
 type Result = AssistantResult<AssistantFollowUp | null>
 const success = (value: AssistantFollowUp | null): Result => ({ ok: true, value })
@@ -12,19 +19,36 @@ const scopes = new Set<ReturnType<typeof effectScope>>()
 let account = 0
 
 function setup(self = 'me-' + ++account) {
-  const state = reactive({ enabled: true, convId, self, latest: 'two', revision: 1, dismissedQuestion: '' })
+  const state = reactive({
+    enabled: true,
+    convId,
+    self,
+    latest: 'two',
+    revision: 1,
+    dismissedQuestion: ''
+  })
   const handlers = new Set<(ev: { convId: string }) => void>()
   const subscribe = (fn: (ev: { convId: string }) => void) => {
     handlers.add(fn)
     return () => handlers.delete(fn)
   }
   const perform = vi.fn(async (): Promise<Result> => success(reply))
-  vi.stubGlobal('window', { pantry: { assistantFollowUp: perform, onMsgNew: subscribe,
-    onMsgStatus: subscribe, onMsgUpdated: subscribe } })
+  vi.stubGlobal('window', {
+    pantry: {
+      assistantFollowUp: perform,
+      onMsgNew: subscribe,
+      onMsgStatus: subscribe,
+      onMsgUpdated: subscribe
+    }
+  })
   const scope = effectScope()
   scopes.add(scope)
-  const hook = scope.run(() => useAssistantFollowUp(() => state.enabled ? { ...state } : undefined))!
-  const notify = (convId: string) => { for (const fn of handlers) fn({ convId }) }
+  const hook = scope.run(() =>
+    useAssistantFollowUp(() => (state.enabled ? { ...state } : undefined))
+  )!
+  const notify = (convId: string) => {
+    for (const fn of handlers) fn({ convId })
+  }
   return { ...hook, state, perform, notify, handlers, stop: () => scope.stop() }
 }
 
@@ -34,7 +58,9 @@ async function advance(ms: number) {
 }
 
 describe('跟进提醒的显示时机', () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] }) })
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  })
   afterEach(() => {
     for (const scope of scopes) scope.stop()
     scopes.clear()
@@ -64,10 +90,14 @@ describe('跟进提醒的显示时机', () => {
     expect(h.handlers.size).toBe(0)
   })
 
-  it.each(['停用', '换人', '撤回', '设置', '卸载'])('%s时丢弃迟到的检查结果', async change => {
+  it.each(['停用', '换人', '撤回', '设置', '卸载'])('%s时丢弃迟到的检查结果', async (change) => {
     const h = setup()
     let finish!: (r: Result) => void
-    h.perform.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    h.perform.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    )
     await advance(1400)
     if (change === '停用') h.state.enabled = false
     if (change === '换人') h.state.convId = 'single:gu'
@@ -85,7 +115,10 @@ describe('跟进提醒的显示时机', () => {
     await advance(1400)
     h.perform.mockRejectedValueOnce(new Error('storage'))
     h.dismiss()
-    expect(h.perform).toHaveBeenLastCalledWith({ action: 'dismiss', source: { msgId: 'one', convId, seq: 3, ts: 10 } })
+    expect(h.perform).toHaveBeenLastCalledWith({
+      action: 'dismiss',
+      source: { msgId: 'one', convId, seq: 3, ts: 10 }
+    })
     expect(h.item.value).toBeUndefined()
     await advance(400_000)
     expect(h.perform).toHaveBeenCalledTimes(2)
@@ -97,35 +130,44 @@ describe('跟进提醒的显示时机', () => {
     expect(h.perform).toHaveBeenCalledTimes(3)
   })
 
-  it.each(['收起', '拟回复', '展开'])('%s后再切回当前会话，不重弹原问题或顺次翻出更早的承诺', async action => {
-    const h = setup()
-    await advance(1400)
-    if (action === '收起') h.dismiss()
-    else if (action === '拟回复') h.quiet()
-    else h.opened.value = true
-    h.stop()
-    const resumed = setup(h.state.self)
-    await advance(5000)
-    expect(resumed.perform).toHaveBeenCalledOnce()
-    expect(resumed.item.value).toBeUndefined()
-    resumed.state.latest = 'three'
-    resumed.perform.mockResolvedValueOnce(success({
-      kind: 'promise', source: { ...source, seq: 1, msgId: 'old' }
-    }))
-    await advance(5000)
-    expect(resumed.perform).toHaveBeenCalledTimes(2)
-    expect(resumed.item.value).toBeUndefined()
-    const next = { ...reply, source: { ...source, seq: 4, msgId: 'new' } }
-    resumed.state.latest = 'four'
-    resumed.perform.mockResolvedValueOnce(success(next))
-    await advance(5000)
-    expect(resumed.item.value).toEqual(next)
-  })
+  it.each(['收起', '拟回复', '展开'])(
+    '%s后再切回当前会话，不重弹原问题或顺次翻出更早的承诺',
+    async (action) => {
+      const h = setup()
+      await advance(1400)
+      if (action === '收起') h.dismiss()
+      else if (action === '拟回复') h.quiet()
+      else h.opened.value = true
+      h.stop()
+      const resumed = setup(h.state.self)
+      await advance(5000)
+      expect(resumed.perform).toHaveBeenCalledOnce()
+      expect(resumed.item.value).toBeUndefined()
+      resumed.state.latest = 'three'
+      resumed.perform.mockResolvedValueOnce(
+        success({
+          kind: 'promise',
+          source: { ...source, seq: 1, msgId: 'old' }
+        })
+      )
+      await advance(5000)
+      expect(resumed.perform).toHaveBeenCalledTimes(2)
+      expect(resumed.item.value).toBeUndefined()
+      const next = { ...reply, source: { ...source, seq: 4, msgId: 'new' } }
+      resumed.state.latest = 'four'
+      resumed.perform.mockResolvedValueOnce(success(next))
+      await advance(5000)
+      expect(resumed.item.value).toEqual(next)
+    }
+  )
 
   it('短时间连续收消息，按会话限频，只检查最后一批；不同审批结果不被旧事项挡住', async () => {
     const h = setup()
     await advance(1400)
-    const approval: AssistantFollowUp = { kind: 'approved', source: { ...source, seq: 2, msgId: 'approved' } }
+    const approval: AssistantFollowUp = {
+      kind: 'approved',
+      source: { ...source, seq: 2, msgId: 'approved' }
+    }
     h.perform.mockResolvedValue(success(approval))
     for (let i = 1; i < 4; i++) {
       h.state.latest = 'new-' + i
@@ -155,7 +197,10 @@ describe('跟进提醒的显示时机', () => {
     h.dismiss()
     await advance(5000)
     expect(h.perform).toHaveBeenCalledTimes(2)
-    const result: AssistantFollowUp = { kind: 'approved', source: { ...source, msgId: 'confirmed', seq: 2 } }
+    const result: AssistantFollowUp = {
+      kind: 'approved',
+      source: { ...source, msgId: 'confirmed', seq: 2 }
+    }
     h.perform.mockResolvedValueOnce(success(result))
     h.notify(convId)
     await advance(1400)
@@ -210,11 +255,15 @@ describe('跟进提醒的显示时机', () => {
     await advance(1400)
     expect(h.item.value).toBeUndefined()
     h.state.dismissedQuestion = ''
-    h.perform.mockResolvedValueOnce(success({ ...reply, origin: { ...source, convId: 'single:other' } }))
+    h.perform.mockResolvedValueOnce(
+      success({ ...reply, origin: { ...source, convId: 'single:other' } })
+    )
     await advance(1400)
     expect(h.item.value).toBeUndefined()
     h.notify(convId)
-    h.perform.mockResolvedValueOnce(success({ ...reply, source: { ...source, convId: 'single:other' } }))
+    h.perform.mockResolvedValueOnce(
+      success({ ...reply, source: { ...source, convId: 'single:other' } })
+    )
     await advance(1400)
     expect(h.item.value).toBeUndefined()
   })

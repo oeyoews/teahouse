@@ -1,15 +1,39 @@
 import { appendNwtBackup, exportNwtHistory, importNwtBackup } from './nwt-backup'
 import { isNwtGroup, nwtKey, nwtMessageKey, nwtNoticeText } from '../../shared/nwt'
 import { tr, getLanguage, formatTemplate } from '../../i18n'
-import { messageText, parseSystemMessage, pkResultText, screenDuration, screenRecordText } from '../../i18n/messages'
+import {
+  messageText,
+  parseSystemMessage,
+  pkResultText,
+  screenDuration,
+  screenRecordText
+} from '../../i18n/messages'
 import type DatabaseT from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import {
-  closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync,
-  realpathSync, renameSync, statSync, unlinkSync, writeFileSync, type BigIntStats
+  closeSync,
+  constants,
+  existsSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  readSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+  type BigIntStats
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
-import type { DataExportOptions, DataImportResult, ExportFormat, MessageView } from '../../shared/ipc'
+import type {
+  DataExportOptions,
+  DataImportResult,
+  ExportFormat,
+  MessageView
+} from '../../shared/ipc'
 import { AVATAR_MAX_BYTES, GROUP_MAX_MEMBERS, LIMITS, isAvatarHash } from '../../shared/protocol'
 import { parseScreenRecord } from '../../shared/remote-view'
 import { parsePkRef, pkLabel } from '../../shared/pk'
@@ -173,14 +197,30 @@ export class PorterService {
     }
     const messages = this.messages(options)
     const nwt = exportNwtHistory(this.db, options)
-    const names = new Map(nwt.contacts.map(c => [c.mode + '/' + nwtKey(c.contact), c.contact.name]))
-    for (const {mode, message: m} of nwt.messages) {
-      const content = m.parts?.length ? m.parts.map(p => p.kind === 'text' ? p.text : tr('[图片]')).join(' ') :
-        m.file ? tr('[文件]') + ' ' + m.file.name : m.notice ? tr(nwtNoticeText[m.notice]) : m.text
-      messages.push({ id:m.id, convId:'compat:'+nwtMessageKey(m), senderId:m.sender || names.get(mode+'/'+nwtMessageKey(m)) || m.ip,
-        isMine:m.state !== 'received', kind:'text', content, fileRef:null, ts:m.at, status:m.state })
+    const names = new Map(
+      nwt.contacts.map((c) => [c.mode + '/' + nwtKey(c.contact), c.contact.name])
+    )
+    for (const { mode, message: m } of nwt.messages) {
+      const content = m.parts?.length
+        ? m.parts.map((p) => (p.kind === 'text' ? p.text : tr('[图片]'))).join(' ')
+        : m.file
+          ? tr('[文件]') + ' ' + m.file.name
+          : m.notice
+            ? tr(nwtNoticeText[m.notice])
+            : m.text
+      messages.push({
+        id: m.id,
+        convId: 'compat:' + nwtMessageKey(m),
+        senderId: m.sender || names.get(mode + '/' + nwtMessageKey(m)) || m.ip,
+        isMine: m.state !== 'received',
+        kind: 'text',
+        content,
+        fileRef: null,
+        ts: m.at,
+        status: m.state
+      })
     }
-    if (nwt.messages.length) messages.sort((a,b) => a.ts-b.ts)
+    if (nwt.messages.length) messages.sort((a, b) => a.ts - b.ts)
     writeFileSync(path, format === 'html' ? this.renderHtml(messages) : this.renderText(messages))
   }
 
@@ -198,15 +238,15 @@ export class PorterService {
     const transfers = this.parseJsonl<TransferDump>(entries.get('transfers.jsonl'))
     const avatarHashes = this.avatarHashes(peers, groups, manifest.avatarHash)
     const statements = this.prepareImportStatements()
-    let nextSeq =
-      ((statements.maxMessageSeq.get() as { seq?: number } | undefined)?.seq ?? 0) + 1
+    let nextSeq = ((statements.maxMessageSeq.get() as { seq?: number } | undefined)?.seq ?? 0) + 1
 
     const created: string[] = []
     const tx = this.db.transaction(() => {
       for (const peer of peers) this.importPeer(peer, statements)
       for (const group of groups) this.importGroup(group, manifest.exportedBy, statements)
       for (const conv of convs) this.importConv(conv, manifest.exportedBy, statements)
-      for (const transfer of transfers) this.importTransfer(transfer, entries, manifest.exportedBy, statements, created)
+      for (const transfer of transfers)
+        this.importTransfer(transfer, entries, manifest.exportedBy, statements, created)
       for (const sticker of stickers) this.importSticker(sticker, entries, statements, created)
       let imported = 0
       let skipped = 0
@@ -240,7 +280,10 @@ export class PorterService {
     return result
   }
 
-  prepareBackup(options?: DataExportOptions): { counts: Manifest['counts']; writeTo(path: string): void } {
+  prepareBackup(options?: DataExportOptions): {
+    counts: Manifest['counts']
+    writeTo(path: string): void
+  } {
     const messages = this.messages(options)
     const byDate = options?.fromTs !== undefined || options?.toTs !== undefined
     const scoped = !!options?.convId || byDate
@@ -253,9 +296,13 @@ export class PorterService {
       conversations = conversations.filter((conv) => messageConvs.has(conv.id))
     }
     if (scoped) {
-      const groupIds = new Set(conversations.filter((conv) => conv.type === 'group').map((conv) => conv.peerId))
+      const groupIds = new Set(
+        conversations.filter((conv) => conv.type === 'group').map((conv) => conv.peerId)
+      )
       groups = groups.filter((group) => groupIds.has(group.groupId))
-      const peerIds = new Set(conversations.filter((conv) => conv.type === 'single').map((conv) => conv.peerId))
+      const peerIds = new Set(
+        conversations.filter((conv) => conv.type === 'single').map((conv) => conv.peerId)
+      )
       for (const group of groups) {
         delete group.adminSecretHash
         delete group.adminHint
@@ -273,7 +320,9 @@ export class PorterService {
     const avatars: { name: string; hash: string; file: string; initial: BigIntStats }[] = []
     const sources = new Set<string>()
     const names = new Set<string>()
-    const roots = this.managedMediaRoots().filter(root => root && existsSync(root)).map(root => sourceAccess(() => realpathSync(root)))
+    const roots = this.managedMediaRoots()
+      .filter((root) => root && existsSync(root))
+      .map((root) => sourceAccess(() => realpathSync(root)))
     const addFile = (name: string, path: string, avatar?: string) => {
       if (names.has(name)) return
       const file = sourceAccess(() => realpathSync(path))
@@ -285,7 +334,7 @@ export class PorterService {
       if (avatar && (initial.size === 0n || initial.size > AVATAR_MAX_BYTES)) return
       names.add(name)
       if (avatar) avatars.push({ name, hash: avatar, file, initial })
-      else entries.push({ name, chunks: buffer => readMedia(file, initial, buffer) })
+      else entries.push({ name, chunks: (buffer) => readMedia(file, initial, buffer) })
     }
     for (const transfer of transfers) {
       const file = savedPathOf(transfer.files)
@@ -294,14 +343,18 @@ export class PorterService {
     for (const sticker of stickers) {
       if (sticker.archivePath) addFile(sticker.archivePath, sticker.path)
     }
-    if (this.avatarDir) for (const hash of avatarHashes) {
-      const path = join(this.avatarDir, `${hash}.webp`)
-      if (existingFile(path)) addFile(`media/avatars/${hash}.webp`, path, hash)
-    }
+    if (this.avatarDir)
+      for (const hash of avatarHashes) {
+        const path = join(this.avatarDir, `${hash}.webp`)
+        if (existingFile(path)) addFile(`media/avatars/${hash}.webp`, path, hash)
+      }
     const nwt = exportNwtHistory(this.db, options)
-    const nwtGroups = nwt.contacts.filter(c => isNwtGroup(c.contact)).length
-    const nwtConversations = new Set(nwt.messages.map(m => m.mode + '/' + nwtMessageKey(m.message)))
-    for (const c of nwt.contacts) if (c.opened || isNwtGroup(c.contact)) nwtConversations.add(c.mode + '/' + nwtKey(c.contact))
+    const nwtGroups = nwt.contacts.filter((c) => isNwtGroup(c.contact)).length
+    const nwtConversations = new Set(
+      nwt.messages.map((m) => m.mode + '/' + nwtMessageKey(m.message))
+    )
+    for (const c of nwt.contacts)
+      if (c.opened || isNwtGroup(c.contact)) nwtConversations.add(c.mode + '/' + nwtKey(c.contact))
     const nwtEntries: ZipSource[] = []
     const mediaCount = entries.length + appendNwtBackup(this.db, nwt, nwtEntries)
     const manifest: Manifest = {
@@ -320,7 +373,9 @@ export class PorterService {
         media: mediaCount + avatars.length
       }
     }
-    const transferMetadata = scoped ? transfers.map((t) => ({ ...t, files: rewriteFilesBlob(t.files, null) })) : transfers
+    const transferMetadata = scoped
+      ? transfers.map((t) => ({ ...t, files: rewriteFilesBlob(t.files, null) }))
+      : transfers
     function* backupEntries(): Iterable<ZipSource> {
       yield* entries
       // 头像可选。确认后逐张校验，跳过原本就损坏的头像，清单按实际写入数生成。
@@ -350,11 +405,16 @@ export class PorterService {
       writeTo: (path) => {
         const target = lstatSync(path, { bigint: true, throwIfNoEntry: false })
         if (target) {
-          if (!target.isFile() || sources.has(fileId(target))) throw new Error('backup-target-conflict')
+          if (!target.isFile() || sources.has(fileId(target)))
+            throw new Error('backup-target-conflict')
           if (!this.db.memory) {
             for (const suffix of ['', '-wal', '-shm', '-journal']) {
-              const dbFile = statSync(this.db.name + suffix, { bigint: true, throwIfNoEntry: false })
-              if (dbFile && fileId(target) === fileId(dbFile)) throw new Error('backup-target-conflict')
+              const dbFile = statSync(this.db.name + suffix, {
+                bigint: true,
+                throwIfNoEntry: false
+              })
+              if (dbFile && fileId(target) === fileId(dbFile))
+                throw new Error('backup-target-conflict')
             }
           }
         }
@@ -410,12 +470,17 @@ export class PorterService {
                 description, announce
          FROM groups ORDER BY updated_ts ASC`
       )
-      .all() as Array<Omit<GroupDump, 'members' | 'adminIds'> & { members: string; adminIds: string }>
+      .all() as Array<
+      Omit<GroupDump, 'members' | 'adminIds'> & { members: string; adminIds: string }
+    >
     return rows.map((row) => {
       const members = [...new Set(parseStringArray(row.members))]
-      const ownerId = [row.ownerId, row.creatorId, row.updatedBy].find(
-        (id): id is string => typeof id === 'string' && members.includes(id)
-      ) ?? members[0] ?? ''
+      const ownerId =
+        [row.ownerId, row.creatorId, row.updatedBy].find(
+          (id): id is string => typeof id === 'string' && members.includes(id)
+        ) ??
+        members[0] ??
+        ''
       return {
         ...row,
         members,
@@ -428,9 +493,7 @@ export class PorterService {
             ? row.description.trim().slice(0, LIMITS.groupDescription)
             : '',
         announce:
-          typeof row.announce === 'string'
-            ? row.announce.trim().slice(0, LIMITS.groupAnnounce)
-            : ''
+          typeof row.announce === 'string' ? row.announce.trim().slice(0, LIMITS.groupAnnounce) : ''
       }
     })
   }
@@ -443,9 +506,10 @@ export class PorterService {
       )
       .all() as StickerDump[]
     return rows.map((row) => {
-      const archivePath = existingFile(row.path) && this.isManagedMediaPath(row.path)
-        ? `media/stickers/${safeName(row.id)}${extname(row.path) || '.bin'}`
-        : undefined
+      const archivePath =
+        existingFile(row.path) && this.isManagedMediaPath(row.path)
+          ? `media/stickers/${safeName(row.id)}${extname(row.path) || '.bin'}`
+          : undefined
       return { ...row, archivePath }
     })
   }
@@ -552,7 +616,9 @@ export class PorterService {
              WHEN excluded.rev > groups.rev OR (excluded.rev = groups.rev AND excluded.updated_ts >= groups.updated_ts)
              THEN excluded.announce ELSE groups.announce END`
       ),
-      groupGet: this.db.prepare('SELECT description, announce, admin_secret_hash AS adminSecretHash, admin_hint AS adminHint FROM groups WHERE group_id = ?'),
+      groupGet: this.db.prepare(
+        'SELECT description, announce, admin_secret_hash AS adminSecretHash, admin_hint AS adminHint FROM groups WHERE group_id = ?'
+      ),
       convUpsert: this.db.prepare(
         `INSERT INTO conversations (id, type, peer_or_group_id, last_ts, pinned, muted, mentioned)
          VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -567,11 +633,13 @@ export class PorterService {
          (transfer_id, msg_id, peer_id, direction, files, status, bytes_done, total, ts, expires_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ),
-      mediaFiles: this.db.prepare(
-        `SELECT t.files FROM transfers t JOIN messages m ON m.id = t.msg_id
+      mediaFiles: this.db
+        .prepare(
+          `SELECT t.files FROM transfers t JOIN messages m ON m.id = t.msg_id
          WHERE t.transfer_id = ? AND t.msg_id = ? AND m.kind IN ('image', 'sticker')
            AND m.status NOT IN ('recalled', 'canceled') AND t.status = 'done'`
-      ).pluck(),
+        )
+        .pluck(),
       updateMediaFiles: this.db.prepare('UPDATE transfers SET files = ? WHERE transfer_id = ?'),
       stickerInsert: this.db.prepare(
         `INSERT OR IGNORE INTO stickers (id, path, w, h, animated, sort, added)
@@ -603,21 +671,31 @@ export class PorterService {
     const members = group.members.map((id) => (id === exportedBy ? this.selfId : id))
     const updatedBy = group.updatedBy === exportedBy ? this.selfId : group.updatedBy
     const creatorId = group.creatorId === exportedBy ? this.selfId : group.creatorId
-    const normalizedMembers = [...new Set(members)].filter((id) => id.length > 0).slice(0, GROUP_MAX_MEMBERS)
+    const normalizedMembers = [...new Set(members)]
+      .filter((id) => id.length > 0)
+      .slice(0, GROUP_MAX_MEMBERS)
     const importedOwnerId = group.ownerId === exportedBy ? this.selfId : group.ownerId
-    const ownerId = [importedOwnerId, creatorId, updatedBy].find(
-      (id): id is string => typeof id === 'string' && normalizedMembers.includes(id)
-    ) ?? normalizedMembers[0] ?? ''
-    const adminIds = [...new Set((group.adminIds ?? []).map((id) =>
-      id === exportedBy ? this.selfId : id
-    ))].filter((id) => id !== ownerId && normalizedMembers.includes(id))
+    const ownerId =
+      [importedOwnerId, creatorId, updatedBy].find(
+        (id): id is string => typeof id === 'string' && normalizedMembers.includes(id)
+      ) ??
+      normalizedMembers[0] ??
+      ''
+    const adminIds = [
+      ...new Set((group.adminIds ?? []).map((id) => (id === exportedBy ? this.selfId : id)))
+    ].filter((id) => id !== ownerId && normalizedMembers.includes(id))
     const local = statements.groupGet.get(group.groupId) as
       | { description?: unknown; announce?: unknown; adminSecretHash: string; adminHint: string }
       | undefined
-    const adminSecretHash = typeof group.adminSecretHash === 'string'
-      ? group.adminSecretHash.slice(0, 64) : local?.adminSecretHash ?? ''
+    const adminSecretHash =
+      typeof group.adminSecretHash === 'string'
+        ? group.adminSecretHash.slice(0, 64)
+        : (local?.adminSecretHash ?? '')
     const adminHint = adminSecretHash
-      ? (typeof group.adminHint === 'string' ? group.adminHint.slice(0, 40) : local?.adminHint ?? '') : ''
+      ? typeof group.adminHint === 'string'
+        ? group.adminHint.slice(0, 40)
+        : (local?.adminHint ?? '')
+      : ''
     const description =
       typeof group.description === 'string'
         ? group.description.trim().slice(0, LIMITS.groupDescription)
@@ -671,7 +749,11 @@ export class PorterService {
     created: string[]
   ): void {
     if (!transfer.transferId || !transfer.msgId) return
-    const media = this.mediaToRestore(entries, transfer.archivePath, `transfer-${transfer.transferId}`)
+    const media = this.mediaToRestore(
+      entries,
+      transfer.archivePath,
+      `transfer-${transfer.transferId}`
+    )
     const files = rewriteFilesBlob(transfer.files, media?.path ?? null)
     const peerId = transfer.peerId === exportedBy ? this.selfId : transfer.peerId
     const { changes } = statements.transferInsert.run(
@@ -689,7 +771,9 @@ export class PorterService {
     if (!media) return
     if (!changes) {
       // 只修复同一条已完成的图片或表情。使用新的受管路径，不写回旧路径或覆盖本机传输状态。
-      const current = statements.mediaFiles.get(transfer.transferId, transfer.msgId) as string | undefined
+      const current = statements.mediaFiles.get(transfer.transferId, transfer.msgId) as
+        | string
+        | undefined
       if (!current || existingFile(savedPathOf(current))) return
       statements.updateMediaFiles.run(rewriteFilesBlob(current, media.path), transfer.transferId)
     }
@@ -737,7 +821,13 @@ export class PorterService {
     const kind = normalizeKind(msg.kind)
     const screen = kind === 'system' ? parseScreenRecord(msg.fileRef) : undefined
     if (screen && screen.phase !== 'ended') {
-      const interrupted = { ...screen, phase: 'ended' as const, reason: 'interrupted' as const, endedAt: undefined, durationMs: undefined }
+      const interrupted = {
+        ...screen,
+        phase: 'ended' as const,
+        reason: 'interrupted' as const,
+        endedAt: undefined,
+        durationMs: undefined
+      }
       msg.fileRef = JSON.stringify({ screen: interrupted })
       msg.content = screenRecordText(interrupted, formatTemplate)
     }
@@ -749,8 +839,12 @@ export class PorterService {
       kind,
       msg.content ?? '',
       msg.fileRef ?? null,
-      kind === 'text' && typeof msg.replyTo === 'string' && msg.replyTo.length > 0 && msg.replyTo.length <= LIMITS.id
-        ? msg.replyTo : null,
+      kind === 'text' &&
+        typeof msg.replyTo === 'string' &&
+        msg.replyTo.length > 0 &&
+        msg.replyTo.length <= LIMITS.id
+        ? msg.replyTo
+        : null,
       msg.ts,
       seq,
       importedStatus(msg.status, isMine && kind === 'text' && convId.startsWith('single:'))
@@ -761,16 +855,16 @@ export class PorterService {
     return true
   }
 
-  private avatarHashes(
-    peers: PeerDump[],
-    groups: GroupDump[],
-    additional?: string
-  ): string[] {
-    return [...new Set([
-      ...peers.map((peer) => peer.avatarHash),
-      ...groups.map((group) => group.avatarHash),
-      additional
-    ].filter(isAvatarHash))]
+  private avatarHashes(peers: PeerDump[], groups: GroupDump[], additional?: string): string[] {
+    return [
+      ...new Set(
+        [
+          ...peers.map((peer) => peer.avatarHash),
+          ...groups.map((group) => group.avatarHash),
+          additional
+        ].filter(isAvatarHash)
+      )
+    ]
   }
 
   private restoreAvatars(entries: Map<string, Buffer>, hashes: string[]): void {
@@ -796,7 +890,9 @@ export class PorterService {
   }
 
   private isManagedMediaPath(path: string | null): path is string {
-    return typeof path === 'string' && path.length > 0 && isPathInsideAny(path, this.managedMediaRoots())
+    return (
+      typeof path === 'string' && path.length > 0 && isPathInsideAny(path, this.managedMediaRoots())
+    )
   }
 
   private mediaToRestore(
@@ -831,7 +927,10 @@ export class PorterService {
 
   private renderText(messages: MessageDump[]): string {
     return messages
-      .map((msg) => `${new Date(msg.ts).toLocaleString(getLanguage())} ${msg.isMine ? tr('我') : msg.senderId}: ${messageLabel(msg)}`)
+      .map(
+        (msg) =>
+          `${new Date(msg.ts).toLocaleString(getLanguage())} ${msg.isMine ? tr('我') : msg.senderId}: ${messageLabel(msg)}`
+      )
       .join('\n')
   }
 
@@ -889,7 +988,11 @@ function sourceAccess<T>(read: () => T): T {
   try {
     return read()
   } catch (err) {
-    if (['ENOENT', 'ENOTDIR', 'ELOOP', 'EISDIR', 'ENXIO'].includes((err as NodeJS.ErrnoException).code ?? '')) {
+    if (
+      ['ENOENT', 'ENOTDIR', 'ELOOP', 'EISDIR', 'ENXIO'].includes(
+        (err as NodeJS.ErrnoException).code ?? ''
+      )
+    ) {
       throw new Error('backup-source-changed')
     }
     throw err
@@ -898,8 +1001,12 @@ function sourceAccess<T>(read: () => T): T {
 
 function* readMedia(path: string, initial: BigIntStats, buffer: Buffer): Iterable<Buffer> {
   function check(current: BigIntStats): void {
-    if (fileId(current) !== fileId(initial) || current.size !== initial.size ||
-        current.mtimeNs !== initial.mtimeNs || current.ctimeNs !== initial.ctimeNs) {
+    if (
+      fileId(current) !== fileId(initial) ||
+      current.size !== initial.size ||
+      current.mtimeNs !== initial.mtimeNs ||
+      current.ctimeNs !== initial.ctimeNs
+    ) {
       throw new Error('backup-source-changed')
     }
   }
@@ -942,7 +1049,11 @@ function jsonlEntry(name: string, rows: unknown[]): ZipSource {
 }
 
 function normalizeKind(kind: string): string {
-  return kind === 'file' || kind === 'image' || kind === 'sticker' || kind === 'system' || kind === 'pk'
+  return kind === 'file' ||
+    kind === 'image' ||
+    kind === 'sticker' ||
+    kind === 'system' ||
+    kind === 'pk'
     ? kind
     : 'text'
 }
@@ -966,7 +1077,9 @@ function clampInt(value: unknown, fallback: number): number {
 function parseStringArray(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : []
   } catch {
     return []
   }
@@ -1063,18 +1176,28 @@ function messageLabel(msg: MessageDump): string {
   const screen = msg.kind === 'system' ? parseScreenRecord(msg.fileRef) : undefined
   if (screen) {
     const parts = [screenRecordText(screen)]
-    if (screen.startedAt !== undefined) parts.push(`${tr('开始时间')}: ${new Date(screen.startedAt).toLocaleString(getLanguage())}`)
-    if (screen.endedAt !== undefined) parts.push(`${tr('结束时间')}: ${new Date(screen.endedAt).toLocaleString(getLanguage())}`)
-    if (screen.durationMs !== undefined) parts.push(`${tr('持续时间')}: ${screenDuration(screen.durationMs)}`)
+    if (screen.startedAt !== undefined)
+      parts.push(`${tr('开始时间')}: ${new Date(screen.startedAt).toLocaleString(getLanguage())}`)
+    if (screen.endedAt !== undefined)
+      parts.push(`${tr('结束时间')}: ${new Date(screen.endedAt).toLocaleString(getLanguage())}`)
+    if (screen.durationMs !== undefined)
+      parts.push(`${tr('持续时间')}: ${screenDuration(screen.durationMs)}`)
     return parts.join(' · ')
   }
-  if (msg.kind === 'system') return messageText({ kind: 'system', text: msg.content, systemRef: parseSystemMessage(msg.fileRef) })
+  if (msg.kind === 'system')
+    return messageText({
+      kind: 'system',
+      text: msg.content,
+      systemRef: parseSystemMessage(msg.fileRef)
+    })
   if (msg.kind === 'image') return tr('[图片]')
   if (msg.kind === 'sticker') return tr('[表情]')
   if (msg.kind === 'file') return fileLabel(msg)
   if (msg.kind === 'pk') {
     const ref = parsePkRef(msg.fileRef)
-    return ref ? tr('PK · {0}：{1}', { 0: tr(pkLabel(ref.game)), 1: pkResultText(ref) }) : msg.content
+    return ref
+      ? tr('PK · {0}：{1}', { 0: tr(pkLabel(ref.game)), 1: pkResultText(ref) })
+      : msg.content
   }
   return msg.content || fileLabel(msg)
 }

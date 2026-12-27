@@ -24,11 +24,15 @@ avatarsStore.init()
 const failedKey = ref('')
 const glyphIndex = computed(() => avatarEmojiIndex(props.avatar))
 const version = computed(() => avatarsStore.versionOf(props.avatarHash ?? ''))
-const imageKey = computed(() => props.compatPhoto ? `${props.compatPhoto}:${props.presence}:${!!props.compatReady}` : `${props.avatarHash ?? ''}:${version.value}`)
-const imageSrc = computed(() => props.compatPhoto || avatarImageUrl(props.avatarHash ?? '', version.value))
-const showImage = computed(
-  () => Boolean(imageSrc.value) && failedKey.value !== imageKey.value
+const imageKey = computed(() =>
+  props.compatPhoto
+    ? `${props.compatPhoto}:${props.presence}:${!!props.compatReady}`
+    : `${props.avatarHash ?? ''}:${version.value}`
 )
+const imageSrc = computed(
+  () => props.compatPhoto || avatarImageUrl(props.avatarHash ?? '', version.value)
+)
+const showImage = computed(() => Boolean(imageSrc.value) && failedKey.value !== imageKey.value)
 const markStyle = computed(() => {
   if (props.offline) return { backgroundColor: 'var(--bg-pinned)', color: 'var(--text-2)' }
   return avatarStyle(props.avatar, props.name)

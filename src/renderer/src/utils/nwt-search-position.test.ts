@@ -17,11 +17,15 @@ it('图文命中后面的文字段，文件按整张卡片定位', () => {
 it('两张图片延迟撑高后仍居中定位，用户上翻则保留手动位置', () => {
   let offset = 1200
   const el = {
-    scrollTop: 0, clientHeight: 648, parentElement: { clientHeight: 550 }, contains: () => true,
+    scrollTop: 0,
+    clientHeight: 648,
+    parentElement: { clientHeight: 550 },
+    contains: () => true,
     getBoundingClientRect: () => ({ top: 84 })
   } as unknown as HTMLElement
   const row = {
-    offsetHeight: 60, getBoundingClientRect: () => ({ top: 84 + offset - el.scrollTop })
+    offsetHeight: 60,
+    getBoundingClientRect: () => ({ top: 84 + offset - el.scrollTop })
   } as HTMLElement
   const anchor = centerNwtHit(el, row)
   expect(el.scrollTop).toBe(955)

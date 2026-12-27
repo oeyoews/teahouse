@@ -189,7 +189,10 @@ describe('RangeSync 入站过滤', () => {
     udp.emit('envelope', makeEnvelope(MSG_TYPES.scanRanges, 'node-bob', payload), true, source)
 
     udp.emit('envelope', makeEnvelope(MSG_TYPES.scanRanges, 'unknown', payload), true, source)
-    udp.emit('envelope', makeEnvelope(MSG_TYPES.scanRanges, 'node-bob', payload), true, { ...source, port: 2 })
+    udp.emit('envelope', makeEnvelope(MSG_TYPES.scanRanges, 'node-bob', payload), true, {
+      ...source,
+      port: 2
+    })
     registry.markOffline('node-bob')
     udp.emit('envelope', makeEnvelope(MSG_TYPES.scanRanges, 'node-bob', payload), true, source)
     expect(acceptRanges).toHaveBeenCalledTimes(1)
@@ -229,8 +232,12 @@ describe('RangeSync 回环同步', () => {
 
 // 实际 UDP 来源也必须匹配已发现节点。
 it('回环拒绝陌生发送者与同 nodeId 不同端口的网段', async () => {
-  const alice = await makeNode('alice'), bob = await makeNode('bob'), other = await makeNode('other')
-  const env = makeEnvelope(MSG_TYPES.scanRanges, bob.profile.nodeId, { ranges: [{ cidr: '127.0.0.0/30', addedAt: 1 }] })
+  const alice = await makeNode('alice'),
+    bob = await makeNode('bob'),
+    other = await makeNode('other')
+  const env = makeEnvelope(MSG_TYPES.scanRanges, bob.profile.nodeId, {
+    ranges: [{ cidr: '127.0.0.0/30', addedAt: 1 }]
+  })
   bob.udp.send(env, '127.0.0.1', alice.port)
   await sleep(30)
   expect(alice.accepted).toHaveLength(0)

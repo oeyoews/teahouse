@@ -14,14 +14,21 @@ const api = {
   listRecentShareUploads: vi.fn()
 }
 const page = (...names: string[]): Extract<ShareBrowseResult, { ok: true }> => ({
-  ok: true, path: '资料', perm: 'write', snapshotId: 'snapshot', offset: 0,
-  total: 3, truncated: false,
-  entries: names.map(name => ({ name, size: 10, isDir: false, mtime: 0 }))
+  ok: true,
+  path: '资料',
+  perm: 'write',
+  snapshotId: 'snapshot',
+  offset: 0,
+  total: 3,
+  truncated: false,
+  entries: names.map((name) => ({ name, size: 10, isDir: false, mtime: 0 }))
 })
 
 function deferred<T>() {
   let resolve!: (result: T) => void
-  const promise = new Promise<T>((finish) => { resolve = finish })
+  const promise = new Promise<T>((finish) => {
+    resolve = finish
+  })
   return { promise, resolve }
 }
 
@@ -37,11 +44,13 @@ it('表头初次按名称升序、大小和时间降序，再次点击反转，�
   const cabinet = useCabinetStore()
   const reply = page('文档10', '文档2', '文档3')
   reply.canSort = true
-  reply.entries.forEach((entry, i) => Object.assign(entry, { size: [5, 12, 3][i], mtime: [30, 10, 20][i] }))
+  reply.entries.forEach((entry, i) =>
+    Object.assign(entry, { size: [5, 12, 3][i], mtime: [30, 10, 20][i] })
+  )
   api.browseShare.mockResolvedValueOnce(reply)
   cabinet.selectPeer('alice')
   await Promise.resolve()
-  const names = () => cabinet.entries.map(e => e.name)
+  const names = () => cabinet.entries.map((e) => e.name)
   cabinet.clickRow(1, { shift: false, mod: false })
   await cabinet.sortBy('name')
   expect(names()).toEqual(['文档2', '文档3', '文档10'])
@@ -70,7 +79,8 @@ it('跨页切换顺序复用快照，从首页取回完整次序，已选文件�
   const browser = useShareBrowser(() => 'alice')
   const sorted = { key: 'name', direction: 'desc' }
   const oldPage = deferred<ShareBrowseResult>()
-  api.browseShare.mockResolvedValueOnce({ ...page('a', 'b'), total: 5, canSort: true })
+  api.browseShare
+    .mockResolvedValueOnce({ ...page('a', 'b'), total: 5, canSort: true })
     .mockReturnValueOnce(oldPage.promise)
     .mockResolvedValueOnce({ ...page('e', 'd'), total: 5, canSort: true })
     .mockResolvedValueOnce({ ...page('c', 'b', 'a'), total: 5, offset: 2, canSort: true })
@@ -81,7 +91,7 @@ it('跨页切换顺序复用快照，从首页取回完整次序，已选文件�
   oldPage.resolve({ ...page('a', 'b'), canSort: true })
   await first
   expect(api.browseShare).toHaveBeenLastCalledWith('alice', '资料', 0, 'snapshot', sorted)
-  expect(browser.entries.value.map(e => e.name)).toEqual(['e', 'd'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['e', 'd'])
   expect(browser.cursor.value).toBe(-1)
   expect(browser.pickedSize.value).toBe(10)
   api.downloadShare.mockResolvedValueOnce({ ok: true, canceled: true })
@@ -89,7 +99,7 @@ it('跨页切换顺序复用快照，从首页取回完整次序，已选文件�
   expect(api.downloadShare).toHaveBeenCalledWith('alice', ['资料/a'], true)
   await browser.loadMore()
   expect(api.browseShare).toHaveBeenLastCalledWith('alice', '资料', 2, 'snapshot', sorted)
-  expect(browser.entries.value.map(e => e.name)).toEqual(['e', 'd', 'c', 'b', 'a'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['e', 'd', 'c', 'b', 'a'])
   expect(browser.cursor.value).toBe(4)
   expect(browser.pickedSize.value).toBe(10)
 })
@@ -98,31 +108,33 @@ it('不同排序的首页覆盖同一快照后无需再请求，重新读取时�
   const browser = useShareBrowser(() => 'alice')
   const newest = page('c', 'a')
   newest.entries[0].mtime = 1
-  api.browseShare.mockResolvedValueOnce({ ...page('a', 'b'), canSort: true })
+  api.browseShare
+    .mockResolvedValueOnce({ ...page('a', 'b'), canSort: true })
     .mockResolvedValueOnce({ ...newest, canSort: true })
     .mockResolvedValueOnce({ ...page('d', 'e'), snapshotId: 'new', canSort: true })
   await browser.load('资料')
   await browser.sortBy('mtime')
   expect(browser.hasMore.value).toBe(false)
-  expect(browser.entries.value.map(e => e.name)).toEqual(['c', 'a', 'b'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['c', 'a', 'b'])
   await browser.sortBy('name')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a', 'b', 'c'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a', 'b', 'c'])
   expect(api.browseShare).toHaveBeenCalledTimes(2)
   await browser.load('资料')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['d', 'e'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['d', 'e'])
   expect(browser.hasMore.value).toBe(true)
 })
 
 it('切换目录时旧表头事件不会作废正在读取的新目录', async () => {
   const browser = useShareBrowser(() => 'alice')
-  api.browseShare.mockResolvedValueOnce({ ...page('a'), canSort: true })
+  api.browseShare
+    .mockResolvedValueOnce({ ...page('a'), canSort: true })
     .mockResolvedValueOnce({ ...page('b'), path: '新目录', canSort: true })
   await browser.load('资料')
   const pending = browser.load('新目录')
   await browser.sortBy('mtime')
   await pending
   expect(browser.loading.value).toBe(false)
-  expect(browser.entries.value.map(e => e.name)).toEqual(['b'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['b'])
   expect(browser.sortOrder.value).toBeUndefined()
 })
 
@@ -132,12 +144,12 @@ it('旧版分页只在本机排序，追加后重排全部已加载项并保留�
   await browser.load('资料')
   browser.clickRow(0, { shift: false, mod: false })
   await browser.sortBy('name')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a2', 'a10'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a2', 'a10'])
   expect(browser.partialSort.value).toBe(true)
   expect(api.browseShare).toHaveBeenCalledTimes(1)
   await browser.loadMore()
   expect(api.browseShare).toHaveBeenLastCalledWith('alice', '资料', 2, 'snapshot')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a1', 'a2', 'a10'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a1', 'a2', 'a10'])
   expect(browser.partialSort.value).toBe(false)
   expect(browser.cursor.value).toBe(2)
 })
@@ -145,19 +157,20 @@ it('旧版分页只在本机排序，追加后重排全部已加载项并保留�
 it('换序遭限流保留列表，重试仍从新序首页开始，快照过期及导航后沿用排序', async () => {
   const browser = useShareBrowser(() => 'alice')
   const order = { key: 'mtime', direction: 'desc' }
-  api.browseShare.mockResolvedValueOnce({ ...page('a'), canSort: true })
+  api.browseShare
+    .mockResolvedValueOnce({ ...page('a'), canSort: true })
     .mockResolvedValueOnce({ ok: false, reason: 'busy' })
     .mockResolvedValueOnce({ ok: false, reason: 'gone' })
     .mockResolvedValueOnce({ ...page('b'), snapshotId: 'new', canSort: true })
     .mockResolvedValueOnce({ ...page('c'), path: '', canSort: true })
   await browser.load('资料')
   await browser.sortBy('mtime')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a'])
   expect(browser.moreFailReason.value).toBe('busy')
   await browser.loadMore()
   expect(api.browseShare).toHaveBeenNthCalledWith(3, 'alice', '资料', 0, 'snapshot', order)
   expect(api.browseShare).toHaveBeenNthCalledWith(4, 'alice', '资料', 0, undefined, order)
-  expect(browser.entries.value.map(e => e.name)).toEqual(['b'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['b'])
   expect(browser.reordering.value).toBe(false)
   browser.goUp()
   await Promise.resolve()
@@ -171,14 +184,14 @@ it('翻页失败保留首屏与选择，重试续页；刷新失败才清空列�
   browser.togglePick('a')
   api.browseShare.mockResolvedValueOnce({ ok: false, reason: 'busy' })
   await browser.loadMore()
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a'])
   expect(browser.picked.value).toEqual(new Set(['a']))
   expect(browser.failReason.value).toBeNull()
   expect(browser.moreFailReason.value).toBe('busy')
   api.browseShare.mockResolvedValueOnce(page('b', 'c'))
   await browser.loadMore()
   expect(api.browseShare).toHaveBeenLastCalledWith('alice', '资料', 1, 'snapshot')
-  expect(browser.entries.value.map(e => e.name)).toEqual(['a', 'b', 'c'])
+  expect(browser.entries.value.map((e) => e.name)).toEqual(['a', 'b', 'c'])
   expect(browser.moreFailReason.value).toBeNull()
   api.browseShare.mockResolvedValueOnce({ ok: false, reason: 'offline' })
   await browser.load('资料')
@@ -218,7 +231,9 @@ it('快照失效从首页重取，保留已选项并清除翻页错误', async (
   api.browseShare.mockResolvedValueOnce(page('a'))
   await browser.load('资料')
   browser.togglePick('a')
-  api.browseShare.mockResolvedValueOnce({ ok: false, reason: 'gone' }).mockResolvedValueOnce(page('a', 'b'))
+  api.browseShare
+    .mockResolvedValueOnce({ ok: false, reason: 'gone' })
+    .mockResolvedValueOnce(page('a', 'b'))
   await browser.loadMore()
   expect(api.browseShare).toHaveBeenLastCalledWith('alice', '资料', 0)
   expect(browser.picked.value).toEqual(new Set(['a']))
@@ -241,7 +256,7 @@ it('主文件柜与侧栏状态独立，切换联系人后忽略旧分页结果'
   await Promise.resolve()
   response.resolve(page('old-alice-file'))
   await pending
-  expect(cabinet.entries.map(e => e.name)).toEqual(['bob-file'])
+  expect(cabinet.entries.map((e) => e.name)).toEqual(['bob-file'])
   expect(cabinet.loadingMore).toBe(false)
   cabinet.togglePick('bob-file')
   expect(sidebar.picked.value.size).toBe(0)
@@ -254,7 +269,8 @@ it.each([
   ['成功', page('old-file')],
   ['失败', { ok: false, reason: 'offline' }]
 ] satisfies Array<[string, ShareBrowseResult]>)(
-  '连续导航后忽略旧目录的%s结果', async (_label, oldResult) => {
+  '连续导航后忽略旧目录的%s结果',
+  async (_label, oldResult) => {
     const browser = useShareBrowser(() => 'alice')
     const response = deferred<ShareBrowseResult>()
     api.browseShare.mockReturnValueOnce(response.promise)
@@ -291,7 +307,8 @@ it.each([
   ['成功', page('old-page-file')],
   ['快照失效', { ok: false, reason: 'gone' }]
 ] satisfies Array<[string, ShareBrowseResult]>)(
-  '切换目录后忽略旧分页的%s结果，仍可加载新目录的下一页', async (_label, oldResult) => {
+  '切换目录后忽略旧分页的%s结果，仍可加载新目录的下一页',
+  async (_label, oldResult) => {
     const browser = useShareBrowser(() => 'alice')
     api.browseShare.mockResolvedValueOnce(page('old-file'))
     await browser.load('资料')
@@ -310,14 +327,15 @@ it.each([
     api.browseShare.mockResolvedValueOnce({ ...current, entries: page('next-file').entries })
     await browser.loadMore()
     expect(api.browseShare).toHaveBeenLastCalledWith('alice', '新目录', 1, 'new-snapshot')
-    expect(browser.entries.value.map(e => e.name)).toEqual(['new-file', 'next-file'])
+    expect(browser.entries.value.map((e) => e.name)).toEqual(['new-file', 'next-file'])
   }
 )
 
 it('切到其他联系人再切回来，也不接受首次浏览的结果', async () => {
   const cabinet = useCabinetStore()
   const response = deferred<ShareBrowseResult>()
-  api.browseShare.mockReturnValueOnce(response.promise)
+  api.browseShare
+    .mockReturnValueOnce(response.promise)
     .mockResolvedValueOnce(page('bob-file'))
     .mockResolvedValueOnce(page('fresh-alice-file'))
   cabinet.selectPeer('alice')
@@ -326,7 +344,7 @@ it('切到其他联系人再切回来，也不接受首次浏览的结果', asyn
   await Promise.resolve()
   response.resolve(page('stale-alice-file'))
   await response.promise
-  expect(cabinet.entries.map(e => e.name)).toEqual(['fresh-alice-file'])
+  expect(cabinet.entries.map((e) => e.name)).toEqual(['fresh-alice-file'])
   expect(cabinet.loading).toBe(false)
 })
 
@@ -450,9 +468,19 @@ it('只读不上传，拖入路径经授权后上传；切换联系人不误发�
 it('传输进度只接收当前联系人文件柜任务，完成后可定位文件', () => {
   const browser = useShareBrowser(() => 'alice')
   const transfer: TransferView = {
-    transferId: 't', msgId: 'share:t', convId: '', peerId: 'alice', direction: 'in',
-    status: 'accepted', bytesDone: 50, totalSize: 100, fileCount: 1, name: 'a',
-    expiresAt: 0, savedPath: '', direct: false
+    transferId: 't',
+    msgId: 'share:t',
+    convId: '',
+    peerId: 'alice',
+    direction: 'in',
+    status: 'accepted',
+    bytesDone: 50,
+    totalSize: 100,
+    fileCount: 1,
+    name: 'a',
+    expiresAt: 0,
+    savedPath: '',
+    direct: false
   }
   browser.updateTransfer({ ...transfer, peerId: 'bob' })
   browser.updateTransfer({ ...transfer, msgId: 'chat:t' })

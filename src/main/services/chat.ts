@@ -75,7 +75,8 @@ export class ChatService extends EventEmitter {
     super()
 
     deps.messenger.on('incoming', (env: Envelope, _source, afterCommit?: AfterCommit) =>
-      this.onIncoming(env, afterCommit))
+      this.onIncoming(env, afterCommit)
+    )
     deps.messenger.on('status', (msgId: string, status: 'sent' | 'failed') => {
       // 补发成功，或排队期间对端换成不再支持长文本的版本。
       this.applyStatus(msgId, status)
@@ -112,19 +113,40 @@ export class ChatService extends EventEmitter {
   /** 本机服务生命周期记录；与线上消息发送、帧流和未读计数无关。 */
   recordScreen(state: ScreenState, initial: boolean): void {
     const { role, phase, requestedAt, startedAt, endedAt, durationMs, reason } = state
-    const record: ScreenRecord = { v: 1, role, phase, requestedAt, startedAt, endedAt, durationMs, reason }
+    const record: ScreenRecord = {
+      v: 1,
+      role,
+      phase,
+      requestedAt,
+      startedAt,
+      endedAt,
+      durationMs,
+      reason
+    }
     const id = `screen:${state.peerId}:${state.sessionId}`
     const previous = this.deps.msgRepo.get(id)
     if (!previous) {
       // 只有新邀请/当场拒绝可插入，用户删掉聊天后后续状态不能复活它。
       if (!initial) return
       const convId = this.deps.convRepo.ensureSingle(state.peerId)
-      this.deps.msgRepo.insert({ id, convId, senderId: role === 'viewer' ? this.deps.selfId : state.peerId,
-        isMine: role === 'viewer', kind: 'system', content: screenRecordText(record, formatTemplate),
-        fileRef: JSON.stringify({ screen: record }), ts: requestedAt, status: 'sent' })
+      this.deps.msgRepo.insert({
+        id,
+        convId,
+        senderId: role === 'viewer' ? this.deps.selfId : state.peerId,
+        isMine: role === 'viewer',
+        kind: 'system',
+        content: screenRecordText(record, formatTemplate),
+        fileRef: JSON.stringify({ screen: record }),
+        ts: requestedAt,
+        status: 'sent'
+      })
       this.deps.convRepo.bump(convId, requestedAt)
     } else {
-      if (parseScreenRecord(previous.file_ref)?.phase === 'ended' || previous.file_ref === JSON.stringify({ screen: record })) return
+      if (
+        parseScreenRecord(previous.file_ref)?.phase === 'ended' ||
+        previous.file_ref === JSON.stringify({ screen: record })
+      )
+        return
       this.deps.msgRepo.updateScreen(id, record)
     }
     const row = this.deps.msgRepo.get(id)
@@ -177,7 +199,12 @@ export class ChatService extends EventEmitter {
   }
 
   /** 发文本：入库（sending）→ 立即回显 → 异步走网络，结果经 status 事件回推 */
-  sendText(peerId: string, text: string, replyTo?: string, format?: 'markdown'): MessageView | null {
+  sendText(
+    peerId: string,
+    text: string,
+    replyTo?: string,
+    format?: 'markdown'
+  ): MessageView | null {
     const plan = this.prepareText(peerId, text, replyTo, format)
     if (plan.result !== 'ok') return null
     const { env } = plan.deliveries[0]
@@ -256,8 +283,12 @@ export class ChatService extends EventEmitter {
   resend(msgId: string): boolean {
     const row = this.deps.msgRepo.get(msgId)
     if (!row || row.is_mine === 0) return false
-    if (row.status !== 'failed' && row.status !== 'queued' &&
-        !(row.kind === 'text' && row.status === 'unconfirmed')) return false
+    if (
+      row.status !== 'failed' &&
+      row.status !== 'queued' &&
+      !(row.kind === 'text' && row.status === 'unconfirmed')
+    )
+      return false
     const peerId = row.conv_id.startsWith('single:') ? row.conv_id.slice(7) : ''
     if (!peerId) return false
 
@@ -281,20 +312,24 @@ export class ChatService extends EventEmitter {
 
     if (row.kind !== 'text') return false
     const { format } = toMsgView(row)
-    const plan = planTextDelivery({
-      v: 1,
-      type: MSG_TYPES.msg,
-      id: row.id,
-      from: this.deps.selfId,
-      ts: row.ts,
-      payload: {
-        kind: 'text',
-        text: row.content,
-        resend: true,
-        ...(format ? { format } : {}),
-        ...(row.reply_to ? { replyTo: row.reply_to } : {})
-      }
-    }, [peerId], this.deps.peerCaps)
+    const plan = planTextDelivery(
+      {
+        v: 1,
+        type: MSG_TYPES.msg,
+        id: row.id,
+        from: this.deps.selfId,
+        ts: row.ts,
+        payload: {
+          kind: 'text',
+          text: row.content,
+          resend: true,
+          ...(format ? { format } : {}),
+          ...(row.reply_to ? { replyTo: row.reply_to } : {})
+        }
+      },
+      [peerId],
+      this.deps.peerCaps
+    )
     if (plan.result !== 'ok') return false
     const { env } = plan.deliveries[0]
     this.applyStatus(msgId, 'sending')
@@ -336,11 +371,12 @@ export class ChatService extends EventEmitter {
   prune(): void {
     for (const { msgId, peerId } of this.deps.messenger.prune()) {
       const row = this.deps.msgRepo.get(msgId)
-      if (row?.status === 'queued' && row.conv_id === `single:${peerId}`) this.applyStatus(msgId, 'failed')
+      if (row?.status === 'queued' && row.conv_id === `single:${peerId}`)
+        this.applyStatus(msgId, 'failed')
     }
   }
 
-  private onIncoming(env: Envelope, afterCommit: AfterCommit = effect => effect()): void {
+  private onIncoming(env: Envelope, afterCommit: AfterCommit = (effect) => effect()): void {
     if (env.type !== MSG_TYPES.msg) return // file-ctl 等其他可靠类型由对应服务处理
     const payload = env.payload as MsgPayload
     if (payload.kind === 'recall') {
@@ -433,14 +469,7 @@ export class ChatService extends EventEmitter {
     if (!limit.ok) return
     const ts = Date.now()
     const convId = this.deps.convRepo.ensureSingle(env.from)
-    const inserted = this.insertSystemTip(
-      env.id,
-      convId,
-      env.from,
-      'nudge.received',
-      ts,
-      false
-    )
+    const inserted = this.insertSystemTip(env.id, convId, env.from, 'nudge.received', ts, false)
     if (!inserted) return
     if (this.isConversationMuted(convId)) return
     const event: NudgeEvent = {
@@ -511,9 +540,14 @@ export class ChatService extends EventEmitter {
     countUnread: boolean,
     applyMediaRecall = true
   ): void {
-    if (applyMediaRecall && isMediaRecallKind(target.kind)) this.deps.mediaRecall?.applyLocalRecall(target)
+    if (applyMediaRecall && isMediaRecallKind(target.kind))
+      this.deps.mediaRecall?.applyLocalRecall(target)
     this.deps.msgRepo.recall(target.id)
-    this.emit('status', { id: target.id, convId: target.conv_id, status: 'recalled' } satisfies MsgStatusEvent)
+    this.emit('status', {
+      id: target.id,
+      convId: target.conv_id,
+      status: 'recalled'
+    } satisfies MsgStatusEvent)
 
     const inserted = this.deps.msgRepo.insert({
       id: tipId,

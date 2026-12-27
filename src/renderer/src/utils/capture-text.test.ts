@@ -28,15 +28,15 @@ describe('截图文字输入', () => {
   })
 
   it('普通 Enter 提交，composition 与 keyCode 229 不提交', () => {
-    expect(
-      shouldCommitCaptureText({ key: 'Enter', isComposing: false, keyCode: 13 }, false)
-    ).toBe(true)
-    expect(
-      shouldCommitCaptureText({ key: 'Enter', isComposing: true, keyCode: 229 }, true)
-    ).toBe(false)
-    expect(
-      shouldCommitCaptureText({ key: 'Enter', isComposing: false, keyCode: 229 }, false)
-    ).toBe(false)
+    expect(shouldCommitCaptureText({ key: 'Enter', isComposing: false, keyCode: 13 }, false)).toBe(
+      true
+    )
+    expect(shouldCommitCaptureText({ key: 'Enter', isComposing: true, keyCode: 229 }, true)).toBe(
+      false
+    )
+    expect(shouldCommitCaptureText({ key: 'Enter', isComposing: false, keyCode: 229 }, false)).toBe(
+      false
+    )
   })
 
   it('去掉两端空白并限制为 80 个 UTF-16 code unit', () => {

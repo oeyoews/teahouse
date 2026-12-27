@@ -10,19 +10,7 @@ export interface ImageMetadata {
 }
 
 const JPEG_START_OF_FRAME = new Set([
-  0xc0,
-  0xc1,
-  0xc2,
-  0xc3,
-  0xc5,
-  0xc6,
-  0xc7,
-  0xc9,
-  0xca,
-  0xcb,
-  0xcd,
-  0xce,
-  0xcf
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf
 ])
 
 function ascii(bytes: Uint8Array, offset: number, length: number): string {
@@ -67,7 +55,12 @@ function uint32le(bytes: Uint8Array, offset: number): number {
   )
 }
 
-function valid(format: ImageFormat, width: number, height: number, animated = false): ImageMetadata | null {
+function valid(
+  format: ImageFormat,
+  width: number,
+  height: number,
+  animated = false
+): ImageMetadata | null {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
     return null
   }
@@ -167,12 +160,7 @@ function inspectWebp(bytes: Uint8Array): ImageMetadata | null {
   if (chunk === 'VP8X') {
     if (uint32le(bytes, 16) < 10) return null
     const flags = bytes[20]
-    return valid(
-      'webp',
-      uint24le(bytes, 24) + 1,
-      uint24le(bytes, 27) + 1,
-      (flags & 0x02) !== 0
-    )
+    return valid('webp', uint24le(bytes, 24) + 1, uint24le(bytes, 27) + 1, (flags & 0x02) !== 0)
   }
   if (chunk === 'VP8L') {
     if (uint32le(bytes, 16) < 5 || bytes[20] !== 0x2f || bytes.length < 25) return null

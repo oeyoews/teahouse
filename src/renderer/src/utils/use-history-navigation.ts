@@ -3,15 +3,31 @@ import type { ConversationMessageHit } from '../../../shared/ipc'
 import { isImeCompositionKey } from './ime'
 
 /** 原生下拉框按位置响应上下键。选中项只在缺失时补入末尾，避免每次移动后又跳到第一项。 */
-export function historyScopeChoices(initial: string | null, origin: string | null,
-  recent: readonly { id: string }[], active: string | null, selected: string | null): string[] {
-  const ids = [initial, origin, ...recent.map(c => c.id), active, selected]
+export function historyScopeChoices(
+  initial: string | null,
+  origin: string | null,
+  recent: readonly { id: string }[],
+  active: string | null,
+  selected: string | null
+): string[] {
+  const ids = [initial, origin, ...recent.map((c) => c.id), active, selected]
   return [...new Set(ids.filter((id): id is string => !!id))]
 }
 
-export function historyEnterDirection(event: KeyboardEvent, composing: boolean): -1 | 1 | undefined {
-  if (event.key !== 'Enter' || event.defaultPrevented || event.repeat || event.ctrlKey || event.altKey ||
-    event.metaKey || isImeCompositionKey(event, composing)) return
+export function historyEnterDirection(
+  event: KeyboardEvent,
+  composing: boolean
+): -1 | 1 | undefined {
+  if (
+    event.key !== 'Enter' ||
+    event.defaultPrevented ||
+    event.repeat ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey ||
+    isImeCompositionKey(event, composing)
+  )
+    return
   return event.shiftKey ? -1 : 1
 }
 
@@ -30,11 +46,19 @@ export function useHistoryNavigation(results: HistoryResults) {
   const locating = ref('')
   const locationError = ref(false)
   let run = 0
-  const selectedIndex = computed(() => selected.value ? hits.value.findIndex(hit => hit.msgId === selected.value) : -1)
+  const selectedIndex = computed(() =>
+    selected.value ? hits.value.findIndex((hit) => hit.msgId === selected.value) : -1
+  )
   const navigation = computed(() => {
     const hit = hits.value[selectedIndex.value]
-    return hit ? { convId: hit.convId, msgId: hit.msgId, index: selectedIndex.value + 1,
-      total: more.value ? null : hits.value.length } : null
+    return hit
+      ? {
+          convId: hit.convId,
+          msgId: hit.msgId,
+          index: selectedIndex.value + 1,
+          total: more.value ? null : hits.value.length
+        }
+      : null
   })
 
   function resetNavigation(): void {
@@ -79,5 +103,14 @@ export function useHistoryNavigation(results: HistoryResults) {
     return locate(hit)
   }
 
-  return { selected, selectedIndex, navigation, locating, locationError, resetNavigation, locate, step }
+  return {
+    selected,
+    selectedIndex,
+    navigation,
+    locating,
+    locationError,
+    resetNavigation,
+    locate,
+    step
+  }
 }

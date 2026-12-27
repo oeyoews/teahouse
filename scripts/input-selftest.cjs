@@ -12,7 +12,9 @@ async function buildFixture(directory) {
   const { default: vue } = await import('@vitejs/plugin-vue')
   const source = path.join(repo, 'src/renderer/src')
   const entry = path.join(directory, 'fixture.js')
-  writeFileSync(entry, `
+  writeFileSync(
+    entry,
+    `
 import { createApp, h, ref, nextTick } from 'vue'
 import CompatEmoji from ${JSON.stringify(path.join(source, 'components/CompatEmoji.vue'))}
 import ChatTextActions from ${JSON.stringify(path.join(source, 'components/ChatTextActions.vue'))}
@@ -124,22 +126,33 @@ window.inputTest = {
     return results.length
   }
 }
-`)
+`
+  )
   await build({
-    configFile: false, root: repo, logLevel: 'error', plugins: [vue()],
+    configFile: false,
+    root: repo,
+    logLevel: 'error',
+    plugins: [vue()],
     define: { 'process.env.NODE_ENV': '"production"' },
-    resolve: { alias: { vue: path.join(repo, 'node_modules/vue/dist/vue.runtime.esm-bundler.js') } },
+    resolve: {
+      alias: { vue: path.join(repo, 'node_modules/vue/dist/vue.runtime.esm-bundler.js') }
+    },
     build: {
-      target: 'chrome108', outDir: path.join(directory, 'dist'), emptyOutDir: true,
+      target: 'chrome108',
+      outDir: path.join(directory, 'dist'),
+      emptyOutDir: true,
       lib: { entry, name: 'InputSelftest', formats: ['iife'], fileName: () => 'fixture.js' }
     }
   })
-  writeFileSync(path.join(directory, 'dist/index.html'), `<!doctype html><meta charset="utf-8">
+  writeFileSync(
+    path.join(directory, 'dist/index.html'),
+    `<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <link rel="stylesheet" href="./style.css"><style>
 body{font:14px/1.5 sans-serif;user-select:none}.sample{width:140px;white-space:pre-wrap;user-select:text}
 .win7-chat-editor{height:80px!important}textarea{display:block;height:60px}
-</style><div id="app"></div><script src="./fixture.js"></script>`)
+</style><div id="app"></div><script src="./fixture.js"></script>`
+  )
 }
 
 async function runElectron(directory) {
@@ -156,20 +169,35 @@ async function runElectron(directory) {
   const savedImage = clipboard.readImage()
   if (!savedImage.isEmpty()) saved.image = savedImage
   const bookmark = clipboard.readBookmark()
-  if (bookmark.url) { saved.bookmark = bookmark.title; saved.text = bookmark.url }
+  if (bookmark.url) {
+    saved.bookmark = bookmark.title
+    saved.text = bookmark.url
+  }
   const window = new BrowserWindow({
-    show: false, width: 600, height: 600,
+    show: false,
+    width: 600,
+    height: 600,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
   window.webContents.on('console-message', (details) => {
     if (details.level === 'warning' || details.level === 'error') console.error(details.message)
   })
-  const evaluate = code => window.webContents.executeJavaScript(code, true)
-    .catch(error => { throw new Error(`${code}: ${error.message}`) })
-  const settle = () => new Promise(resolve => setTimeout(resolve, 20))
-  const copy = async () => { window.webContents.focus(); window.webContents.copy(); await settle() }
-  const paste = async () => { window.webContents.focus(); window.webContents.paste(); await settle() }
-  const plainClipboard = expected => {
+  const evaluate = (code) =>
+    window.webContents.executeJavaScript(code, true).catch((error) => {
+      throw new Error(`${code}: ${error.message}`)
+    })
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+  const copy = async () => {
+    window.webContents.focus()
+    window.webContents.copy()
+    await settle()
+  }
+  const paste = async () => {
+    window.webContents.focus()
+    window.webContents.paste()
+    await settle()
+  }
+  const plainClipboard = (expected) => {
     assert.equal(clipboard.readText(), expected, '剪贴板保留完整 Unicode')
     // macOS 的原生剪贴板可能把纯文本直接作为 readHTML 的返回值。
     assert.ok(['', expected].includes(clipboard.readHTML()), '剪贴板不残留透明文字或本地 SVG')
@@ -193,9 +221,15 @@ async function runElectron(directory) {
     await evaluate(`navigator.clipboard.writeText(${JSON.stringify(text)})`)
     await settle()
     assert.equal(clipboard.readText(), text, '右键复制使用的原生 writeText 保留 Unicode')
-    await evaluate("document.getElementById('plain').focus(); document.getElementById('plain').value = ''")
+    await evaluate(
+      "document.getElementById('plain').focus(); document.getElementById('plain').value = ''"
+    )
     await paste()
-    assert.equal(await evaluate("document.getElementById('plain').value"), text, '原生 textarea 粘贴完整文字')
+    assert.equal(
+      await evaluate("document.getElementById('plain').value"),
+      text,
+      '原生 textarea 粘贴完整文字'
+    )
     await evaluate("inputTest.setEditor('')")
     await paste()
     assert.equal(await evaluate('inputTest.editorValue()'), text, 'Win7 编辑器粘贴完整文字')
@@ -217,21 +251,30 @@ async function runElectron(directory) {
     window.webContents.undo()
     await settle()
     assert.equal(await evaluate('inputTest.editorValue()'), text, '全选剪切仍可原生撤销')
-    await evaluate("inputTest.select(0); const plain = document.getElementById('plain'); plain.value = '独立选区'; plain.focus(); plain.setSelectionRange(0, 2)")
+    await evaluate(
+      "inputTest.select(0); const plain = document.getElementById('plain'); plain.value = '独立选区'; plain.focus(); plain.setSelectionRange(0, 2)"
+    )
     await copy()
     assert.equal(clipboard.readText(), '独立', '页面表情旧选区不覆盖 textarea 的复制')
     async function copyFromMenu(target, expected, event = 'mouseup') {
       clipboard.writeText('previous clipboard')
-      await evaluate(`document.querySelector(${JSON.stringify(target)}).dispatchEvent(new MouseEvent('${event}', {bubbles:true, cancelable:true, button:${event === 'contextmenu' ? 2 : 0}, clientX:60, clientY:100}))`)
+      await evaluate(
+        `document.querySelector(${JSON.stringify(target)}).dispatchEvent(new MouseEvent('${event}', {bubbles:true, cancelable:true, button:${event === 'contextmenu' ? 2 : 0}, clientX:60, clientY:100}))`
+      )
       await settle()
-      assert.equal(await evaluate("document.querySelector('.chat-copy-popup button')?.innerText"), '复制')
+      assert.equal(
+        await evaluate("document.querySelector('.chat-copy-popup button')?.innerText"),
+        '复制'
+      )
       await evaluate("document.querySelector('.chat-copy-popup button').click()")
       await settle()
       plainClipboard(expected)
     }
-    await evaluate("inputTest.select(2, 1)")
+    await evaluate('inputTest.select(2, 1)')
     await copyFromMenu('#sample2', '😄')
-    await evaluate("const f=document.querySelector('#plain'); f.value='甲中文 Hello!';f.focus();f.setSelectionRange(1,9)")
+    await evaluate(
+      "const f=document.querySelector('#plain'); f.value='甲中文 Hello!';f.focus();f.setSelectionRange(1,9)"
+    )
     await copyFromMenu('#plain', '中文 Hello', 'contextmenu')
     await evaluate(`inputTest.setEditor(${JSON.stringify(text)}, 3, 7)`)
     await copyFromMenu('.win7-chat-editor', '😄❤️')
@@ -240,22 +283,40 @@ async function runElectron(directory) {
     for (const lines of ['首行\n第二行\n\n末行\n', '\n第一行\n😀\n\n', '甲乙丙\n'.repeat(275)]) {
       await evaluate("inputTest.setEditor('')")
       await window.webContents.insertText(lines)
-      assert.equal(await evaluate('inputTest.editorValue()'), lines, '原生多行插入完整保留空行和行尾')
+      assert.equal(
+        await evaluate('inputTest.editorValue()'),
+        lines,
+        '原生多行插入完整保留空行和行尾'
+      )
       await window.webContents.insertText('尾')
-      assert.equal(await evaluate('inputTest.editorValue()'), lines + '尾', '多行插入后光标位于末尾')
+      assert.equal(
+        await evaluate('inputTest.editorValue()'),
+        lines + '尾',
+        '多行插入后光标位于末尾'
+      )
       await evaluate("inputTest.setEditor('')")
       clipboard.writeText(lines)
       await paste()
       assert.equal(await evaluate('inputTest.editorValue()'), lines, '剪贴板多行粘贴保留空行和行尾')
       await window.webContents.insertText('尾')
-      assert.equal(await evaluate('inputTest.editorValue()'), lines + '尾', '粘贴后继续输入不会跳回上一行')
+      assert.equal(
+        await evaluate('inputTest.editorValue()'),
+        lines + '尾',
+        '粘贴后继续输入不会跳回上一行'
+      )
     }
     await evaluate("inputTest.setEditor('前后', 1)")
     await window.webContents.insertText('中\n😀\n行')
     await window.webContents.insertText('末')
-    assert.equal(await evaluate('inputTest.editorValue()'), '前中\n😀\n行末后', '中间多行插入保留后缀及光标')
+    assert.equal(
+      await evaluate('inputTest.editorValue()'),
+      '前中\n😀\n行末后',
+      '中间多行插入保留后缀及光标'
+    )
     const numpadChecks = await evaluate('inputTest.numpad()')
-    console.log(`输入自测通过：Electron ${process.versions.electron}，多行插入和光标，emoji 原生复制/粘贴/剪切/撤销，${numpadChecks} 项小键盘检查。`)
+    console.log(
+      `输入自测通过：Electron ${process.versions.electron}，多行插入和光标，emoji 原生复制/粘贴/剪切/撤销，${numpadChecks} 项小键盘检查。`
+    )
   } finally {
     if (Object.keys(saved).length > 0) clipboard.write(saved)
     else clipboard.clear()
@@ -277,7 +338,7 @@ async function main() {
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error(error)
   if (process.versions.electron) require('electron').app.exit(1)
   else process.exitCode = 1

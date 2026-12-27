@@ -46,11 +46,17 @@ describe('PeerRegistry 节点状态', () => {
   it('合并同一节点的写入，失败后保留最新值，静默心跳也能落库', () => {
     const registry = new PeerRegistry('self')
     const save = vi.fn()
-    registry.seed([{ profile: profile('b', 'B'), ip: '127.0.0.1', udpPort: 2, lastSeen: 0, online: true }])
+    registry.seed([
+      { profile: profile('b', 'B'), ip: '127.0.0.1', udpPort: 2, lastSeen: 0, online: true }
+    ])
     registry.flushChanges(save)
     expect(save).not.toHaveBeenCalled()
     registry.touch('a', '127.0.0.1', 1, profile('a', 'A'))
-    expect(() => registry.flushChanges(() => { throw new Error('write') })).toThrow('write')
+    expect(() =>
+      registry.flushChanges(() => {
+        throw new Error('write')
+      })
+    ).toThrow('write')
     registry.touch('a', '127.0.0.1', 1, profile('a', '新版', 2))
     registry.flushChanges(save)
     expect(save.mock.calls[0][0]).toEqual([registry.get('a')])
@@ -195,10 +201,17 @@ describe('PeerRegistry 节点状态', () => {
   })
 
   it.each<Partial<Profile>>([
-    { company: '新公司' }, { dept: '新部门' }, { team: '新团队' },
-    { avatar: 3 }, { avatarHash: 'a'.repeat(64) }, { nick: '新昵称' },
-    { host: '新主机' }, { platform: 'win' }, { tcpPort: 18889 },
-    { ver: '0.60.1' }, { caps: ['rv1'] }
+    { company: '新公司' },
+    { dept: '新部门' },
+    { team: '新团队' },
+    { avatar: 3 },
+    { avatarHash: 'a'.repeat(64) },
+    { nick: '新昵称' },
+    { host: '新主机' },
+    { platform: 'win' },
+    { tcpPort: 18889 },
+    { ver: '0.60.1' },
+    { caps: ['rv1'] }
   ])('同版本资料变化 %j 通知一次，重复/旧资料与聊天探活不重复通知', (patch) => {
     const registry = new PeerRegistry('node-self')
     const before = profile('node-bob', 'Bob', 2)
@@ -247,15 +260,7 @@ describe('PeerRegistry 节点状态', () => {
     registry.touch('node-offline', '127.0.0.1', 10003, profile('node-offline', '安安'))
     registry.markOffline('node-offline')
 
-    expect(registry.values().map((record) => record.profile.nick)).toEqual([
-      '张三',
-      '阿明',
-      '安安'
-    ])
-    expect(registry.list().map((record) => record.profile.nick)).toEqual([
-      '阿明',
-      '张三',
-      '安安'
-    ])
+    expect(registry.values().map((record) => record.profile.nick)).toEqual(['张三', '阿明', '安安'])
+    expect(registry.list().map((record) => record.profile.nick)).toEqual(['阿明', '张三', '安安'])
   })
 })

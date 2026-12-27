@@ -12,7 +12,9 @@ import { messagePreview } from '../main/store/msg-repo'
 import { SYSTEM_MESSAGE_TEMPLATES, type Language } from '../shared/i18n'
 import type { MessageView } from '../shared/ipc'
 
-afterEach(async () => { await setLanguage('zh-CN') })
+afterEach(async () => {
+  await setLanguage('zh-CN')
+})
 
 describe('离线语言与持久设置', () => {
   it('新安装识别系统语言；已有配置缺失或非法语言保留中文', () => {
@@ -53,25 +55,35 @@ describe('离线语言与持久设置', () => {
       const reopened = loadAppState(dir, '0.57.0', undefined, undefined, [], 'zh-CN')
       expect(reopened.config.language).toBe('en')
       expect(reopened.config.nick).toBe('保持中文名字')
-    } finally { rmSync(dir, { recursive: true, force: true }) }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('所有英文模板保持相同参数，系统模板全部有译文', () => {
-    const params = (text: string): string[] => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
+    const params = (text: string): string[] =>
+      [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
     for (const [source, translated] of Object.entries(english)) {
       expect(translated.trim(), source).not.toBe('')
       expect(params(translated), source).toEqual(params(source))
     }
-    for (const template of Object.values(SYSTEM_MESSAGE_TEMPLATES)) expect(english[template], template).toBeTruthy()
+    for (const template of Object.values(SYSTEM_MESSAGE_TEMPLATES))
+      expect(english[template], template).toBeTruthy()
   })
 })
 
 describe('用户内容和系统提示边界', () => {
   it('新提示双语切换，用户名字与历史消息逐字保留', async () => {
     const data = systemMessage('group.renamed', {
-      actor: { name: '你' }, before: '设置', after: '聊天{actor}'
+      actor: { name: '你' },
+      before: '设置',
+      after: '聊天{actor}'
     })
-    const preview = messagePreview({ kind: 'system', content: data.content, file_ref: data.fileRef })
+    const preview = messagePreview({
+      kind: 'system',
+      content: data.content,
+      file_ref: data.fileRef
+    })
     expect(preview.fileRef).toBeUndefined()
     expect(messageText(preview)).toBe('你把群名「设置」改成了「聊天{actor}」')
     await setLanguage('en')
@@ -80,11 +92,17 @@ describe('用户内容和系统提示边界', () => {
     expect(messageText({ kind: 'text', text: '[图片]' })).toBe('[图片]')
     expect(messageText({ kind: 'image', text: '[图片]' })).toBe('[Image]')
     const self = systemMessage('group.left', { actor: { name: '', role: 'self' } })
-    expect(messageText(messagePreview({ kind: 'system', content: self.content, file_ref: self.fileRef }))).toBe('You left the group')
+    expect(
+      messageText(messagePreview({ kind: 'system', content: self.content, file_ref: self.fileRef }))
+    ).toBe('You left the group')
     expect(self.content).toBe('你退出了群聊')
     const file = { transferId: 't', name: '设置.txt', size: 1, count: 1, dir: false }
     const upload = systemMessage('share.uploaded', { actor: '陈同事', count: 1 }, file)
-    const uploaded = messagePreview({ kind: 'system', content: upload.content, file_ref: upload.fileRef })
+    const uploaded = messagePreview({
+      kind: 'system',
+      content: upload.content,
+      file_ref: upload.fileRef
+    })
     expect(uploaded.fileRef?.transferId).toBe('t')
     expect(uploaded.fileRef?.name).toBe(file.name)
     expect(messageText(uploaded)).toContain('陈同事 uploaded')
@@ -93,41 +111,80 @@ describe('用户内容和系统提示边界', () => {
   it('元数据使用白名单，损坏或未来格式安全回退', () => {
     const valid = systemMessage('nudge.sent')
     expect(parseSystemMessage(valid.fileRef)?.key).toBe('nudge.sent')
-    for (const raw of ['{', 'null', '{}', JSON.stringify({ system: { v: 2, key: 'nudge.sent', params: {} } }),
+    for (const raw of [
+      '{',
+      'null',
+      '{}',
+      JSON.stringify({ system: { v: 2, key: 'nudge.sent', params: {} } }),
       JSON.stringify({ system: { v: 1, key: '__proto__', params: {} } }),
       JSON.stringify({ system: { v: 1, key: 'group.left', params: {} } }),
-      JSON.stringify({ system: { v: 1, key: 'group.left', params: { actor: { name: [], role: 'self' } } } })]) {
+      JSON.stringify({
+        system: { v: 1, key: 'group.left', params: { actor: { name: [], role: 'self' } } }
+      })
+    ]) {
       expect(parseSystemMessage(raw), raw).toBeUndefined()
     }
   })
 
   it('通知语言随设置变化，正文保持原文且隐藏预览仍有效', async () => {
-    const msg: MessageView = { id: 'm', convId: 'single:p', senderId: 'p', isMine: false,
-      kind: 'text', text: '设置', ts: 1, seq: 1, status: 'sent' }
+    const msg: MessageView = {
+      id: 'm',
+      convId: 'single:p',
+      senderId: 'p',
+      isMine: false,
+      kind: 'text',
+      text: '设置',
+      ts: 1,
+      seq: 1,
+      status: 'sent'
+    }
     await setLanguage('en')
     const input = { msg, senderNick: '张三', hidePreview: false, silent: true }
     expect(incomingNotificationOptions(input).body).toBe('设置')
-    expect(incomingNotificationOptions({ ...input, hidePreview: true }).body).toBe('New message received')
-    expect(incomingNotificationOptions({ ...input, msg: { ...msg, kind: 'image' } }).body).toBe('[Image]')
+    expect(incomingNotificationOptions({ ...input, hidePreview: true }).body).toBe(
+      'New message received'
+    )
+    expect(incomingNotificationOptions({ ...input, msg: { ...msg, kind: 'image' } }).body).toBe(
+      '[Image]'
+    )
   })
 })
 
-
 it('屏幕记录按本机角色与当前语言展示；损坏元数据回退文本', async () => {
-  const screen = { v: 1, role: 'sharer', phase: 'ended', requestedAt: 1000, endedAt: 2000, reason: 'declined' }
-  const view = messagePreview({ kind: 'system', content: '回退文本', file_ref: JSON.stringify({ screen }) })
+  const screen = {
+    v: 1,
+    role: 'sharer',
+    phase: 'ended',
+    requestedAt: 1000,
+    endedAt: 2000,
+    reason: 'declined'
+  }
+  const view = messagePreview({
+    kind: 'system',
+    content: '回退文本',
+    file_ref: JSON.stringify({ screen })
+  })
   await setLanguage('zh-CN')
   expect(messageText(view)).toBe('你已拒绝查看请求')
   await setLanguage('en')
   expect(messageText(view)).toBe('You declined the viewing request')
   expect(screenDuration(0)).toBe('00:00')
   expect(screenDuration(3661250)).toBe('1:01:01')
-  for (const invalid of [null, { ...screen, v: 2 }, { ...screen, role: 'other' }, { ...screen, reason: '__proto__' },
-    { ...screen, requestedAt: -1 }, { ...screen, startedAt: 3000, durationMs: -1 }, { ...screen, phase: 'active' },
-    { ...screen, endedAt: undefined }]) {
+  for (const invalid of [
+    null,
+    { ...screen, v: 2 },
+    { ...screen, role: 'other' },
+    { ...screen, reason: '__proto__' },
+    { ...screen, requestedAt: -1 },
+    { ...screen, startedAt: 3000, durationMs: -1 },
+    { ...screen, phase: 'active' },
+    { ...screen, endedAt: undefined }
+  ]) {
     const raw = JSON.stringify({ screen: invalid })
     expect(parseScreenRecord(raw)).toBeUndefined()
-    expect(messageText(messagePreview({ kind: 'system', content: '回退文本', file_ref: raw }))).toBe('回退文本')
+    expect(
+      messageText(messagePreview({ kind: 'system', content: '回退文本', file_ref: raw }))
+    ).toBe('回退文本')
   }
   await setLanguage('zh-CN')
 })

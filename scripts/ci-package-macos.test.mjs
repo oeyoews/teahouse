@@ -75,10 +75,25 @@ esac
     for (const cmd of ['node', 'npx', 'ditto', 'hdiutil', 'osascript']) {
       writeFileSync(join(cwd, cmd), stub, { mode: 0o755 })
     }
-    const result = spawnSync('bash', [resolve('scripts/ci-package-macos.sh'), arch, ...(ui ? ['--test-ui'] : [])], {
-      cwd, encoding: 'utf8', timeout: 10000,
-      env: { ...process.env, PATH: cwd + ':' + process.env.PATH, TMPDIR: cwd, RUNNER_TEMP: cwd, ARCH: arch, BUSY: String(busy), ZIP_STATE: zip, FAIL: fail }
-    })
+    const result = spawnSync(
+      'bash',
+      [resolve('scripts/ci-package-macos.sh'), arch, ...(ui ? ['--test-ui'] : [])],
+      {
+        cwd,
+        encoding: 'utf8',
+        timeout: 10000,
+        env: {
+          ...process.env,
+          PATH: cwd + ':' + process.env.PATH,
+          TMPDIR: cwd,
+          RUNNER_TEMP: cwd,
+          ARCH: arch,
+          BUSY: String(busy),
+          ZIP_STATE: zip,
+          FAIL: fail
+        }
+      }
+    )
     if (result.error) throw result.error
     return { status: result.status, events: readFileSync(join(cwd, 'events'), 'utf8') }
   } finally {
@@ -103,7 +118,10 @@ describe.skipIf(process.platform === 'win32')('macOS 成品打包', () => {
     expect(events).not.toContain('retry')
   })
 
-  it.each([['x64', 'HFS+'], ['arm64', 'APFS']])('%s 镜像忙时重用同一应用并校验回退镜像', (arch, fs) => {
+  it.each([
+    ['x64', 'HFS+'],
+    ['arm64', 'APFS']
+  ])('%s 镜像忙时重用同一应用并校验回退镜像', (arch, fs) => {
     const { status, events } = run(arch, { busy: true })
     expect(status).toBe(0)
     expect(events.match(/^build$/gm)).toHaveLength(1)
@@ -119,13 +137,27 @@ describe.skipIf(process.platform === 'win32')('macOS 成品打包', () => {
     expect(events).toMatch(/archive.*create.*verify/s)
   })
 
-  it.each(['stale', 'no-app', 'wrong-app', 'corrupt'])('镜像忙时重建不符合要求的 ZIP (%s)', zip => {
-    const { status, events } = run('x64', { busy: true, zip })
-    expect(status).toBe(0)
-    expect(events).toMatch(/archive.*retry.*create.*verify/s)
-  })
+  it.each(['stale', 'no-app', 'wrong-app', 'corrupt'])(
+    '镜像忙时重建不符合要求的 ZIP (%s)',
+    (zip) => {
+      const { status, events } = run('x64', { busy: true, zip })
+      expect(status).toBe(0)
+      expect(events).toMatch(/archive.*retry.*create.*verify/s)
+    }
+  )
 
-  it.each(['build', 'archive', 'verify', 'missing-zip', 'copy', 'warmup', 'images', 'optin', 'retry', 'create'])('%s 失败会阻止发布', fail => {
+  it.each([
+    'build',
+    'archive',
+    'verify',
+    'missing-zip',
+    'copy',
+    'warmup',
+    'images',
+    'optin',
+    'retry',
+    'create'
+  ])('%s 失败会阻止发布', (fail) => {
     const { status, events } = run('x64', { fail, busy: ['retry', 'create'].includes(fail) })
     expect(status).toBe(fail === 'build' ? 7 : 1)
     if (fail === 'archive') expect(events).not.toContain('retry')

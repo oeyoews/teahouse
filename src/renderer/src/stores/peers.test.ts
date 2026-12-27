@@ -11,9 +11,21 @@ import { usePeersStore } from './peers'
 
 function peer(nodeId: string, nick: string, remark = ''): PeerView {
   return {
-    nodeId, nick, remark, company: '', dept: '', team: '', host: 'hidden',
-    ip: '192.0.2.5', platform: 'win', avatar: -1, avatarHash: '', online: true,
-    lastSeen: 1, ver: '', caps: []
+    nodeId,
+    nick,
+    remark,
+    company: '',
+    dept: '',
+    team: '',
+    host: 'hidden',
+    ip: '192.0.2.5',
+    platform: 'win',
+    avatar: -1,
+    avatarHash: '',
+    online: true,
+    lastSeen: 1,
+    ver: '',
+    caps: []
   }
 }
 
@@ -29,11 +41,16 @@ it('选人沿用完整通讯录的同名标识，离线和跨来源同名者不�
   const options = () => recipientOptions(local.peers, [], undefined, directory.identities)
   expect(options()[0].identity).toBe('')
   const other = {
-    uid: 'b'.repeat(32), name: '林晓雨', group: '研发部', online: false,
-    client: 'nwt' as const, ip: '192.0.2.8', seen: 1
+    uid: 'b'.repeat(32),
+    name: '林晓雨',
+    group: '研发部',
+    online: false,
+    client: 'nwt' as const,
+    ip: '192.0.2.8',
+    seen: 1
   }
   nwt.view = { ...nwt.view, mode: 'native', peers: [other] }
-  expect(options().map(row => [row.id, row.identity])).toEqual([['a', '产品部']])
+  expect(options().map((row) => [row.id, row.identity])).toEqual([['a', '产品部']])
   expect(directory.identities.get(nwt.directoryPeers[0])).toBe('研发部')
   local.peers = [{ ...candidate, dept: '研发部' }]
   expect(options()[0].identity).toBe(candidate.ip)
@@ -46,11 +63,15 @@ it('初始通讯录迟到不覆盖推送，后续备注、离线状态和索引�
   setActivePinia(createPinia())
   vi.stubGlobal('document', { hidden: false, addEventListener: vi.fn() })
   let update!: (peers: PeerView[]) => void
-  const onPeersUpdated = vi.fn(listener => { update = listener })
-  vi.stubGlobal('window', { pantry: {
-    getPeers: async () => [peer('old', '李明')],
-    onPeersUpdated
-  } })
+  const onPeersUpdated = vi.fn((listener) => {
+    update = listener
+  })
+  vi.stubGlobal('window', {
+    pantry: {
+      getPeers: async () => [peer('old', '李明')],
+      onPeersUpdated
+    }
+  })
   const store = usePeersStore()
   const loading = store.init()
   update([peer('a', '张三')])
@@ -65,7 +86,8 @@ it('初始通讯录迟到不覆盖推送，后续备注、离线状态和索引�
   expect(store.onlineCount).toBe(0)
   expect(store.nameOf('a')).toBe('老王')
   expect(store.byId('a')?.online).toBe(false)
-  for (const term of ['zs', 'ＬＷ', '2.5']) expect(matchingPeers(store.peers, term)).toEqual(store.peers)
+  for (const term of ['zs', 'ＬＷ', '2.5'])
+    expect(matchingPeers(store.peers, term)).toEqual(store.peers)
   expect(matchingPeers(store.peers, 'hidden')).toEqual([])
 })
 
@@ -75,14 +97,21 @@ it('相同快照保留引用，隐藏期间只应用最后一次在线状态和�
   let visibility!: () => void
   const page = {
     hidden: false,
-    addEventListener: (_: string, listener: () => void) => { visibility = listener }
+    addEventListener: (_: string, listener: () => void) => {
+      visibility = listener
+    }
   }
   const initial = () => [peer('a', '张三'), peer('b', '李四')]
   vi.stubGlobal('document', page)
-  vi.stubGlobal('window', { requestAnimationFrame: vi.fn(), pantry: {
-    getPeers: async () => initial(),
-    onPeersUpdated: (listener: typeof update) => { update = listener }
-  } })
+  vi.stubGlobal('window', {
+    requestAnimationFrame: vi.fn(),
+    pantry: {
+      getPeers: async () => initial(),
+      onPeersUpdated: (listener: typeof update) => {
+        update = listener
+      }
+    }
+  })
   const store = usePeersStore()
   await store.init()
   const original = store.peers
@@ -107,7 +136,18 @@ it('相同快照保留引用，隐藏期间只应用最后一次在线状态和�
 
 it('全量筛选后再分批，姓名优先，同分保持通讯录顺序', () => {
   const dept = Array.from({ length: 42 }, (_, i) => ({ ...peer(String(i), '同事'), dept: 'ZS' }))
-  const all = [...dept, peer('a', '张三丰'), peer('b', '张三'), peer('c', '李明', '赵珊'), peer('d', 'ZS')]
-  expect(matchingPeers(all, 'zs').map(p => p.nodeId))
-    .toEqual(['d', 'b', 'c', 'a', ...dept.map(p => p.nodeId)])
+  const all = [
+    ...dept,
+    peer('a', '张三丰'),
+    peer('b', '张三'),
+    peer('c', '李明', '赵珊'),
+    peer('d', 'ZS')
+  ]
+  expect(matchingPeers(all, 'zs').map((p) => p.nodeId)).toEqual([
+    'd',
+    'b',
+    'c',
+    'a',
+    ...dept.map((p) => p.nodeId)
+  ])
 })

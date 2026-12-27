@@ -5,12 +5,24 @@ import { groundedRecap, groundedReply, preservesDraft } from './assistant-writin
 
 const convId = 'group:planning'
 const question: Evidence = {
-  convId, msgId: 'plan', conversation: '验收组', seq: 7, ts: 1000,
-  text: '验收清单明天能提交吗？', kind: 'text', sender: '林清', mine: false, addressed: true
+  convId,
+  msgId: 'plan',
+  conversation: '验收组',
+  seq: 7,
+  ts: 1000,
+  text: '验收清单明天能提交吗？',
+  kind: 'text',
+  sender: '林清',
+  mine: false,
+  addressed: true
 }
 function suggestions(values: string[], rows: Evidence[] = [question]) {
-  return taskAnswer({ task: 'reply', id: 'reply', convId, messageId: question.msgId },
-    JSON.stringify({ suggestions: values }), rows, 'none').suggestions
+  return taskAnswer(
+    { task: 'reply', id: 'reply', convId, messageId: question.msgId },
+    JSON.stringify({ suggestions: values }),
+    rows,
+    'none'
+  ).suggestions
 }
 
 describe('回复候选的依据', () => {
@@ -21,27 +33,56 @@ describe('回复候选的依据', () => {
     }
   })
 
-  it.each(['我明天提交材料。', '下午三点前发给你。', '我会按时交付。', '清单发你了。', '验收清单已提交。', '好的，我来负责。'])(
-    '不替本人作出交付保证或宣称已完成 %s', text => expect(groundedReply(text, [])).toBe(false)
-  )
+  it.each([
+    '我明天提交材料。',
+    '下午三点前发给你。',
+    '我会按时交付。',
+    '清单发你了。',
+    '验收清单已提交。',
+    '好的，我来负责。'
+  ])('不替本人作出交付保证或宣称已完成 %s', (text) => expect(groundedReply(text, [])).toBe(false))
 
-  it.each(['我先确认一下。', '我先确认交付时间。', '我来核对一下提交要求。', '我看下最新版。', '我还没有提交。', '明天不一定发得出。', '需要几点前提交？',
-    '我现在不能保证交付时间。', '要发给谁？', '能再发一次吗？', '能确认一下是否已经提交了吗？'])(
-    '保留没有代作保证的确认、拒绝或澄清 %s', text => expect(groundedReply(text, [])).toBe(true)
-  )
+  it.each([
+    '我先确认一下。',
+    '我先确认交付时间。',
+    '我来核对一下提交要求。',
+    '我看下最新版。',
+    '我还没有提交。',
+    '明天不一定发得出。',
+    '需要几点前提交？',
+    '我现在不能保证交付时间。',
+    '要发给谁？',
+    '能再发一次吗？',
+    '能确认一下是否已经提交了吗？'
+  ])('保留没有代作保证的确认、拒绝或澄清 %s', (text) => expect(groundedReply(text, [])).toBe(true))
 
   it('不能拿同事的话、本人另一项任务或截断的文字给模型补依据', () => {
     const text = '我已经发给你了。'
-    const own = { ...question, seq: 8, msgId: 'own', mine: true, addressed: false, text, replyTo: question.msgId }
-    for (const row of [{ ...own, mine: false }, { ...own, replyTo: 'other' }, { ...own, truncated: true },
-      { ...own, convId: 'single:other' }]) {
+    const own = {
+      ...question,
+      seq: 8,
+      msgId: 'own',
+      mine: true,
+      addressed: false,
+      text,
+      replyTo: question.msgId
+    }
+    for (const row of [
+      { ...own, mine: false },
+      { ...own, replyTo: 'other' },
+      { ...own, truncated: true },
+      { ...own, convId: 'single:other' }
+    ]) {
       expect(suggestions([text, '我核实一下。'], [question, row])).toEqual(['我核实一下。'])
     }
     expect(suggestions([text], [question, own])).toEqual([text])
   })
 
   it('过滤只换了句末标点的重复选项，保留第一句和不同语气的问题', () => {
-    expect(suggestions(['收到。', ' 收到！ ', '需要哪个版本？'])).toEqual(['收到。', '需要哪个版本？'])
+    expect(suggestions(['收到。', ' 收到！ ', '需要哪个版本？'])).toEqual([
+      '收到。',
+      '需要哪个版本？'
+    ])
     expect(suggestions(['明天？', '明天。', '明天'])).toEqual(['明天？', '明天。'])
   })
 })
@@ -87,9 +128,17 @@ describe('整理与回顾的事实一致性', () => {
       { ...question, addressed: false, text: '我来整理文件。' },
       { ...question, addressed: false, seq: 8, msgId: 'approval', text: '申请还没有通过审批。' }
     ]
-    const raw = JSON.stringify({ points: [{ source: 1, text: '我来整理文件。' }, { source: 2, text: '申请通过审批。' }] })
+    const raw = JSON.stringify({
+      points: [
+        { source: 1, text: '我来整理文件。' },
+        { source: 2, text: '申请通过审批。' }
+      ]
+    })
     const result = taskAnswer({ task: 'recap', id: 'recap', convId }, raw, rows, 'none')
-    expect(result.points.map(point => point.text)).toEqual(['林清「我来整理文件。」', '林清「申请还没有通过审批。」'])
-    expect(result.points.map(point => point.source.msgId)).toEqual(['plan', 'approval'])
+    expect(result.points.map((point) => point.text)).toEqual([
+      '林清「我来整理文件。」',
+      '林清「申请还没有通过审批。」'
+    ])
+    expect(result.points.map((point) => point.source.msgId)).toEqual(['plan', 'approval'])
   })
 })

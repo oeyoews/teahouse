@@ -1,11 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  AVATAR_MAX_BYTES,
-  AVATAR_OUTPUT_SIZE,
-  isAvatarHash
-} from '../../shared/protocol'
+import { AVATAR_MAX_BYTES, AVATAR_OUTPUT_SIZE, isAvatarHash } from '../../shared/protocol'
 import { inspectImageMetadata } from '../../shared/image-metadata'
 
 /** 头像文件的内容约束；网络、IPC、备份导入共用。 */
@@ -14,10 +10,10 @@ export function isValidAvatarBytes(bytes: Uint8Array): boolean {
   const metadata = inspectImageMetadata(bytes)
   return Boolean(
     metadata &&
-      metadata.format === 'webp' &&
-      !metadata.animated &&
-      metadata.width === AVATAR_OUTPUT_SIZE &&
-      metadata.height === AVATAR_OUTPUT_SIZE
+    metadata.format === 'webp' &&
+    !metadata.animated &&
+    metadata.width === AVATAR_OUTPUT_SIZE &&
+    metadata.height === AVATAR_OUTPUT_SIZE
   )
 }
 

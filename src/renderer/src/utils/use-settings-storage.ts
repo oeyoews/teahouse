@@ -15,11 +15,16 @@ export function useSettingsStorage(visible: () => boolean, api: StorageApi = win
     storageState.value = 'loading'
     try {
       const [convs, peers, groups, recent] = await Promise.all([
-        api.listConversations(), api.getPeers(), api.listGroups(), api.listTransfers(30)
+        api.listConversations(),
+        api.getPeers(),
+        api.listGroups(),
+        api.listTransfers(30)
       ])
       conversations.value = convs
-      contactNames.value = Object.fromEntries(peers.map(p => [p.nodeId, [p.remark, p.nick].filter(Boolean)]))
-      groupNames.value = Object.fromEntries(groups.map(g => [g.groupId, g.name]))
+      contactNames.value = Object.fromEntries(
+        peers.map((p) => [p.nodeId, [p.remark, p.nick].filter(Boolean)])
+      )
+      groupNames.value = Object.fromEntries(groups.map((g) => [g.groupId, g.name]))
       transfers.value = recent
       storageState.value = 'ready'
     } catch {
@@ -27,9 +32,13 @@ export function useSettingsStorage(visible: () => boolean, api: StorageApi = win
     }
   }
 
-  watch(visible, open => {
-    if (open && storageState.value === 'idle') void loadStorage()
-  }, { immediate: true })
+  watch(
+    visible,
+    (open) => {
+      if (open && storageState.value === 'idle') void loadStorage()
+    },
+    { immediate: true }
+  )
 
   return { storageState, loadStorage, conversations, contactNames, groupNames, transfers }
 }

@@ -49,7 +49,9 @@ describe('文件柜面板细节一致性（决议 #281）', () => {
 
   it('截断提示用常量插值，改常量文案不会说谎', () => {
     expect(panelSource).toContain('import { SHARE_DIR_MAX_ENTRIES')
-    expect(panelSource).toContain("tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES })")
+    expect(panelSource).toContain(
+      "tr('目录内容过多，仅显示前 {0} 项', { 0: SHARE_DIR_MAX_ENTRIES })"
+    )
     expect(panelSource).not.toContain('仅显示前 5000 项')
   })
 
@@ -58,19 +60,24 @@ describe('文件柜面板细节一致性（决议 #281）', () => {
   })
 
   it.each([paneSource, panelSource])('长文件名可查看全称，文件夹提示双击进入', (source) => {
-    expect(source).toMatch(/class="row-name" :title="entry\.isDir \? entry\.name \+ [^"]+ : entry\.name"/)
+    expect(source).toMatch(
+      /class="row-name" :title="entry\.isDir \? entry\.name \+ [^"]+ : entry\.name"/
+    )
     expect(source).toContain('双击进文件夹')
   })
 
-  it.each([paneSource, panelSource])('仅选中后展示底栏，上传下载去向可悬停、聚焦和读屏查看', (source) => {
-    expect(source).toMatch(/<footer [^>]+idle: !(?:cabinet\.)?pickedCount/)
-    expect(source).toMatch(/\.idle \{ visibility: hidden;/)
-    expect(source).toContain("tr('已选 {0} 项'")
-    for (const hint of ['uploadHint', 'downloadHint']) {
-      expect(source).toMatch(new RegExp(`class="actions[^"]*tool-wrap" :data-tip="${hint}"`))
-      expect(source.match(new RegExp(`:aria-description="${hint}"`, 'g'))).toHaveLength(2)
+  it.each([paneSource, panelSource])(
+    '仅选中后展示底栏，上传下载去向可悬停、聚焦和读屏查看',
+    (source) => {
+      expect(source).toMatch(/<footer [^>]+idle: !(?:cabinet\.)?pickedCount/)
+      expect(source).toMatch(/\.idle \{ visibility: hidden;/)
+      expect(source).toContain("tr('已选 {0} 项'")
+      for (const hint of ['uploadHint', 'downloadHint']) {
+        expect(source).toMatch(new RegExp(`class="actions[^"]*tool-wrap" :data-tip="${hint}"`))
+        expect(source.match(new RegExp(`:aria-description="${hint}"`, 'g'))).toHaveLength(2)
+      }
     }
-  })
+  )
 
   it('拖拽高亮只在真正离开面板时熄灭', () => {
     expect(panelSource).toContain('@dragleave="onDragLeave"')
@@ -81,7 +88,7 @@ describe('文件柜面板细节一致性（决议 #281）', () => {
 
 describe('面板与文件柜页签对齐（决议 #283/#284）', () => {
   it('头部有权限徽标与「在文件柜里打开」，后者带上当前对端', () => {
-    expect(panelSource).toContain(":title=\"tr('在文件柜里打开')\"")
+    expect(panelSource).toContain(':title="tr(\'在文件柜里打开\')"')
     expect(panelSource).toContain('window.pantry.openCabinet(props.peerId)')
     // 徽标上移到头部后，底栏留给选中摘要与按钮
     expect(panelSource).toMatch(/class="panel-head"[\s\S]{0,400}class="perm"/)
@@ -100,7 +107,7 @@ describe('面板与文件柜页签对齐（决议 #283/#284）', () => {
 
   it('导航栏入口切页签而不是开新窗口（决议 #284）', () => {
     const appSource = readFileSync(new URL('../App.vue', import.meta.url), 'utf8')
-    expect(appSource).toContain("data-label=\"tr('文件柜')\"")
+    expect(appSource).toContain('data-label="tr(\'文件柜\')"')
     expect(appSource).toContain('name="cabinet"')
     // 文件柜是主窗第三个页签：列表栏与内容区各占一格，不再有独立窗口
     expect(appSource).toContain("type Tab = 'chat' | 'contacts' | 'cabinet'")

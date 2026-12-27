@@ -10,7 +10,8 @@ export function editorPlainText(node: Node): string {
   if (node instanceof HTMLBRElement) return node.hasAttribute('data-editor-tail') ? '' : '\n'
   // Chromium 原生多行插入会为每一行生成 div，空行里的唯一 br 只是占位。
   return Array.from(node.childNodes, (child, index) => {
-    if (!(child instanceof HTMLDivElement || child instanceof HTMLParagraphElement)) return editorPlainText(child)
+    if (!(child instanceof HTMLDivElement || child instanceof HTMLParagraphElement))
+      return editorPlainText(child)
     const empty = child.childNodes.length === 1 && child.firstChild instanceof HTMLBRElement
     return (index ? '\n' : '') + (empty ? '' : editorPlainText(child))
   }).join('')

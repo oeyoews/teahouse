@@ -58,7 +58,9 @@ describe('自定义头像渲染入口', () => {
     expect(settings).toMatch(/\.avatar-choice[^{]*\{[^}]*border-radius: var\(--avatar-radius\)/)
     expect(crop).toMatch(/\.crop-frame\s*\{[^}]*border-radius: var\(--avatar-corner\)/)
     expect(crop).not.toContain('圆形区域')
-    expect(avatarMark).toMatch(/\.avatar-face\s*\{[^}]*overflow: hidden;[^}]*border-radius: inherit/)
+    expect(avatarMark).toMatch(
+      /\.avatar-face\s*\{[^}]*overflow: hidden;[^}]*border-radius: inherit/
+    )
     expect(avatarMark).not.toMatch(/\.avatar-mark\s*\{[^}]*overflow: hidden/)
     for (const file of ['chat-surface', 'message-surface']) {
       const css = readFileSync(new URL(`../styles/${file}.css`, import.meta.url), 'utf8')
@@ -89,8 +91,8 @@ describe('自定义头像渲染入口', () => {
     expect(settings).toContain('动物表情')
     expect(settings).toContain('昵称首字')
     expect(settings).toContain('自定义头像')
-    expect(settings).toContain("v-if=\"avatarMode !== 'custom'\"")
-    expect(settings).toContain("v-if=\"avatarMode === 'animal'\"")
+    expect(settings).toContain('v-if="avatarMode !== \'custom\'"')
+    expect(settings).toContain('v-if="avatarMode === \'animal\'"')
     expect(settings).toContain('背景颜色')
     expect(settings).toContain(':aria-pressed="selectedAvatarEmoji === idx"')
     expect(settings).toContain(':aria-pressed="selectedAvatarColor === idx"')

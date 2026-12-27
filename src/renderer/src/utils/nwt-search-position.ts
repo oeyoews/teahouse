@@ -6,11 +6,11 @@ type Bubble = { id: string; sourceId?: string; text: string; file?: unknown }
 /** 一条原生图文消息会拆成多个气泡，定位到包含关键词的文字段。 */
 export function nwtHitBubbleId(bubbles: readonly Bubble[], id: string, query: string): string {
   const terms = searchTerms(query.toLowerCase())
-  const parts = bubbles.filter(m => (m.sourceId ?? m.id) === id)
-  const hit = parts.find(m => {
+  const parts = bubbles.filter((m) => (m.sourceId ?? m.id) === id)
+  const hit = parts.find((m) => {
     if (m.file) return true
     const text = m.text.toLowerCase()
-    return text && (!terms.length || terms.some(t => text.includes(t)))
+    return text && (!terms.length || terms.some((t) => text.includes(t)))
   })
   return (hit ?? parts[0])?.id ?? ''
 }
@@ -21,7 +21,9 @@ export function centerNwtHit(el: HTMLElement, row: HTMLElement) {
   const moved = () => el.scrollTop !== scrollTop || !el.contains(row)
   function align() {
     if (moved()) return
-    el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top -
+    el.scrollTop +=
+      row.getBoundingClientRect().top -
+      el.getBoundingClientRect().top -
       Math.max(0, (chatVisibleHeight(el) - row.offsetHeight) / 2)
     scrollTop = el.scrollTop
   }

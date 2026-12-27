@@ -19,8 +19,13 @@ describe('图片原生文字层布局', () => {
     const result = layoutImageTextLines(boxes, measure)
     expect(result.map((item) => item.text)).toEqual(['AB  CD', '茶话间 OCR'])
     expect(result[0].style).toMatchObject({
-      left: '20px', top: '0px', width: '100px', height: '19px', fontSize: '16px',
-      lineHeight: '19px', transform: `scale(2, ${16 / 19})`
+      left: '20px',
+      top: '0px',
+      width: '100px',
+      height: '19px',
+      fontSize: '16px',
+      lineHeight: '19px',
+      transform: `scale(2, ${16 / 19})`
     })
     expect(measure).toHaveBeenCalledTimes(2)
     expect(result[1].style.top).toBe('20px')
@@ -28,10 +33,20 @@ describe('图片原生文字层布局', () => {
 
   it('补偿实际文字盒的左右和基线偏移，行高变化后仍贴合目标位置', () => {
     const boxes = getImageTextLineBoxes([line('茶话间 OCR', 5)], 400, 300)
-    const result = layoutImageTextLines(boxes, () => ({ width: 125, height: 20, offsetX: 2, offsetY: -3 }))
+    const result = layoutImageTextLines(boxes, () => ({
+      width: 125,
+      height: 20,
+      offsetX: 2,
+      offsetY: -3
+    }))
     expect(result[0].style).toMatchObject({
-      left: '16.8px', top: '100.8px', width: '125px', height: '20px',
-      fontSize: '16px', lineHeight: '20px', transform: 'scale(1.6, 0.8)'
+      left: '16.8px',
+      top: '100.8px',
+      width: '125px',
+      height: '20px',
+      fontSize: '16px',
+      lineHeight: '20px',
+      transform: 'scale(1.6, 0.8)'
     })
     // 变换后的原生盒为 x=20、y=100、宽200、高16。
     expect(16.8 + 2 * 1.6).toBe(20)
@@ -49,18 +64,39 @@ describe('图片原生文字层布局', () => {
       line('字'.repeat(2001))
     ]
     const boxes = getImageTextLineBoxes([...invalid, valid], 400, 300)
-    expect(layoutImageTextLines(boxes, () => ({ width: 200, height: 19, offsetX: 0, offsetY: -1.5 })).map((item) => item.text)).toEqual([valid.text])
+    expect(
+      layoutImageTextLines(boxes, () => ({
+        width: 200,
+        height: 19,
+        offsetX: 0,
+        offsetY: -1.5
+      })).map((item) => item.text)
+    ).toEqual([valid.text])
     expect(getImageTextLineBoxes([valid], NaN, 300)).toEqual([])
-    expect(getImageTextLineBoxes(Array.from({ length: 5001 }, () => valid), 400, 300)).toEqual([])
-    expect(layoutImageTextLines(boxes, () => ({ width: 0, height: 19, offsetX: 0, offsetY: -1.5 }))).toEqual([])
-    expect(layoutImageTextLines(boxes, () => ({ width: 200, height: 0, offsetX: 0, offsetY: -1.5 }))).toEqual([])
-    expect(layoutImageTextLines(boxes, () => ({ width: 200, height: 19, offsetX: NaN, offsetY: -1.5 }))).toEqual([])
+    expect(
+      getImageTextLineBoxes(
+        Array.from({ length: 5001 }, () => valid),
+        400,
+        300
+      )
+    ).toEqual([])
+    expect(
+      layoutImageTextLines(boxes, () => ({ width: 0, height: 19, offsetX: 0, offsetY: -1.5 }))
+    ).toEqual([])
+    expect(
+      layoutImageTextLines(boxes, () => ({ width: 200, height: 0, offsetX: 0, offsetY: -1.5 }))
+    ).toEqual([])
+    expect(
+      layoutImageTextLines(boxes, () => ({ width: 200, height: 19, offsetX: NaN, offsetY: -1.5 }))
+    ).toEqual([])
     expect(layoutImageTextLines(boxes, () => undefined)).toEqual([])
   })
 
   it('千行长文本只生成千个行布局，每行只读取一次测量结果', () => {
     const measure = vi.fn(() => ({ width: 800, height: 19, offsetX: 0, offsetY: -1.5 }))
-    const lines = Array.from({ length: 1000 }, (_, index) => line('中文 English '.repeat(20), index))
+    const lines = Array.from({ length: 1000 }, (_, index) =>
+      line('中文 English '.repeat(20), index)
+    )
     const result = layoutImageTextLines(getImageTextLineBoxes(lines, 400, 20000), measure)
     expect(result).toHaveLength(1000)
     expect(measure).toHaveBeenCalledTimes(1000)

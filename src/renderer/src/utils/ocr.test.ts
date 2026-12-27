@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  getOcrResultText,
-  getSelectedOcrText,
-  type OcrToken
-} from './ocr'
+import { getOcrResultText, getSelectedOcrText, type OcrToken } from './ocr'
 
 function token(
   id: string,
@@ -19,7 +15,12 @@ function token(
     wordIndex,
     tokenIndex,
     confidence: 90,
-    bbox: { x0: tokenIndex * 10, y0: lineIndex * 10, x1: tokenIndex * 10 + 8, y1: lineIndex * 10 + 8 }
+    bbox: {
+      x0: tokenIndex * 10,
+      y0: lineIndex * 10,
+      x1: tokenIndex * 10 + 8,
+      y1: lineIndex * 10 + 8
+    }
   }
 }
 
@@ -57,8 +58,9 @@ describe('ocr utils', () => {
       token('c', '茶', 1, 0, 2)
     ]
 
-    expect(getOcrResultText({ text: '  第一行\n第二行  ', tokens: [], lines: [], scale: 1 })).toBe('第一行\n第二行')
+    expect(getOcrResultText({ text: '  第一行\n第二行  ', tokens: [], lines: [], scale: 1 })).toBe(
+      '第一行\n第二行'
+    )
     expect(getOcrResultText({ text: '', tokens, lines: [], scale: 1 })).toBe('PANTRY OCR\n茶话')
   })
-
 })

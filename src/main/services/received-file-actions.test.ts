@@ -5,16 +5,24 @@ import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { accessReceivedFile } from './received-file-actions'
 
-const shell = { openPath: vi.fn(async () => ''), openExternal: vi.fn(async () => {}), showItemInFolder: vi.fn() }
+const shell = {
+  openPath: vi.fn(async () => ''),
+  openExternal: vi.fn(async () => {}),
+  showItemInFolder: vi.fn()
+}
 let folder: string
-beforeEach(async () => { vi.clearAllMocks(); folder = await mkdtemp(join(tmpdir(), 'teahouse-saved-')) })
+beforeEach(async () => {
+  vi.clearAllMocks()
+  folder = await mkdtemp(join(tmpdir(), 'teahouse-saved-'))
+})
 afterEach(() => rm(folder, { recursive: true, force: true }))
 
 it('hands the actual received document and its location to the operating system', async () => {
   const path = join(folder, '工作记录 (1) #2.txt')
   await writeFile(path, 'contents')
   expect(await accessReceivedFile(path, 'open', shell)).toBe('ok')
-  if (process.platform === 'linux') expect(shell.openExternal).toHaveBeenCalledWith(pathToFileURL(path).href)
+  if (process.platform === 'linux')
+    expect(shell.openExternal).toHaveBeenCalledWith(pathToFileURL(path).href)
   else expect(shell.openPath).toHaveBeenCalledWith(path)
   expect(await accessReceivedFile(path, 'reveal', shell)).toBe('ok')
   expect(shell.showItemInFolder).toHaveBeenCalledWith(path)

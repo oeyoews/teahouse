@@ -86,7 +86,9 @@ describe('图片预览与派生缓存', () => {
 
     expect(await service.cacheThumbnail('transfer-a', exactBuffer(webp(320, 180)))).toBe(true)
     expect(await service.cacheThumbnail('transfer-b', exactBuffer(webp(321, 180)))).toBe(false)
-    expect(await service.cacheThumbnail('transfer-c', exactBuffer(webp(320, 180, true)))).toBe(false)
+    expect(await service.cacheThumbnail('transfer-c', exactBuffer(webp(320, 180, true)))).toBe(
+      false
+    )
     expect(await service.cacheThumbnail('transfer-d', new ArrayBuffer(1024 * 1024 + 1))).toBe(false)
     expect(await service.hasThumbnail('transfer-a')).toBe(true)
     expect(await readdir(thumbs)).toEqual([

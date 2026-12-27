@@ -24,8 +24,13 @@ async function move(step: 1 | -1): Promise<void> {
   await nextTick()
   const items = Array.from(panel.value?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])
   if (!items.length) return
-  const current = items.findIndex(item => item === document.activeElement)
-  const next = current === -1 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length
+  const current = items.findIndex((item) => item === document.activeElement)
+  const next =
+    current === -1
+      ? step > 0
+        ? 0
+        : items.length - 1
+      : (current + step + items.length) % items.length
   items[next].focus({ preventScroll: true })
 }
 
@@ -53,23 +58,34 @@ async function copyAddress(): Promise<void> {
 
 <template>
   <div ref="root" class="more" @keydown="onKey">
-    <button ref="trigger" type="button" class="icon-control more-button"
-      :aria-expanded="open" :aria-label="tr('更多操作')" :title="tr('更多操作')"
-      @click="open ? close() : move(1)">
+    <button
+      ref="trigger"
+      type="button"
+      class="icon-control more-button"
+      :aria-expanded="open"
+      :aria-label="tr('更多操作')"
+      :title="tr('更多操作')"
+      @click="open ? close() : move(1)"
+    >
       <PantryIcon name="more" :size="22" />
     </button>
     <div v-show="open" ref="panel" class="more-panel" role="group" :aria-label="tr('更多操作')">
       <slot :close="close" />
       <button v-if="ip" type="button" :title="tr('复制 IP 地址')" @click="copyAddress">
         <PantryIcon name="copy" />
-        <span class="ip">{{ ip }}<small role="status">{{ feedback || tr('复制 IP 地址') }}</small></span>
+        <span class="ip"
+          >{{ ip }}<small role="status">{{ feedback || tr('复制 IP 地址') }}</small></span
+        >
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.more { position: relative; display: flex; }
+.more {
+  position: relative;
+  display: flex;
+}
 .more-panel {
   position: absolute;
   top: calc(100% + 6px);
@@ -99,8 +115,20 @@ async function copyAddress(): Promise<void> {
   text-align: left;
   cursor: pointer;
 }
-.more-panel :deep(button:hover) { background: var(--surface-hover); }
-.more-panel :deep(button:is(:disabled, [aria-disabled='true'])) { color: var(--text-3); cursor: default; }
-.ip { font-variant-numeric: tabular-nums; }
-.ip small { display: block; margin-top: 2px; color: var(--text-2); font-size: var(--font-xs); }
+.more-panel :deep(button:hover) {
+  background: var(--surface-hover);
+}
+.more-panel :deep(button:is(:disabled, [aria-disabled='true'])) {
+  color: var(--text-3);
+  cursor: default;
+}
+.ip {
+  font-variant-numeric: tabular-nums;
+}
+.ip small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--font-xs);
+}
 </style>

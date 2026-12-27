@@ -40,7 +40,9 @@
   align-items: center;
   gap: 10px;
 }
-.head > .title-text { flex: 1; }
+.head > .title-text {
+  flex: 1;
+}
 
 .subtitle {
   display: block;
@@ -83,18 +85,30 @@
   padding-top: 10px;
 }
 /* 历史定位时还要放下结果位置和返回入口，窄窗口分两行保留姓名与同名标识。 */
-.inline-titlebar .head:has(.history-position) { gap: 6px; }
+.inline-titlebar .head:has(.history-position) {
+  gap: 6px;
+}
 @container (max-width: 460px) {
   .inline-titlebar .head:has(.history-position) .title-text {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
   }
-  .inline-titlebar .head:has(.history-position) .title { line-height: 1.15; }
-  .head-actions { gap: 4px; }
-  .title-text { gap: 6px; }
-  .title { font-size: 17px; }
-  .subtitle { font-size: var(--font-sm); }
+  .inline-titlebar .head:has(.history-position) .title {
+    line-height: 1.15;
+  }
+  .head-actions {
+    gap: 4px;
+  }
+  .title-text {
+    gap: 6px;
+  }
+  .title {
+    font-size: 17px;
+  }
+  .subtitle {
+    font-size: var(--font-sm);
+  }
 }
 
 .input-area {
@@ -108,8 +122,13 @@
   pointer-events: none;
   z-index: 3;
 }
-.chat-navigation.active ~ .input-area { max-height: calc(100% - 188px); }
-.input-area > :not(.input-bar) { flex-shrink: 0; pointer-events: auto; }
+.chat-navigation.active ~ .input-area {
+  max-height: calc(100% - 188px);
+}
+.input-area > :not(.input-bar) {
+  flex-shrink: 0;
+  pointer-events: auto;
+}
 .input-area > :is(.tool-hint, .counter, .notice, .contextual, .invite-state) {
   align-self: flex-start;
   max-width: 100%;
@@ -117,11 +136,25 @@
   border-radius: var(--radius-control);
   background: var(--material-strong);
 }
-.tool-hint { color: var(--text-2); font-size: var(--font-xs); }
-.resume-format { display: inline-flex; align-items: center; gap: 5px; border: 0; color: var(--primary); cursor: pointer; }
-.resume-format:hover { text-decoration: underline; }
+.tool-hint {
+  color: var(--text-2);
+  font-size: var(--font-xs);
+}
+.resume-format {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  color: var(--primary);
+  cursor: pointer;
+}
+.resume-format:hover {
+  text-decoration: underline;
+}
 @media (max-height: 550px) {
-  .input-area { margin: 0 10px 10px; }
+  .input-area {
+    margin: 0 10px 10px;
+  }
 }
 
 .input {
@@ -136,7 +169,8 @@
 }
 
 /* 首行在微软雅黑下保留顶部空隙。文本和 emoji 镜像需完全对齐（决议 #61）。 */
-.input, .input-mirror {
+.input,
+.input-mirror {
   padding: var(--composer-pad) 0;
   color: var(--text-1);
   font-size: var(--chat-font-size, 15px);

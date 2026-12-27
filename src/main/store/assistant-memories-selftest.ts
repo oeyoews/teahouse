@@ -16,7 +16,8 @@ import { MsgRepo } from './msg-repo'
 export async function verifyAssistantMemories(): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), 'pantry-memories-'))
   const db = openMemoryDatabase()
-  const inputs: string[] = [], chats: string[] = []
+  const inputs: string[] = [],
+    chats: string[] = []
   const model = mockSearchModel()
   const server = createServer(async (req, res) => {
     let body = ''
@@ -26,13 +27,20 @@ export async function verifyAssistantMemories(): Promise<void> {
     if (req.url === '/v1/embeddings') {
       const texts: string[] = JSON.parse(body).input
       inputs.push(...texts)
-      const data = texts.map((text, index) => ({ index, embedding: /访客|登录/.test(text) ? [1, 0] : [0, 1] }))
+      const data = texts.map((text, index) => ({
+        index,
+        embedding: /访客|登录/.test(text) ? [1, 0] : [0, 1]
+      }))
       res.end(JSON.stringify({ data }))
     } else {
       const turn = model.respond(body)
       if (turn) return res.end(turn)
       chats.push(body)
-      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: '已核对' }, finish_reason: 'stop' }] }))
+      res.end(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: '已核对' }, finish_reason: 'stop' }]
+        })
+      )
     }
   })
   try {
@@ -41,41 +49,91 @@ export async function verifyAssistantMemories(): Promise<void> {
     const address = server.address()
     assert(address && typeof address !== 'string')
     const chat: AssistantEndpoint = {
-      protocol: 'chat', baseUrl: 'http://127.0.0.1:' + address.port, model: 'test', effort: 'default', adaptive: false
+      protocol: 'chat',
+      baseUrl: 'http://127.0.0.1:' + address.port,
+      model: 'test',
+      effort: 'default',
+      adaptive: false
     }
     let temporary = false
-    const open = async (id = 'self') => new AssistantService({
-      config: await AssistantConfig.open(dir), database: () => db, temporaryStorage: () => temporary,
-      nameOf: () => '陈思远', selfName: () => '周宁', selfId: () => id, adapterAddress: () => undefined,
-      updated: () => {}, unread: () => {}
-    })
+    const open = async (id = 'self') =>
+      new AssistantService({
+        config: await AssistantConfig.open(dir),
+        database: () => db,
+        temporaryStorage: () => temporary,
+        nameOf: () => '陈思远',
+        selfName: () => '周宁',
+        selfId: () => id,
+        adapterAddress: () => undefined,
+        updated: () => {},
+        unread: () => {}
+      })
     let service = await open()
     const list = () => service.memories({ action: 'list' })
-    const messages = new MsgRepo(db), convs = new ConvRepo(db)
-    const convId = convs.ensureGroup('project'), other = convs.ensureGroup('other')
+    const messages = new MsgRepo(db),
+      convs = new ConvRepo(db)
+    const convId = convs.ensureGroup('project'),
+      other = convs.ensureGroup('other')
     const ref = (msgId: string) => {
       const { conv_id, seq, ts } = messages.get(msgId)!
       return { convId: conv_id, msgId, seq, ts }
     }
-    const msg = { convId, kind: 'text', status: 'sent', senderId: 'chen', isMine: false, ts: Date.now() } as const
+    const msg = {
+      convId,
+      kind: 'text',
+      status: 'sent',
+      senderId: 'chen',
+      isMine: false,
+      ts: Date.now()
+    } as const
     const original = '访客账号的权限还在审批。'
-    messages.insert({ ...msg, id: 'access', ts: new Date().setHours(0, 0, 0, 0) - 1, content: original })
+    messages.insert({
+      ...msg,
+      id: 'access',
+      ts: new Date().setHours(0, 0, 0, 0) - 1,
+      content: original
+    })
     const source = ref('access')
-    const remember = { action: 'remember', source }, forget = { action: 'forget', source }
+    const remember = { action: 'remember', source },
+      forget = { action: 'forget', source }
     assert.throws(list, /disabled/)
     assert.throws(() => service.memories(remember), /disabled/)
-    await service.save({ revision: 0, enabled: true, chat, embedding: { ...chat, protocol: 'embedding' } })
-    for (const invalid of [null, { action: 'add', source }, { action: 'remember' }, { ...forget, source: { ...source, seq: NaN } }]) {
+    await service.save({
+      revision: 0,
+      enabled: true,
+      chat,
+      embedding: { ...chat, protocol: 'embedding' }
+    })
+    for (const invalid of [
+      null,
+      { action: 'add', source },
+      { action: 'remember' },
+      { ...forget, source: { ...source, seq: NaN } }
+    ]) {
       assert.throws(() => service.memories(invalid), /parameters/)
     }
-    const sample = { ...msg, convId: other }, limit = '字'.repeat(1398) + '🙂'
+    const sample = { ...msg, convId: other },
+      limit = '字'.repeat(1398) + '🙂'
     messages.insert({ ...sample, id: 'limit', content: limit })
     messages.insert({ ...sample, id: 'long', content: '字' + limit })
     messages.insert({ ...sample, id: 'failed', status: 'failed', content: '发送失败' })
-    messages.insert({ ...sample, id: 'file', kind: 'file', content: '', fileRef: '{"name":"清单.pdf"}' })
+    messages.insert({
+      ...sample,
+      id: 'file',
+      kind: 'file',
+      content: '',
+      fileRef: '{"name":"清单.pdf"}'
+    })
     messages.insert({ ...sample, id: 'system', kind: 'system', content: '入群通知' })
-    for (const invalid of [ref('long'), ref('failed'), ref('file'), ref('system'), { ...source, convId: other },
-      { ...source, seq: source.seq + 1 }, { ...source, ts: source.ts + 1 }]) {
+    for (const invalid of [
+      ref('long'),
+      ref('failed'),
+      ref('file'),
+      ref('system'),
+      { ...source, convId: other },
+      { ...source, seq: source.seq + 1 },
+      { ...source, ts: source.ts + 1 }
+    ]) {
       assert.throws(() => service.memories({ ...remember, source: invalid }), /stale/)
     }
     const boundary = { ...remember, source: ref('limit') }
@@ -85,12 +143,21 @@ export async function verifyAssistantMemories(): Promise<void> {
     assert.throws(() => service.memories(boundary), /stale/)
 
     // 只接受定位信息。原话和发言人来自数据库，磁盘只存引用和校验信息。
-    const saved = service.memories({ ...remember, source: { ...source, text: '伪造正文', sender: '伪造姓名' } })
+    const saved = service.memories({
+      ...remember,
+      source: { ...source, text: '伪造正文', sender: '伪造姓名' }
+    })
     assert.deepEqual(saved[0].source, { ...source, sender: '陈思远', text: original })
     assert(saved[0].createdAt > 0)
     assert.deepEqual(service.memories(remember), saved)
-    assert.throws(() => service.memories({ ...forget, source: { ...source, ts: source.ts + 1 } }), /stale/)
-    const file = join(dir, 'assistant-memories-' + createHash('sha256').update('self').digest('hex') + '.json')
+    assert.throws(
+      () => service.memories({ ...forget, source: { ...source, ts: source.ts + 1 } }),
+      /stale/
+    )
+    const file = join(
+      dir,
+      'assistant-memories-' + createHash('sha256').update('self').digest('hex') + '.json'
+    )
     const json = readFileSync(file, 'utf8')
     assert.match(json, /access/)
     assert.doesNotMatch(json, /访客|陈思远|伪造/)
@@ -110,13 +177,24 @@ export async function verifyAssistantMemories(): Promise<void> {
 
     // 原话已在最近 64 条之外，只有另一群部分命中「外部」，也不会通过相邻消息带出原话。
     const correction = '更正，审批顺延到周五。'
-    messages.insert({ ...msg, id: 'postpone', ts: source.ts, replyTo: source.msgId, content: correction })
-    for (let i = 0; i < 70; i++) messages.insert({ ...msg, id: 'recent' + i, content: '会议室预订 ' + i })
+    messages.insert({
+      ...msg,
+      id: 'postpone',
+      ts: source.ts,
+      replyTo: source.msgId,
+      content: correction
+    })
+    for (let i = 0; i < 70; i++)
+      messages.insert({ ...msg, id: 'recent' + i, content: '会议室预订 ' + i })
     const noise = '外部大楼周末检修。'
     messages.insert({ ...msg, id: 'noise', convId: other, content: noise })
     const question = '群里说外部同事能登录了吗？'
     const ask = async (text: string, scope?: string) => {
-      const answer = await service.run(1, { id: 'memory', task: 'ask', text, convId: scope }, () => {})
+      const answer = await service.run(
+        1,
+        { id: 'memory', task: 'ask', text, convId: scope },
+        () => {}
+      )
       assert(answer.ok)
       if (!answer.value.sources.length && answer.value.search === 'local') {
         assert.equal(chats.length, 0)
@@ -127,9 +205,11 @@ export async function verifyAssistantMemories(): Promise<void> {
     }
     const withoutOriginal = async (text: string, scope?: string) => {
       const answer = await ask(text, scope)
-      assert(!answer.inputs.some(text => text.includes(original)) && !answer.prompt.includes(original))
+      assert(
+        !answer.inputs.some((text) => text.includes(original)) && !answer.prompt.includes(original)
+      )
       assert(!answer.prompt.includes(correction))
-      assert(!answer.sources.some(s => s.msgId === source.msgId))
+      assert(!answer.sources.some((s) => s.msgId === source.msgId))
     }
     const writing = await ask('帮我写一条通知，提醒外部同事登录')
     assert.deepEqual(writing.inputs, [])
@@ -143,7 +223,10 @@ export async function verifyAssistantMemories(): Promise<void> {
     // 访客权限已命中，不能再把只匹配「外部」的其他聊天发给两个服务。
     assert(!first.inputs.includes(noise) && !first.prompt.includes(noise))
     assert(first.prompt.includes(correction))
-    assert.deepEqual(first.sources.filter(s => s.msgId === source.msgId), [saved[0].source])
+    assert.deepEqual(
+      first.sources.filter((s) => s.msgId === source.msgId),
+      [saved[0].source]
+    )
     const follow = '请问' + question
     const second = await ask(follow)
     assert.deepEqual(second.inputs, [follow])
@@ -152,7 +235,11 @@ export async function verifyAssistantMemories(): Promise<void> {
 
     // 忘记后缓存不能单独召回原话，但正常全文查找、个人待办和原消息不受影响。
     const todos = service.todos({ action: 'add', source })
-    const rewriting = service.run(1, { id: 'parallel', task: 'rewrite', convId, text: '已核对' }, () => {})
+    const rewriting = service.run(
+      1,
+      { id: 'parallel', task: 'rewrite', convId, text: '已核对' },
+      () => {}
+    )
     assert.deepEqual(service.memories(forget), [])
     assert((await rewriting).ok)
     assert.equal(chats.length, 1)
@@ -166,7 +253,9 @@ export async function verifyAssistantMemories(): Promise<void> {
     assert.throws(() => service.memories(remember), /excluded/)
     await withoutOriginal(question)
     await withoutOriginal('谁发过访客账号？')
-    model.verify(/权限还在审批|审批顺延|会议室预订|外部大楼周末检修|清单\.pdf|入群通知|发送失败|字{10}/)
+    model.verify(
+      /权限还在审批|审批顺延|会议室预订|外部大楼周末检修|清单\.pdf|入群通知|发送失败|字{10}/
+    )
     await service.save({ revision: service.view().revision, excluded: [] })
     service = await open()
     assert.deepEqual(list(), [])

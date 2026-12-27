@@ -12,15 +12,29 @@ const PROCESS_TIMEOUT_MS = 2500
 const MAX_PROCESS_OUTPUT = 4 * 1024 * 1024
 
 const ports = {
-  native: [['udp', NWT_DISCOVERY_PORT], ['udp', NWT_ENET_PORT]],
-  ipmsg: [['udp', IPMSG_PORT], ['tcp', IPMSG_PORT], ['udp', NWT_DISCOVERY_PORT]]
+  native: [
+    ['udp', NWT_DISCOVERY_PORT],
+    ['udp', NWT_ENET_PORT]
+  ],
+  ipmsg: [
+    ['udp', IPMSG_PORT],
+    ['tcp', IPMSG_PORT],
+    ['udp', NWT_DISCOVERY_PORT]
+  ]
 } as const
 
 type PortKind = 'udp' | 'tcp'
 export type PortProbe = (kind: PortKind, port: number) => Promise<'free' | 'busy' | 'unavailable'>
 export type ProcessEnumerator = () => Promise<'unavailable' | 'clear' | 'client-running'>
 
-const canonicalNames = new Set(['shiyeline.exe', '内网通.exe', 'neiwangtong.exe', 'shiyeline', '内网通', 'neiwangtong'])
+const canonicalNames = new Set([
+  'shiyeline.exe',
+  '内网通.exe',
+  'neiwangtong.exe',
+  'shiyeline',
+  '内网通',
+  'neiwangtong'
+])
 const wineNames = new Set(['wine', 'wine64', 'wine-preloader', 'wine64-preloader'])
 
 function basenameBoth(path: string): string {
@@ -77,7 +91,10 @@ export function wineRunsClient(args: string): boolean {
   return !!executable && isCanonicalClientImage(executable)
 }
 
-export interface PosixProcessRow { pid: number; comm: string }
+export interface PosixProcessRow {
+  pid: number
+  comm: string
+}
 
 export function parsePosixProcessList(output: string): PosixProcessRow[] | null {
   if (!output.trim()) return null
@@ -93,12 +110,16 @@ export function parsePosixProcessList(output: string): PosixProcessRow[] | null 
   return rows
 }
 
-export function selectWineClientPids(rows: PosixProcessRow[]): { direct: boolean; winePids: number[] } {
+export function selectWineClientPids(rows: PosixProcessRow[]): {
+  direct: boolean
+  winePids: number[]
+} {
   const winePids: number[] = []
   for (const row of rows) {
     const name = basenameBoth(row.comm)
     if (canonicalNames.has(name)) return { direct: true, winePids: [] }
-    if (wineNames.has(name) || /^wine(?:64)?(?:-preloader)?\.exe$/.test(name)) winePids.push(row.pid)
+    if (wineNames.has(name) || /^wine(?:64)?(?:-preloader)?\.exe$/.test(name))
+      winePids.push(row.pid)
   }
   return { direct: false, winePids }
 }
@@ -115,17 +136,24 @@ export function parseWindowsTasklist(output: string): string[] | null {
 }
 
 function execText(command: string, args: string[]): Promise<string | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     try {
-      execFile(command, args, {
-        timeout: PROCESS_TIMEOUT_MS,
-        maxBuffer: MAX_PROCESS_OUTPUT,
-        windowsHide: true
-      }, (error, stdout) => {
-        if (error) resolve(null)
-        else resolve(stdout)
-      })
-    } catch { resolve(null) }
+      execFile(
+        command,
+        args,
+        {
+          timeout: PROCESS_TIMEOUT_MS,
+          maxBuffer: MAX_PROCESS_OUTPUT,
+          windowsHide: true
+        },
+        (error, stdout) => {
+          if (error) resolve(null)
+          else resolve(stdout)
+        }
+      )
+    } catch {
+      resolve(null)
+    }
   })
 }
 
@@ -172,15 +200,22 @@ async function enumeratePosixClient(): Promise<'unavailable' | 'clear' | 'client
   if (!found.winePids.length) return 'clear'
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const argsOutput = await execText(command, ['-ww', '-p', found.winePids.join(','), '-o', 'pid=,args='])
+    const argsOutput = await execText(command, [
+      '-ww',
+      '-p',
+      found.winePids.join(','),
+      '-o',
+      'pid=,args='
+    ])
     const argsRows = argsOutput === null ? null : parsePidArguments(argsOutput)
-    const present = argsRows ? found.winePids.filter(pid => argsRows.has(pid)) : []
+    const present = argsRows ? found.winePids.filter((pid) => argsRows.has(pid)) : []
     if (argsRows && present.length) {
-      const missing = found.winePids.filter(pid => !argsRows.has(pid))
+      const missing = found.winePids.filter((pid) => !argsRows.has(pid))
       if (missing.length) {
         const refreshedRows = await readPosixRows(command)
         if (!refreshedRows) return 'unavailable'
-        if (missing.some(pid => refreshedRows.some(row => row.pid === pid))) return 'unavailable'
+        if (missing.some((pid) => refreshedRows.some((row) => row.pid === pid)))
+          return 'unavailable'
       }
       let sawEmpty = false
       for (const pid of present) {
@@ -210,18 +245,26 @@ async function enumeratePosixClient(): Promise<'unavailable' | 'clear' | 'client
 export const defaultProcessEnumerator: ProcessEnumerator = () =>
   process.platform === 'win32' ? enumerateWindowsClient() : enumeratePosixClient()
 
-async function probeAddress(kind: PortKind, port: number, address: string): Promise<'free' | 'busy' | 'unavailable'> {
+async function probeAddress(
+  kind: PortKind,
+  port: number,
+  address: string
+): Promise<'free' | 'busy' | 'unavailable'> {
   try {
     if (kind === 'udp') {
       const socket = createSocket({ type: 'udp4', reuseAddr: false })
-      return await new Promise(resolve => {
+      return await new Promise((resolve) => {
         let settled = false
         const finish = (result: 'free' | 'busy' | 'unavailable') => {
           if (settled) return
           settled = true
-          try { socket.close(() => resolve(result)) } catch { resolve(result) }
+          try {
+            socket.close(() => resolve(result))
+          } catch {
+            resolve(result)
+          }
         }
-        socket.once('error', error => {
+        socket.once('error', (error) => {
           finish((error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'busy' : 'unavailable')
         })
         try {
@@ -231,16 +274,19 @@ async function probeAddress(kind: PortKind, port: number, address: string): Prom
         }
       })
     }
-    const server = createServer(socket => socket.destroy())
-    return await new Promise(resolve => {
+    const server = createServer((socket) => socket.destroy())
+    return await new Promise((resolve) => {
       let settled = false
       const finish = (result: 'free' | 'busy' | 'unavailable') => {
         if (settled) return
         settled = true
-        if (!server.listening) { resolve(result); return }
+        if (!server.listening) {
+          resolve(result)
+          return
+        }
         server.close(() => resolve(result))
       }
-      server.once('error', error => {
+      server.once('error', (error) => {
         finish((error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? 'busy' : 'unavailable')
       })
       try {
@@ -254,7 +300,10 @@ async function probeAddress(kind: PortKind, port: number, address: string): Prom
   }
 }
 
-export async function probeFixedPort(kind: PortKind, port: number): Promise<'free' | 'busy' | 'unavailable'> {
+export async function probeFixedPort(
+  kind: PortKind,
+  port: number
+): Promise<'free' | 'busy' | 'unavailable'> {
   const wildcard = await probeAddress(kind, port, '0.0.0.0')
   if (wildcard !== 'free') return wildcard
   // A wildcard bind can coexist with an interface-bound socket on Windows and macOS.
@@ -278,7 +327,8 @@ export async function probeFixedPort(kind: PortKind, port: number): Promise<'fre
 function issueForPort(mode: NwtMode, kind: PortKind, port: number): NwtEnableIssue {
   if (port === NWT_DISCOVERY_PORT) return 'udp-9011-busy'
   if (port === NWT_ENET_PORT) return 'udp-9012-busy'
-  if (mode === 'ipmsg' && port === IPMSG_PORT) return kind === 'udp' ? 'udp-2425-busy' : 'tcp-2425-busy'
+  if (mode === 'ipmsg' && port === IPMSG_PORT)
+    return kind === 'udp' ? 'udp-2425-busy' : 'tcp-2425-busy'
   return 'check-unavailable'
 }
 

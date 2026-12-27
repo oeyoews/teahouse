@@ -14,10 +14,17 @@ afterEach(() => {
 function fixture(packageVersion = '1.2.3', lockVersion = packageVersion) {
   const root = mkdtempSync(join(tmpdir(), 'pantry-version-check-'))
   roots.push(root)
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'pantry', version: packageVersion }))
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ name: 'pantry', version: packageVersion })
+  )
   writeFileSync(
     join(root, 'package-lock.json'),
-    JSON.stringify({ name: 'pantry', version: lockVersion, packages: { '': { name: 'pantry', version: lockVersion } } })
+    JSON.stringify({
+      name: 'pantry',
+      version: lockVersion,
+      packages: { '': { name: 'pantry', version: lockVersion } }
+    })
   )
   return root
 }
@@ -36,7 +43,7 @@ describe('checkVersionConsistency', () => {
     for (const [target, suffixes] of Object.entries(targets)) {
       const folder = join(dir, target)
       mkdirSync(folder, { recursive: true })
-      const lines = suffixes.map(suffix => {
+      const lines = suffixes.map((suffix) => {
         const name = `Teahouse-1.2.3-${suffix}`
         writeFileSync(join(folder, name), suffix)
         return `${createHash('sha256').update(suffix).digest('hex')}  ${name}`
@@ -47,11 +54,13 @@ describe('checkVersionConsistency', () => {
     writeFileSync(join(dir, 'win7-x64', 'Teahouse-1.2.3-win-x64-setup.exe'), 'changed')
     rmSync(join(dir, 'mac-arm64', 'Teahouse-1.2.3-mac-arm64.dmg'))
     writeFileSync(join(dir, 'unexpected.txt'), 'other')
-    expect(await checkReleaseArtifacts(dir, '1.2.3')).toEqual(expect.arrayContaining([
-      'SHA-256 清单与安装包不符：SHA256SUMS-win7-x64.txt',
-      '缺少安装包：Teahouse-1.2.3-mac-arm64.dmg',
-      '未列入发布的文件：unexpected.txt'
-    ]))
+    expect(await checkReleaseArtifacts(dir, '1.2.3')).toEqual(
+      expect.arrayContaining([
+        'SHA-256 清单与安装包不符：SHA256SUMS-win7-x64.txt',
+        '缺少安装包：Teahouse-1.2.3-mac-arm64.dmg',
+        '未列入发布的文件：unexpected.txt'
+      ])
+    )
   })
 
   it('package、lock、tag 与产物版本一致时通过', () => {

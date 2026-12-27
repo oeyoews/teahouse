@@ -17,8 +17,15 @@ describe('消息行显示逻辑', () => {
   })
 
   const sent: MessageView = {
-    id: 'a', convId: 'single:peer', senderId: 'self', isMine: true, kind: 'text', text: '你好',
-    ts: new Date(2026, 0, 1, 12).getTime(), seq: 1, status: 'sent'
+    id: 'a',
+    convId: 'single:peer',
+    senderId: 'self',
+    isMine: true,
+    kind: 'text',
+    text: '你好',
+    ts: new Date(2026, 0, 1, 12).getTime(),
+    seq: 1,
+    status: 'sent'
   }
   const next: MessageView = { ...sent, id: 'b', seq: 2, ts: sent.ts + 120_000 }
 
@@ -43,9 +50,18 @@ describe('消息行显示逻辑', () => {
 
   it('引用、系统、附件及所有非成功状态均截断前后分组', () => {
     const boundaries: Partial<MessageView>[] = [
-      { replyTo: 'quoted' }, { kind: 'system' }, { kind: 'file' }, { kind: 'pk' }, { kind: 'image' },
-      { kind: 'sticker' }, { status: 'sending' }, { status: 'queued' }, { status: 'recalled' },
-      { status: 'unconfirmed' }, { status: 'canceled' }, { status: 'failed' }
+      { replyTo: 'quoted' },
+      { kind: 'system' },
+      { kind: 'file' },
+      { kind: 'pk' },
+      { kind: 'image' },
+      { kind: 'sticker' },
+      { status: 'sending' },
+      { status: 'queued' },
+      { status: 'recalled' },
+      { status: 'unconfirmed' },
+      { status: 'canceled' },
+      { status: 'failed' }
     ]
     for (const boundary of boundaries) {
       expect(continuesText(sent, { ...next, ...boundary })).toBe(false)
@@ -70,7 +86,9 @@ describe('消息行显示逻辑', () => {
     expect(messageStatusHint('text', 'failed')).toBe('发送失败，点击重发')
     try {
       await setLanguage('en')
-      expect(messageStatusHint('text', 'unconfirmed')).toBe("Delivery unconfirmed. This message won't be resent automatically.")
+      expect(messageStatusHint('text', 'unconfirmed')).toBe(
+        "Delivery unconfirmed. This message won't be resent automatically."
+      )
       expect(tr('手动重发')).toBe('Resend')
     } finally {
       await setLanguage('zh-CN')
@@ -89,16 +107,16 @@ describe('消息行显示逻辑', () => {
   it('链接保留配对括号和英文名中的单引号，不包含引用标点', () => {
     const wiki = 'https://example.org/wiki/Tea_(drink)'
     const author = "https://example.org/O'Connor?a=1&b=2#page"
-    const line = "参考 (" + wiki + ")，作者 '" + author + "'。"
+    const line = '参考 (' + wiki + ")，作者 '" + author + "'。"
     const parts = textParts(line)
-    expect(parts.map(part => part.text).join('')).toBe(line)
-    expect(parts.filter(part => part.url).map(part => part.url)).toEqual([wiki, author])
+    expect(parts.map((part) => part.text).join('')).toBe(line)
+    expect(parts.filter((part) => part.url).map((part) => part.url)).toEqual([wiki, author])
   })
 
   it('区分地址路径末尾的冒号与域名后的说明标点', () => {
     const path = 'http://intranet:8080/docs/part:'
-    const links = textParts('https://example.org: 见 ' + path + '。').filter(part => part.url)
-    expect(links.map(part => part.url)).toEqual(['https://example.org', path])
+    const links = textParts('https://example.org: 见 ' + path + '。').filter((part) => part.url)
+    expect(links.map((part) => part.url)).toEqual(['https://example.org', path])
   })
 })
 
@@ -106,7 +124,7 @@ it('retains the original group text, URL and emoji on either side of a private-c
   const text = '见 https://example.com 🙂 @小陈，谢谢'
   const start = text.indexOf('@')
   const parts = textParts(text, [{ start, end: start + 3, memberId: 'chen' }])
-  expect(parts.map(p => p.text).join('')).toBe(text)
-  expect(parts.filter(p => p.memberId)).toEqual([{ text: '@小陈', url: '', memberId: 'chen' }])
-  expect(parts.filter(p => p.url).map(p => p.url)).toEqual(['https://example.com'])
+  expect(parts.map((p) => p.text).join('')).toBe(text)
+  expect(parts.filter((p) => p.memberId)).toEqual([{ text: '@小陈', url: '', memberId: 'chen' }])
+  expect(parts.filter((p) => p.url).map((p) => p.url)).toEqual(['https://example.com'])
 })

@@ -12,11 +12,31 @@ import { usePeersStore } from './peers'
 const nodeId = 'abcde123-4321-4abc-a123-12345678abcd'
 const uid = nodeId.replace(/-/g, '')
 const peer: PeerView = {
-  nodeId, nick: '林晓雨', remark: '', company: '', dept: '财务部', team: '', host: '',
-  ip: '192.0.2.5', platform: 'win', avatar: -1, avatarHash: '', online: true, lastSeen: 1, ver: '', caps: []
+  nodeId,
+  nick: '林晓雨',
+  remark: '',
+  company: '',
+  dept: '财务部',
+  team: '',
+  host: '',
+  ip: '192.0.2.5',
+  platform: 'win',
+  avatar: -1,
+  avatarHash: '',
+  online: true,
+  lastSeen: 1,
+  ver: '',
+  caps: []
 }
 const contact: NwtPeer = {
-  uid, ip: peer.ip, name: peer.nick, group: '研发部', client: 'nwt', online: true, seen: 1, supportsGroup: true
+  uid,
+  ip: peer.ip,
+  name: peer.nick,
+  group: '研发部',
+  client: 'nwt',
+  online: true,
+  seen: 1,
+  supportsGroup: true
 }
 
 beforeEach(() => {
@@ -27,7 +47,9 @@ beforeEach(() => {
 })
 
 it('双协议只计一人，仅内网通在线时切换入口，两端均离线仍能找到茶话间联系人', () => {
-  const peers = usePeersStore(), nwt = useNwtStore(), directory = useDirectoryStore()
+  const peers = usePeersStore(),
+    nwt = useNwtStore(),
+    directory = useDirectoryStore()
   expect(directory.ordinary).toEqual([peer])
   expect(directory.preferred(peers.peers[0])).toBe(peers.peers[0])
   expect(directory.compatPeers).toEqual([])
@@ -52,15 +74,25 @@ it('双协议只计一人，仅内网通在线时切换入口，两端均离线�
 })
 
 it('合并搜索两个姓名、备注与地址，同分取最近聊天时间，首条仍打开当前优先的协议', () => {
-  const peers = usePeersStore(), nwt = useNwtStore(), directory = useDirectoryStore()
+  const peers = usePeersStore(),
+    nwt = useNwtStore(),
+    directory = useDirectoryStore()
   const alternate = { ...contact, name: '林老师', ip: '192.0.2.60' }
   const local = { ...peer, remark: '财务小林' }
   const other = { ...peer, nodeId: 'other', nick: '刘晓宇' }
   peers.peers = [other, local]
   nwt.view = { ...nwt.view, peers: [alternate] }
-  const times = new Map([['single:other', 30], ['single:' + nodeId, 20], ['compat:nwt:' + uid, 40]])
-  const search = (query: string) => mergeContactHits(contactHits(directory.ordinary, query, directory.aliases),
-    contactHits(directory.compat, query, directory.aliases), times)
+  const times = new Map([
+    ['single:other', 30],
+    ['single:' + nodeId, 20],
+    ['compat:nwt:' + uid, 40]
+  ])
+  const search = (query: string) =>
+    mergeContactHits(
+      contactHits(directory.ordinary, query, directory.aliases),
+      contactHits(directory.compat, query, directory.aliases),
+      times
+    )
   expect(search('lxy')).toEqual([local, other])
   expect(search('lls')).toEqual([local])
   expect(search('192.0.2.60')).toEqual([local])
@@ -76,7 +108,8 @@ it('合并搜索两个姓名、备注与地址，同分取最近聊天时间，�
 })
 
 it('仅发现过的联系人不显示旧会话入口，移出最近列表的内网通会话能从资料找回', () => {
-  const nwt = useNwtStore(), key = nwtKey(contact)
+  const nwt = useNwtStore(),
+    key = nwtKey(contact)
   const entry = { contact, revision: 1, opened: 0, unread: 0 }
   nwt.view = { ...nwt.view, history: [entry] }
   expect(nwt.hasConversation(key)).toBe(false)
@@ -86,9 +119,13 @@ it('仅发现过的联系人不显示旧会话入口，移出最近列表的内�
 })
 
 it('不依赖姓名、IP 或十六进制大小写，同名同 IP 的其他人保留同名标识', () => {
-  const nwt = useNwtStore(), directory = useDirectoryStore()
+  const nwt = useNwtStore(),
+    directory = useDirectoryStore()
   const other = { ...contact, uid: 'e'.repeat(32) }
-  nwt.view = { ...nwt.view, peers: [{ ...contact, uid: uid.toUpperCase(), name: '小林', ip: '192.0.2.8' }, other] }
+  nwt.view = {
+    ...nwt.view,
+    peers: [{ ...contact, uid: uid.toUpperCase(), name: '小林', ip: '192.0.2.8' }, other]
+  }
   usePeersStore().peers = [{ ...peer, nodeId: uid }]
   expect(directory.compatPeers).toEqual([other])
   expect(directory.identities.get(directory.ordinary[0])).toBe('财务部')
@@ -97,10 +134,17 @@ it('不依赖姓名、IP 或十六进制大小写，同名同 IP 的其他人保
 })
 
 it('协议不符、标识无效或多个节点映射到同一 UID 时不折叠', () => {
-  const peers = usePeersStore(), nwt = useNwtStore(), directory = useDirectoryStore()
+  const peers = usePeersStore(),
+    nwt = useNwtStore(),
+    directory = useDirectoryStore()
   nwt.view = { ...nwt.view, mode: 'ipmsg' }
   expect(directory.total).toBe(2)
-  const invalid: Partial<NwtPeer>[] = [{ client: 'ipmsg' }, { client: 'unknown' }, { uid: undefined }, { uid: nodeId }]
+  const invalid: Partial<NwtPeer>[] = [
+    { client: 'ipmsg' },
+    { client: 'unknown' },
+    { uid: undefined },
+    { uid: nodeId }
+  ]
   for (const fields of invalid) {
     nwt.view = { ...nwt.view, mode: 'native', peers: [{ ...contact, ...fields }] }
     expect(directory.total).toBe(2)
@@ -116,12 +160,24 @@ it('协议不符、标识无效或多个节点映射到同一 UID 时不折叠',
 })
 
 it('保留内网通群、建群候选、未读和草稿，聊天摘要变化不重建联系人列表', () => {
-  const nwt = useNwtStore(), directory = useDirectoryStore()
-  const group: NwtGroup = { kind: 'group', id: uid, owner: uid, name: '项目群', members: [{ id: uid, name: peer.nick }],
-    state: 'joined', online: true, seen: 1 }
+  const nwt = useNwtStore(),
+    directory = useDirectoryStore()
+  const group: NwtGroup = {
+    kind: 'group',
+    id: uid,
+    owner: uid,
+    name: '项目群',
+    members: [{ id: uid, name: peer.nick }],
+    state: 'joined',
+    online: true,
+    seen: 1
+  }
   const key = nwtKey(contact)
   const draft = ref('')
-  const unbind = nwt.drafts.bind(nwtDraftKey('native', key), { draft, attachments: usePendingAttachments() })
+  const unbind = nwt.drafts.bind(nwtDraftKey('native', key), {
+    draft,
+    attachments: usePendingAttachments()
+  })
   draft.value = '待发送'
   unbind()
   expect(nwt.hasConversation(key)).toBe(true)
@@ -131,11 +187,21 @@ it('保留内网通群、建群候选、未读和草稿，聊天摘要变化不�
   expect(rows).toEqual([group])
   expect(directory.total).toBe(1)
   expect(nwt.directoryPeers).toEqual([contact])
-  const last = { id: 'msg', ip: peer.ip, conversation: key, at: 3, text: '历史记录', state: 'received' as const }
-  nwt.view = { ...nwt.view, history: [{ ...entry, revision: 2, unread: 1, last, lastReceivedId: last.id }] }
+  const last = {
+    id: 'msg',
+    ip: peer.ip,
+    conversation: key,
+    at: 3,
+    text: '历史记录',
+    state: 'received' as const
+  }
+  nwt.view = {
+    ...nwt.view,
+    history: [{ ...entry, revision: 2, unread: 1, last, lastReceivedId: last.id }]
+  }
   expect(directory.compat).toBe(rows)
   expect(nwt.byKey.get(key)).toEqual(contact)
-  expect(nwt.recent.find(c => c.id === 'compat:' + key)).toMatchObject({ unread: 1, last })
+  expect(nwt.recent.find((c) => c.id === 'compat:' + key)).toMatchObject({ unread: 1, last })
   expect(nwt.totalUnread).toBe(1)
   expect(nwt.hasDraft(key)).toBe(true)
 })

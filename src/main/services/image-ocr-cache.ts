@@ -1,9 +1,4 @@
-import type {
-  ImageOcrBox,
-  ImageOcrLine,
-  ImageOcrResult,
-  ImageOcrToken
-} from '../../shared/ipc'
+import type { ImageOcrBox, ImageOcrLine, ImageOcrResult, ImageOcrToken } from '../../shared/ipc'
 
 const DEFAULT_MAX_ENTRIES = 128
 const MAX_CACHE_KEY_LENGTH = 180
@@ -50,7 +45,14 @@ export function normalizeImageOcrResult(input: unknown): ImageOcrResult | null {
   const tokens = Array.isArray(input['tokens']) ? input['tokens'] : null
   const lines = Array.isArray(input['lines']) ? input['lines'] : null
   const scale = readFiniteNumber(input['scale'])
-  if (text === null || !tokens || !lines || scale === null || tokens.length > MAX_TOKENS || lines.length > MAX_LINES) {
+  if (
+    text === null ||
+    !tokens ||
+    !lines ||
+    scale === null ||
+    tokens.length > MAX_TOKENS ||
+    lines.length > MAX_LINES
+  ) {
     return null
   }
 
@@ -108,7 +110,14 @@ function normalizeLine(input: unknown): ImageOcrLine | null {
     ? input['tokenIds'].map((value) => readLimitedString(value, 80))
     : null
   const lineIndex = readSafeInteger(input['lineIndex'])
-  if (!id || text === null || !bbox || !tokenIds || tokenIds.some((value) => value === null) || lineIndex === null) {
+  if (
+    !id ||
+    text === null ||
+    !bbox ||
+    !tokenIds ||
+    tokenIds.some((value) => value === null) ||
+    lineIndex === null
+  ) {
     return null
   }
   return { id, text, bbox, tokenIds: tokenIds as string[], lineIndex }
@@ -125,7 +134,8 @@ function normalizeBox(input: unknown): ImageOcrBox | null {
 }
 
 function makeCacheKey(transferId: string, cacheKey: string): string | null {
-  if (!isValidKeyPart(transferId, 64) || !isValidKeyPart(cacheKey, MAX_CACHE_KEY_LENGTH)) return null
+  if (!isValidKeyPart(transferId, 64) || !isValidKeyPart(cacheKey, MAX_CACHE_KEY_LENGTH))
+    return null
   return `${transferId}:${cacheKey}`
 }
 

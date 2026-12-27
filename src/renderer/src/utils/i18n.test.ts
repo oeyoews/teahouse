@@ -14,7 +14,10 @@ it('设置窗启动期间的新配置优先于较晚返回的初始读取，并�
     addEventListener,
     pantry: {
       getSettings,
-      onSettingsUpdated(listener: typeof notify) { notify = listener; return stop }
+      onSettingsUpdated(listener: typeof notify) {
+        notify = listener
+        return stop
+      }
     }
   })
   vi.stubGlobal('document', { documentElement: {} })

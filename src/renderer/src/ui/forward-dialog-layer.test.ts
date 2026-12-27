@@ -28,7 +28,9 @@ describe('消息转发弹窗全局层级', () => {
   it('具备模态语义、初始焦点和 Esc 退出', () => {
     expect(source).toContain('role="dialog"')
     expect(source).toContain('aria-modal="true"')
-    expect(source).toContain('useRecipientDialog(() => pickerRef.value?.focusSearch(), requestClose, sending)')
+    expect(source).toContain(
+      'useRecipientDialog(() => pickerRef.value?.focusSearch(), requestClose, sending)'
+    )
     expect(modal).toContain('if (!isPlainEscape(event)) return')
     expect(modal).toContain("window.addEventListener('keydown', onWindowKeydown)")
     expect(modal).toContain("window.removeEventListener('keydown', onWindowKeydown)")
@@ -44,9 +46,8 @@ describe('消息转发弹窗全局层级', () => {
   })
 
   it('进场动画只使用合成属性并支持减少动态效果', () => {
-    const reducedMotion = dialogCss.match(
-      /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/
-    )?.[0] ?? ''
+    const reducedMotion =
+      dialogCss.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0] ?? ''
     expect(ruleBody('.dialog-panel')).toContain('animation: dialog-panel-in')
     expect(dialogCss).toContain('@keyframes dialog-panel-in')
     expect(reducedMotion).toContain('.dialog-mask')

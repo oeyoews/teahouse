@@ -18,9 +18,17 @@ const category = ref('')
 const query = ref('')
 const visible = computed(() => {
   const needle = query.value.trim().toLowerCase()
-  return sections.value.filter(s => !category.value || s.label === category.value)
-    .flatMap(s => s.items.filter(item => !needle || [item.label, tr(item.label), item.text, item.symbol].some(
-      term => term.toLowerCase().includes(needle))))
+  return sections.value
+    .filter((s) => !category.value || s.label === category.value)
+    .flatMap((s) =>
+      s.items.filter(
+        (item) =>
+          !needle ||
+          [item.label, tr(item.label), item.text, item.symbol].some((term) =>
+            term.toLowerCase().includes(needle)
+          )
+      )
+    )
 })
 const stickers = useStickersStore()
 const importLabel = ref(tr('导入'))
@@ -35,7 +43,12 @@ async function importStickers(): Promise<void> {
   tab.value = 'sticker'
   const result = await stickers.importFiles()
   if (!result) return
-  importLabel.value = result.added === 0 ? tr('导入失败') : result.added < result.selected ? tr('部分失败') : tr('已导入')
+  importLabel.value =
+    result.added === 0
+      ? tr('导入失败')
+      : result.added < result.selected
+        ? tr('部分失败')
+        : tr('已导入')
   if (importLabelTimer) clearTimeout(importLabelTimer)
   importLabelTimer = setTimeout(() => {
     importLabel.value = tr('导入')
@@ -47,10 +60,20 @@ async function importStickers(): Promise<void> {
 <template>
   <div class="panel" role="dialog" :aria-label="tr('选择表情')">
     <div class="tabs">
-      <button :class="{ on: tab === 'emoji' }" :aria-pressed="tab === 'emoji'" @click="tab = 'emoji'">
-        <PantryIcon name="smile" :size="15" />{{ tr('表情') }}</button>
-      <button :class="{ on: tab === 'sticker' }" :aria-pressed="tab === 'sticker'" @click="tab = 'sticker'">
-        <PantryIcon name="sticker" :size="15" />{{ tr('表情包') }}</button>
+      <button
+        :class="{ on: tab === 'emoji' }"
+        :aria-pressed="tab === 'emoji'"
+        @click="tab = 'emoji'"
+      >
+        <PantryIcon name="smile" :size="15" />{{ tr('表情') }}
+      </button>
+      <button
+        :class="{ on: tab === 'sticker' }"
+        :aria-pressed="tab === 'sticker'"
+        @click="tab = 'sticker'"
+      >
+        <PantryIcon name="sticker" :size="15" />{{ tr('表情包') }}
+      </button>
       <button
         class="import-button"
         type="button"
@@ -63,16 +86,37 @@ async function importStickers(): Promise<void> {
     </div>
 
     <template v-if="tab === 'emoji'">
-      <label class="search"><PantryIcon name="search" :size="14" />
-        <input v-model="query" type="search" :placeholder="tr('搜索表情')" :aria-label="tr('搜索表情')" />
+      <label class="search"
+        ><PantryIcon name="search" :size="14" />
+        <input
+          v-model="query"
+          type="search"
+          :placeholder="tr('搜索表情')"
+          :aria-label="tr('搜索表情')"
+        />
       </label>
       <div class="categories" role="group" :aria-label="tr('表情分类')">
-        <button v-for="key in ['', ...sections.map(s => s.label)]" :key="key" type="button"
-          :aria-pressed="category === key" @click="category = key">{{ tr(key || '全部') }}</button>
+        <button
+          v-for="key in ['', ...sections.map((s) => s.label)]"
+          :key="key"
+          type="button"
+          :aria-pressed="category === key"
+          @click="category = key"
+        >
+          {{ tr(key || '全部') }}
+        </button>
       </div>
       <div v-if="visible.length" class="grid emoji-grid">
-        <button v-for="item in visible" :key="item.text" type="button" class="emo"
-          :aria-label="tr(item.label)" :title="tr(item.label)" @mousedown.prevent @click="emit('select', item.text)">
+        <button
+          v-for="item in visible"
+          :key="item.text"
+          type="button"
+          class="emo"
+          :aria-label="tr(item.label)"
+          :title="tr(item.label)"
+          @mousedown.prevent
+          @click="emit('select', item.text)"
+        >
           <CompatEmoji :emoji="item.symbol" :label="tr(item.label)" />
         </button>
       </div>
@@ -88,8 +132,13 @@ async function importStickers(): Promise<void> {
         :title="props.stickerEnabled ? tr('点击发送，右键删除') : tr('当前会话不可发表情包')"
         @contextmenu.prevent="stickers.remove(s.id)"
       >
-        <button type="button" class="sticker-send" :disabled="!props.stickerEnabled"
-          :aria-label="tr('发送表情 {0}', { 0: index + 1 })" @click="emit('sticker', s.id)">
+        <button
+          type="button"
+          class="sticker-send"
+          :disabled="!props.stickerEnabled"
+          :aria-label="tr('发送表情 {0}', { 0: index + 1 })"
+          @click="emit('sticker', s.id)"
+        >
           <img :src="`pantry-sticker://${s.id}`" alt="" loading="lazy" decoding="async" />
         </button>
         <span class="stk-actions" @click.stop>
@@ -111,7 +160,9 @@ async function importStickers(): Promise<void> {
           </button>
         </span>
       </div>
-      <p v-if="stickers.list.length === 0" class="empty">{{ tr('还没有收藏的表情') }}<br />{{ tr('在聊天图片上右键「添加到表情」') }}</p>
+      <p v-if="stickers.list.length === 0" class="empty">
+        {{ tr('还没有收藏的表情') }}<br />{{ tr('在聊天图片上右键「添加到表情」') }}
+      </p>
     </div>
   </div>
 </template>
@@ -127,12 +178,57 @@ async function importStickers(): Promise<void> {
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-float);
 }
-.search { display: flex; align-items: center; gap: 7px; margin: 8px 8px 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--text-2); }
-.search input { flex: 1; min-width: 0; padding: 5px 0; color: var(--text-1); background: transparent; border: 0; outline: 0; font: inherit; font-size: 12px; }
-.categories { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 8px; }
-.categories button { min-height: 24px; padding: 2px 7px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-2); font: inherit; font-size: 12px; cursor: pointer; }
-.categories button[aria-pressed="true"] { color: var(--primary-hover); background: var(--surface-selected); font-weight: 600; }
-.no-matches { height: clamp(100px, 29vh, 200px); display: grid; place-items: center; margin: 0; color: var(--text-2); font-size: 13px; }
+.search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 8px 4px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text-2);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 0;
+  color: var(--text-1);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 12px;
+}
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px 8px;
+}
+.categories button {
+  min-height: 24px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.categories button[aria-pressed='true'] {
+  color: var(--primary-hover);
+  background: var(--surface-selected);
+  font-weight: 600;
+}
+.no-matches {
+  height: clamp(100px, 29vh, 200px);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--line);
@@ -205,7 +301,11 @@ async function importStickers(): Promise<void> {
   display: grid;
   place-items: center;
 }
-.panel button:focus-visible, .search:focus-within { outline: 2px solid var(--primary); outline-offset: -2px; }
+.panel button:focus-visible,
+.search:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
 .emo:hover {
   background: var(--line);
 }
@@ -236,7 +336,9 @@ async function importStickers(): Promise<void> {
   background: transparent;
   cursor: inherit;
 }
-.sticker-send:focus-visible { outline-offset: -2px; }
+.sticker-send:focus-visible {
+  outline-offset: -2px;
+}
 .stk img {
   max-width: 100%;
   max-height: 100%;
@@ -250,12 +352,16 @@ async function importStickers(): Promise<void> {
   pointer-events: none;
   gap: 2px;
 }
-.stk:hover .stk-actions, .stk:focus-within .stk-actions {
+.stk:hover .stk-actions,
+.stk:focus-within .stk-actions {
   opacity: 1;
   pointer-events: auto;
 }
 @media (hover: none) {
-  .stk-actions { opacity: 1; pointer-events: auto; }
+  .stk-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 .stk-actions button {
   border: none;

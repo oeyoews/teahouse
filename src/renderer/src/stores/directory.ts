@@ -24,10 +24,16 @@ export const useDirectoryStore = defineStore('directory', () => {
   const peers = usePeersStore()
   const nwt = useNwtStore()
   const mode = computed(() => nwt.view.mode)
-  const nodes = computed(() => uniqueIndex(peers.peers, p =>
-    uuid.test(p.nodeId) ? p.nodeId.replace(/-/g, '') : uid.test(p.nodeId) ? p.nodeId : undefined))
-  const native = computed(() => uniqueIndex(nwt.directoryPeers, p =>
-    p.client === 'nwt' && p.uid && uid.test(p.uid) ? p.uid : undefined))
+  const nodes = computed(() =>
+    uniqueIndex(peers.peers, (p) =>
+      uuid.test(p.nodeId) ? p.nodeId.replace(/-/g, '') : uid.test(p.nodeId) ? p.nodeId : undefined
+    )
+  )
+  const native = computed(() =>
+    uniqueIndex(nwt.directoryPeers, (p) =>
+      p.client === 'nwt' && p.uid && uid.test(p.uid) ? p.uid : undefined
+    )
+  )
 
   // 仅在联系人入口折叠。通知、已有会话、各自的群成员和草稿仍使用原协议的键。
   const links = computed(() => {
@@ -56,19 +62,37 @@ export const useDirectoryStore = defineStore('directory', () => {
   }
   const ordinary = computed(() => {
     const { fallbacks } = links.value
-    return fallbacks.size ? peers.peers.filter(p => !fallbacks.has(p)) : peers.peers
+    return fallbacks.size ? peers.peers.filter((p) => !fallbacks.has(p)) : peers.peers
   })
   const compat = computed(() => {
     const { hiddenCompat } = links.value
-    return hiddenCompat.size ? nwt.contacts.filter(p => !hiddenCompat.has(p)) : nwt.contacts
+    return hiddenCompat.size ? nwt.contacts.filter((p) => !hiddenCompat.has(p)) : nwt.contacts
   })
-  const compatPeers = computed(() => links.value.hiddenCompat.size
-    ? compat.value.filter((p): p is NwtPeer => !isNwtGroup(p)) : nwt.directoryPeers)
-  const compatOnline = computed(() => links.value.hiddenCompat.size
-    ? compatPeers.value.reduce((n, p) => n + Number(p.online), 0) : nwt.onlinePeers)
+  const compatPeers = computed(() =>
+    links.value.hiddenCompat.size
+      ? compat.value.filter((p): p is NwtPeer => !isNwtGroup(p))
+      : nwt.directoryPeers
+  )
+  const compatOnline = computed(() =>
+    links.value.hiddenCompat.size
+      ? compatPeers.value.reduce((n, p) => n + Number(p.online), 0)
+      : nwt.onlinePeers
+  )
   // 只有离线的普通联系人可能被隐藏。
   const online = computed(() => peers.onlineCount + compatOnline.value)
   const total = computed(() => ordinary.value.length + compatPeers.value.length)
-  const identities = computed(() => contactIdentities([...peers.peers, ...nwt.byKey.values()], aliases.value))
-  return { ordinary, compat, compatPeers, compatOnline, online, total, aliases, identities, preferred }
+  const identities = computed(() =>
+    contactIdentities([...peers.peers, ...nwt.byKey.values()], aliases.value)
+  )
+  return {
+    ordinary,
+    compat,
+    compatPeers,
+    compatOnline,
+    online,
+    total,
+    aliases,
+    identities,
+    preferred
+  }
 })

@@ -7,7 +7,9 @@ export class AssistantEmbeddingRetry {
   private retryAt?: number
   private retrying = false
 
-  get offline(): boolean { return this.retryAt !== undefined }
+  get offline(): boolean {
+    return this.retryAt !== undefined
+  }
 
   reset(): void {
     this.version++
@@ -33,7 +35,8 @@ export class AssistantEmbeddingRetry {
       if (this.version === version) {
         const now = performance.now()
         // 首次快速失败可能只是短暂中断，允许下一次立即恢复。迟到的结果不覆盖更新的状态。
-        const pause = this.offline || reason === 'rate' || reason === 'timeout' || now - start >= slowMs
+        const pause =
+          this.offline || reason === 'rate' || reason === 'timeout' || now - start >= slowMs
         this.retryAt = pause ? now + pauseMs : now
       }
       return []

@@ -44,13 +44,25 @@ function deferred<T>() {
 describe('普通会话内存草稿', () => {
   const id = 'single:node-bob'
   beforeEach(() => setActivePinia(createPinia()))
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
   function edit(key = id) {
-    const draft = ref(''), replyToId = ref<string | null>(null)
+    const draft = ref(''),
+      replyToId = ref<string | null>(null)
     const attachments = usePendingAttachments()
     const save = useChatStore().drafts.bind(key, { draft, replyToId, attachments })
-    return { draft, replyToId, attachments, close() { save(); attachments.clear() } }
+    return {
+      draft,
+      replyToId,
+      attachments,
+      close() {
+        save()
+        attachments.clear()
+      }
+    }
   }
 
   it('列表只订阅本会话草稿有无，重新挂载、连续输入和其他会话不触发额外更新', () => {
@@ -89,7 +101,7 @@ describe('普通会话内存草稿', () => {
     back.close()
   })
 
-  it.each([false, true])('切走后发送失败，只有实际删除才作废原会话（已撤销 %s）', async undo => {
+  it.each([false, true])('切走后发送失败，只有实际删除才作废原会话（已撤销 %s）', async (undo) => {
     const pending = deferred<MessageView | null>()
     const sendText = vi.fn(() => pending.promise)
     vi.stubGlobal('window', { pantry: { sendText, removeConversation: vi.fn() } })
@@ -125,7 +137,8 @@ describe('普通会话内存草稿', () => {
     await store.send('引用', [], 'quote', undefined, 1)
     await store.send('格式', [], undefined, 'markdown', 1)
     expect(sendText.mock.calls).toEqual([
-      ['node-bob', '手输', undefined, undefined, 0], ['node-bob', '引用', 'quote', undefined],
+      ['node-bob', '手输', undefined, undefined, 0],
+      ['node-bob', '引用', 'quote', undefined],
       ['node-bob', '格式', undefined, 'markdown']
     ])
     store.activeConvId = group
@@ -133,7 +146,8 @@ describe('普通会话内存草稿', () => {
     await store.send('@Alice', ['alice'], undefined, undefined, 5)
     await store.send('普通')
     expect(sendGroupText.mock.calls).toEqual([
-      ['team', '手输', [], undefined, undefined, 5], ['team', '@Alice', ['alice'], undefined, undefined],
+      ['team', '手输', [], undefined, undefined, 5],
+      ['team', '@Alice', ['alice'], undefined, undefined],
       ['team', '普通', [], undefined, undefined]
     ])
   })
@@ -162,7 +176,7 @@ describe('普通会话内存草稿', () => {
     editor.close()
   })
 
-  it.each([true, false])('原会话在后台收到首个附件的提交结果（成功 %s）', async sent => {
+  it.each([true, false])('原会话在后台收到首个附件的提交结果（成功 %s）', async (sent) => {
     const store = useChatStore()
     const editor = edit()
     const pending = deferred<boolean>()
@@ -178,7 +192,7 @@ describe('普通会话内存草稿', () => {
     back.close()
   })
 
-  it.each([true, false])('在途附件切走再切回，结果只作用于原项（成功 %s）', async sent => {
+  it.each([true, false])('在途附件切走再切回，结果只作用于原项（成功 %s）', async (sent) => {
     const editor = edit()
     const pending = deferred<boolean>()
     const submit = vi.fn(() => pending.promise)
@@ -193,8 +207,9 @@ describe('普通会话内存草稿', () => {
     pending.resolve(sent)
     await sending
     expect(submit).toHaveBeenCalledTimes(1)
-    expect(back.attachments.items.value.map(item => item.path))
-      .toEqual(sent ? ['/2.pdf', '/3.pdf'] : ['/1.pdf', '/2.pdf', '/3.pdf'])
+    expect(back.attachments.items.value.map((item) => item.path)).toEqual(
+      sent ? ['/2.pdf', '/3.pdf'] : ['/1.pdf', '/2.pdf', '/3.pdf']
+    )
     expect(back.attachments.busy.value).toBe(false)
     expect(back.attachments.failed.value).toBe(!sent)
     back.close()
@@ -203,11 +218,17 @@ describe('普通会话内存草稿', () => {
 
 describe('引用消息索引与进行中读取去重', () => {
   beforeEach(() => setActivePinia(createPinia()))
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
   it.each([50, 300, 1000])('%s 条缓存按 ID 读取，保持所属会话隔离', (count) => {
     const store = useChatStore()
-    store.setConversationMessages('group:a', Array.from({ length: count }, (_, i) => msg(`m${i}`, 'group:a', i)))
+    store.setConversationMessages(
+      'group:a',
+      Array.from({ length: count }, (_, i) => msg(`m${i}`, 'group:a', i))
+    )
     store.setConversationMessages('group:b', [msg('other', 'group:b')])
     const find = vi.spyOn(store.messages['group:a'], 'find')
     expect(store.getCachedMessage('group:a', `m${count - 1}`)?.seq).toBe(count - 1)
@@ -235,14 +256,25 @@ describe('引用消息索引与进行中读取去重', () => {
     store.setConversationMessages('group:a', [{ ...msg('target', 'group:a'), text: '重新加载' }])
     store.trimConversationHead('group:a', 0)
     store.prependEarlierMessages('group:a', [msg('target', 'group:a')])
-    expect(changes).toEqual(['缺失', '[图片]:sending', '[图片]:recalled', '[图片]:sent', '重新加载:sending', '缺失', '[图片]:sending'])
+    expect(changes).toEqual([
+      '缺失',
+      '[图片]:sending',
+      '[图片]:recalled',
+      '[图片]:sent',
+      '重新加载:sending',
+      '缺失',
+      '[图片]:sending'
+    ])
     stop()
   })
 
   it('50 个相同页外目标合并成一次读取，结束后重新读取最新值', async () => {
     const pending = deferred<MessageView | null>()
     const source = msg('source', 'group:a')
-    const getMessageById = vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ...source, status: 'recalled' })
+    const getMessageById = vi
+      .fn()
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({ ...source, status: 'recalled' })
     vi.stubGlobal('window', { pantry: { getMessageById } })
     const store = useChatStore()
     const reads = Array.from({ length: 50 }, () => store.getMessageById('source'))
@@ -255,13 +287,17 @@ describe('引用消息索引与进行中读取去重', () => {
   })
 
   it('不同目标独立读取，失败与缺失均释放并允许重试', async () => {
-    const getMessageById = vi.fn()
+    const getMessageById = vi
+      .fn()
       .mockRejectedValueOnce(new Error('临时失败'))
       .mockResolvedValueOnce(null)
       .mockResolvedValue(msg('a'))
     vi.stubGlobal('window', { pantry: { getMessageById } })
     const store = useChatStore()
-    expect(await Promise.all([store.getMessageById('a'), store.getMessageById('b')])).toEqual([null, null])
+    expect(await Promise.all([store.getMessageById('a'), store.getMessageById('b')])).toEqual([
+      null,
+      null
+    ])
     await store.getMessageById('a')
     await store.getMessageById('b')
     expect(getMessageById.mock.calls).toEqual([['a'], ['b'], ['a'], ['b']])
@@ -272,13 +308,21 @@ describe('闲置会话缓存边界', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.useFakeTimers()
-    vi.stubGlobal('window', { pantry: {
-      pageMessages: vi.fn(async (id: string) => Array.from({ length: 50 }, (_, i) => msg(`${id}-${i}`, id, i + 1))),
-      markRead: vi.fn().mockResolvedValue(undefined),
-      getMessageContext: vi.fn(async (id: string, seq: number) => [msg('target', id, seq)])
-    } })
+    vi.stubGlobal('window', {
+      pantry: {
+        pageMessages: vi.fn(async (id: string) =>
+          Array.from({ length: 50 }, (_, i) => msg(`${id}-${i}`, id, i + 1))
+        ),
+        markRead: vi.fn().mockResolvedValue(undefined),
+        getMessageContext: vi.fn(async (id: string, seq: number) => [msg('target', id, seq)])
+      }
+    })
   })
-  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals() })
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   it('100 会话只保留最近 10 个闲置快照，淘汰后最新页和指定历史仍可加载', async () => {
     const store = useChatStore()
@@ -300,14 +344,23 @@ describe('闲置会话缓存边界', () => {
   it('闲置消息总量受限，当前历史和移除撤回项保持完整，外部引用仍可转发', async () => {
     const store = useChatStore()
     store.activeConvId = 'group:active'
-    store.setConversationMessages('group:active', Array.from({ length: 5000 }, (_, i) => msg(`a${i}`, 'group:active', i)))
+    store.setConversationMessages(
+      'group:active',
+      Array.from({ length: 5000 }, (_, i) => msg(`a${i}`, 'group:active', i))
+    )
     store.requestRemoveConversation('group:active', '待撤回')
     const source = store.messages['group:active'][0]
     await store.openConv('group:reading')
-    store.setConversationMessages('group:reading', Array.from({ length: 5000 }, (_, i) => msg(`r${i}`, 'group:reading', i)))
+    store.setConversationMessages(
+      'group:reading',
+      Array.from({ length: 5000 }, (_, i) => msg(`r${i}`, 'group:reading', i))
+    )
     store.viewingHistory = true
     for (let i = 0; i < 10; i++) {
-      store.setConversationMessages(`group:idle${i}`, Array.from({ length: 1000 }, (_, j) => msg(`${i}-${j}`, `group:idle${i}`, j)))
+      store.setConversationMessages(
+        `group:idle${i}`,
+        Array.from({ length: 1000 }, (_, j) => msg(`${i}-${j}`, `group:idle${i}`, j))
+      )
     }
     expect(Object.keys(store.messages)).toHaveLength(5)
     expect(store.messages['group:active']).toHaveLength(5000)
@@ -343,21 +396,30 @@ describe('搜索定位后发送消息', () => {
     setActivePinia(createPinia())
     vi.useFakeTimers()
   })
-  afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals() })
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   async function locate(id: string) {
     const rows = Array.from({ length: 501 }, (_, i) => ({
-      ...msg(`m${i + 1}`, id, i + 1), kind: 'text' as const, text: String(i + 1), ts: i + 1
+      ...msg(`m${i + 1}`, id, i + 1),
+      kind: 'text' as const,
+      text: String(i + 1),
+      ts: i + 1
     }))
     const sent = rows[500]
     const page = deferred<MessageView[]>()
     const pageMessages = vi.fn(() => page.promise)
-    vi.stubGlobal('window', { pantry: {
-      getMessageContext: vi.fn(async () => rows.slice(74, 125)),
-      sendText: vi.fn(async () => sent),
-      sendGroupText: vi.fn(async () => sent),
-      pageMessages
-    } })
+    vi.stubGlobal('window', {
+      pantry: {
+        getMessageContext: vi.fn(async () => rows.slice(74, 125)),
+        sendText: vi.fn(async () => sent),
+        sendGroupText: vi.fn(async () => sent),
+        pageMessages
+      }
+    })
     const store = useChatStore()
     store.activeConvId = id
     store.convs = [{ ...conv(id), lastTs: 500 }]
@@ -366,22 +428,27 @@ describe('搜索定位后发送消息', () => {
     return { store, pageMessages, page, sent, latest: rows.slice(-50) }
   }
 
-  it.each(['single:node-bob', 'group:team'])('%s 发言后恢复连续最新页，保留读取中的新消息和状态', async (id) => {
-    const { store, pageMessages, page, latest, sent } = await locate(id)
-    const sending = store.send('501')
-    await Promise.resolve()
-    expect(pageMessages).toHaveBeenCalledWith(id, null, 50)
-    expect(store.activeMessages.at(-1)?.seq).toBe(125)
-    store.appendConversationMessage(id, { ...msg('m502', id, 502), isMine: false })
-    store.updateConversationMessageStatus(id, sent.id, 'sent')
-    page.resolve(latest)
-    await expect(sending).resolves.toBe(true)
-    expect(store.activeMessages.map(m => m.seq)).toEqual(Array.from({ length: 51 }, (_, i) => i + 452))
-    expect(store.getCachedMessage(id, 'm501')?.status).toBe('sent')
-    expect(store.viewingHistory).toBe(false)
-    expect(store.highlightId).toBeNull()
-    expect(store.openScrollMode).toBe('latest')
-  })
+  it.each(['single:node-bob', 'group:team'])(
+    '%s 发言后恢复连续最新页，保留读取中的新消息和状态',
+    async (id) => {
+      const { store, pageMessages, page, latest, sent } = await locate(id)
+      const sending = store.send('501')
+      await Promise.resolve()
+      expect(pageMessages).toHaveBeenCalledWith(id, null, 50)
+      expect(store.activeMessages.at(-1)?.seq).toBe(125)
+      store.appendConversationMessage(id, { ...msg('m502', id, 502), isMine: false })
+      store.updateConversationMessageStatus(id, sent.id, 'sent')
+      page.resolve(latest)
+      await expect(sending).resolves.toBe(true)
+      expect(store.activeMessages.map((m) => m.seq)).toEqual(
+        Array.from({ length: 51 }, (_, i) => i + 452)
+      )
+      expect(store.getCachedMessage(id, 'm501')?.status).toBe('sent')
+      expect(store.viewingHistory).toBe(false)
+      expect(store.highlightId).toBeNull()
+      expect(store.openScrollMode).toBe('latest')
+    }
+  )
 
   it('连续发送的图片和文件按序合入正在读取的最新页，去除重复回显', async () => {
     const id = 'group:team'
@@ -393,7 +460,7 @@ describe('搜索定位后发送消息', () => {
     page.resolve([...latest.slice(0, -1), image])
     await Promise.all([first, second])
     expect(pageMessages).toHaveBeenCalledTimes(1)
-    expect(store.activeMessages.slice(-3).map(m => m.id)).toEqual(['m500', 'm501', 'm502'])
+    expect(store.activeMessages.slice(-3).map((m) => m.id)).toEqual(['m500', 'm501', 'm502'])
   })
 
   it('切换会话后迟到的发送刷新不抢焦点', async () => {
@@ -585,34 +652,39 @@ describe('chat store 自己发送后的滚动意图', () => {
     }
   })
 
-  it.each(['context', 'restore'])('搜索条件改变后忽略迟到的 %s，不打开会话、不覆盖当前阅读位置', async phase => {
-    const context = deferred<MessageView[]>()
-    const restored = deferred<ConversationView | null>()
-    const openConversation = vi.fn(() => restored.promise)
-    vi.stubGlobal('window', { pantry: { getMessageContext: () => context.promise, openConversation } })
-    const store = useChatStore()
-    const target = 'single:node-bob'
-    const previous = 'group:current'
-    store.convs = [conv(previous)]
-    store.activeConvId = previous
-    store.messages[previous] = [msg('reading', previous)]
-    store.highlightId = 'reading'
-    let current = true
-    const jump = store.jumpToMessage(target, 10, 'old', () => current)
-    if (phase === 'context') current = false
-    context.resolve([msg('old', target, 10)])
-    await Promise.resolve()
-    expect(openConversation).toHaveBeenCalledTimes(phase === 'restore' ? 1 : 0)
-    current = false
-    restored.resolve(conv(target))
-    expect(await jump).toBe(false)
-    expect(store.convs.map(c => c.id)).toEqual([previous])
-    expect(store.activeConvId).toBe(previous)
-    expect(store.activeMessages[0].id).toBe('reading')
-    expect(store.highlightId).toBe('reading')
-    expect(store.openScrollRun).toBe(0)
-    expect(store.messages[target]).toBeUndefined()
-  })
+  it.each(['context', 'restore'])(
+    '搜索条件改变后忽略迟到的 %s，不打开会话、不覆盖当前阅读位置',
+    async (phase) => {
+      const context = deferred<MessageView[]>()
+      const restored = deferred<ConversationView | null>()
+      const openConversation = vi.fn(() => restored.promise)
+      vi.stubGlobal('window', {
+        pantry: { getMessageContext: () => context.promise, openConversation }
+      })
+      const store = useChatStore()
+      const target = 'single:node-bob'
+      const previous = 'group:current'
+      store.convs = [conv(previous)]
+      store.activeConvId = previous
+      store.messages[previous] = [msg('reading', previous)]
+      store.highlightId = 'reading'
+      let current = true
+      const jump = store.jumpToMessage(target, 10, 'old', () => current)
+      if (phase === 'context') current = false
+      context.resolve([msg('old', target, 10)])
+      await Promise.resolve()
+      expect(openConversation).toHaveBeenCalledTimes(phase === 'restore' ? 1 : 0)
+      current = false
+      restored.resolve(conv(target))
+      expect(await jump).toBe(false)
+      expect(store.convs.map((c) => c.id)).toEqual([previous])
+      expect(store.activeConvId).toBe(previous)
+      expect(store.activeMessages[0].id).toBe('reading')
+      expect(store.highlightId).toBe('reading')
+      expect(store.openScrollRun).toBe(0)
+      expect(store.messages[target]).toBeUndefined()
+    }
+  )
 
   it('已过期的定位请求不打断正在打开的会话', async () => {
     const page = deferred<MessageView[]>()
@@ -698,7 +770,9 @@ describe('chat store 自己发送后的滚动意图', () => {
     store.updateConversationMessageStatus(convId, 'msg-4', 'sent')
     expect(store.messages[convId][1].status).toBe('sent')
     expect(store.appendConversationMessage(convId, msg('msg-4', convId, 4))).toBe(false)
-    expect(store.prependEarlierMessages(convId, [msg('msg-1', convId, 1), msg('msg-3', convId, 3)])).toBe(1)
+    expect(
+      store.prependEarlierMessages(convId, [msg('msg-1', convId, 1), msg('msg-3', convId, 3)])
+    ).toBe(1)
     expect(store.messages[convId].map((item) => item.id)).toEqual([
       'msg-1',
       'msg-3',
@@ -736,7 +810,9 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
           msgNewHandler = handler
         }),
         onMsgStatus: vi.fn(),
-        onMsgUpdated: vi.fn((handler: (m: MessageView) => void) => { msgUpdatedHandler = handler }),
+        onMsgUpdated: vi.fn((handler: (m: MessageView) => void) => {
+          msgUpdatedHandler = handler
+        }),
         onNudgeReceived: vi.fn(),
         onOpenConv: vi.fn(),
         onCaptured: vi.fn(),
@@ -761,7 +837,12 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
     const initial = store.init()
     store.setSelfProfile('self', { nick: '新昵称', avatar: -1, avatarHash: 'a'.repeat(64) })
     await initial
-    expect(store).toMatchObject({ selfId: 'self', selfNick: '新昵称', selfAvatar: -1, selfAvatarHash: 'a'.repeat(64) })
+    expect(store).toMatchObject({
+      selfId: 'self',
+      selfNick: '新昵称',
+      selfAvatar: -1,
+      selfAvatarHash: 'a'.repeat(64)
+    })
     expect(window.pantry.getSettings).not.toHaveBeenCalled()
     expect(window.pantry.getAppInfo).not.toHaveBeenCalled()
     expect(window.pantry.onSettingsUpdated).not.toHaveBeenCalled()
@@ -819,25 +900,28 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
     expect(markRead).toHaveBeenCalledWith(id, 9)
   })
 
-  it.each([false, true])('等待打开会话期间保留新消息、撤回和回执，已有缓存 = %s', async cached => {
-    const { markRead } = stubEnv({ visibilityState: 'visible', focused: true })
-    const store = useChatStore()
-    await store.init()
-    const id = 'group:a'
-    const page = deferred<MessageView[]>()
-    window.pantry.pageMessages = vi.fn(() => page.promise)
-    if (cached) store.setConversationMessages(id, [msg('m6', id, 6)])
-    const opening = store.openConv(id)
-    msgNewHandler?.({ ...msg('m8', id, 8), isMine: false })
-    msgNewHandler?.({ ...msg('m9', id, 9), isMine: false })
-    msgUpdatedHandler?.({ ...msg('m8', id, 8), status: 'recalled' })
-    store.updateConversationMessageStatus(id, 'm7', 'sent')
-    page.resolve([msg('m7', id, 7), msg('m8', id, 8)])
-    await opening
-    expect(store.activeMessages.map(m => m.id)).toEqual(['m7', 'm8', 'm9'])
-    expect(store.activeMessages.map(m => m.status)).toEqual(['sent', 'recalled', 'sending'])
-    expect(markRead).not.toHaveBeenCalled()
-  })
+  it.each([false, true])(
+    '等待打开会话期间保留新消息、撤回和回执，已有缓存 = %s',
+    async (cached) => {
+      const { markRead } = stubEnv({ visibilityState: 'visible', focused: true })
+      const store = useChatStore()
+      await store.init()
+      const id = 'group:a'
+      const page = deferred<MessageView[]>()
+      window.pantry.pageMessages = vi.fn(() => page.promise)
+      if (cached) store.setConversationMessages(id, [msg('m6', id, 6)])
+      const opening = store.openConv(id)
+      msgNewHandler?.({ ...msg('m8', id, 8), isMine: false })
+      msgNewHandler?.({ ...msg('m9', id, 9), isMine: false })
+      msgUpdatedHandler?.({ ...msg('m8', id, 8), status: 'recalled' })
+      store.updateConversationMessageStatus(id, 'm7', 'sent')
+      page.resolve([msg('m7', id, 7), msg('m8', id, 8)])
+      await opening
+      expect(store.activeMessages.map((m) => m.id)).toEqual(['m7', 'm8', 'm9'])
+      expect(store.activeMessages.map((m) => m.status)).toEqual(['sent', 'recalled', 'sending'])
+      expect(markRead).not.toHaveBeenCalled()
+    }
+  )
 
   it('查看搜索片段时收到的新消息不拼到旧页或提前已读，返回最新才合并并置读', async () => {
     const { markRead } = stubEnv({ visibilityState: 'visible', focused: true })
@@ -852,7 +936,7 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
     store.requestConversationScroll('target')
     msgNewHandler?.(received(501))
     focusHandler?.()
-    expect(store.activeMessages.map(m => m.seq)).toEqual([125])
+    expect(store.activeMessages.map((m) => m.seq)).toEqual([125])
     const latest = deferred<MessageView[]>()
     window.pantry.pageMessages = vi.fn(() => latest.promise)
     const loading = store.backToLatest()
@@ -860,7 +944,7 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
     expect(markRead).not.toHaveBeenCalled()
     latest.resolve([received(500), received(501)])
     await loading
-    expect(store.activeMessages.map(m => m.seq)).toEqual([500, 501, 502])
+    expect(store.activeMessages.map((m) => m.seq)).toEqual([500, 501, 502])
     expect(markRead).not.toHaveBeenCalled()
     store.reportVisibleTail(id, 502)
     expect(markRead).toHaveBeenCalledOnce()
@@ -946,7 +1030,8 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
     await store.init()
     store.activeConvId = 'group:active'
     store.convs = [{ ...conv(), unread: 3 }]
-    for (let i = 0; i < 12; i++) store.setConversationMessages(`group:${i}`, [msg(`m${i}`, `group:${i}`)])
+    for (let i = 0; i < 12; i++)
+      store.setConversationMessages(`group:${i}`, [msg(`m${i}`, `group:${i}`)])
     expect(store.messages['group:0']).toBeUndefined()
     msgNewHandler?.(msg('background', 'group:0'))
     expect(store.messages['group:0']).toBeUndefined()
@@ -1000,35 +1085,43 @@ describe('未读置读需窗口可见且聚焦（决议 #220）', () => {
 describe('再次点击会话隐藏内容（#59）', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    vi.stubGlobal('window', { pantry: {
-      openConversation: vi.fn(async (id: string) => conv(`single:${id}`)),
-      pageMessages: vi.fn(async (id: string) => [msg('latest', id)]),
-      markRead: vi.fn().mockResolvedValue(undefined),
-      removeConversation: vi.fn()
-    } })
+    vi.stubGlobal('window', {
+      pantry: {
+        openConversation: vi.fn(async (id: string) => conv(`single:${id}`)),
+        pageMessages: vi.fn(async (id: string) => [msg('latest', id)]),
+        markRead: vi.fn().mockResolvedValue(undefined),
+        removeConversation: vi.fn()
+      }
+    })
   })
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
-  it.each(['single:node-bob', 'group:team'])('%s 打开、收起、重新打开，记录与会话条目不删除', async (id) => {
-    const store = useChatStore()
-    store.convs = [conv(id)]
-    await store.toggleConv(id)
-    expect(store.activeConvId).toBe(id)
-    const messages = store.messages[id]
-    const scroll = store.openScrollRun
-    await store.toggleConv(id)
-    expect(store.activeConvId).toBeNull()
-    expect(store.hiddenConvId).toBe(id)
-    expect(store.activeMessages).toEqual([])
-    expect(store.messages[id]).toBe(messages)
-    expect(store.visibleConvs).toHaveLength(1)
-    expect(store.openScrollRun).toBe(scroll)
-    expect(window.pantry.removeConversation).not.toHaveBeenCalled()
-    await store.toggleConv(id)
-    expect(store.activeConvId).toBe(id)
-    expect(store.hiddenConvId).toBeNull()
-    expect(store.activeMessages).toHaveLength(1)
-  })
+  it.each(['single:node-bob', 'group:team'])(
+    '%s 打开、收起、重新打开，记录与会话条目不删除',
+    async (id) => {
+      const store = useChatStore()
+      store.convs = [conv(id)]
+      await store.toggleConv(id)
+      expect(store.activeConvId).toBe(id)
+      const messages = store.messages[id]
+      const scroll = store.openScrollRun
+      await store.toggleConv(id)
+      expect(store.activeConvId).toBeNull()
+      expect(store.hiddenConvId).toBe(id)
+      expect(store.activeMessages).toEqual([])
+      expect(store.messages[id]).toBe(messages)
+      expect(store.visibleConvs).toHaveLength(1)
+      expect(store.openScrollRun).toBe(scroll)
+      expect(window.pantry.removeConversation).not.toHaveBeenCalled()
+      await store.toggleConv(id)
+      expect(store.activeConvId).toBe(id)
+      expect(store.hiddenConvId).toBeNull()
+      expect(store.activeMessages).toHaveLength(1)
+    }
+  )
 
   it('收起使正在读取的最新页失效，不恢复高亮或滚动', async () => {
     const pending = deferred<MessageView[]>()
@@ -1062,7 +1155,8 @@ describe('再次点击会话隐藏内容（#59）', () => {
     store.activeConvId = id
     store.convs = [conv(id)]
     const source = msg('source', id, 7)
-    window.pantry.getMessageById = vi.fn()
+    window.pantry.getMessageById = vi
+      .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(msg('other', 'group:other'))
       .mockResolvedValueOnce(source)
@@ -1109,8 +1203,11 @@ describe('再次点击会话隐藏内容（#59）', () => {
     store.convs = [{ ...conv(id), lastTs: reply.ts, lastSeq: reply.seq }]
     store.setConversationMessages(id, [reply])
     window.pantry.getMessageById = vi.fn().mockResolvedValue(source)
-    window.pantry.getMessageContext = vi.fn().mockResolvedValueOnce([source])
-      .mockResolvedValueOnce([{ ...reply, status: 'recalled' }]).mockResolvedValueOnce([reply])
+    window.pantry.getMessageContext = vi
+      .fn()
+      .mockResolvedValueOnce([source])
+      .mockResolvedValueOnce([{ ...reply, status: 'recalled' }])
+      .mockResolvedValueOnce([reply])
     await store.jumpToMessageById(id, source.id, origin)
     expect(store.viewingHistory).toBe(true)
     expect(await store.returnFromQuote()).toBe(false)

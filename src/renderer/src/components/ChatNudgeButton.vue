@@ -12,8 +12,13 @@ const feedback = ref('')
 let timer: ReturnType<typeof setInterval> | undefined
 let hideFeedback: ReturnType<typeof setTimeout> | undefined
 let mounted = true
-const tip = computed(() => !props.online ? tr('对方离线，无法震动') : remaining.value > 0
-  ? tr('{0} 秒后可再震动', { 0: remaining.value }) : tr('窗口震动'))
+const tip = computed(() =>
+  !props.online
+    ? tr('对方离线，无法震动')
+    : remaining.value > 0
+      ? tr('{0} 秒后可再震动', { 0: remaining.value })
+      : tr('窗口震动')
+)
 
 function cooldown(ms: number): void {
   const end = Date.now() + ms
@@ -34,28 +39,48 @@ async function send(): Promise<void> {
   try {
     const result = await props.send()
     if (!mounted) return
-    if (result.ok || result.reason !== 'invalid') cooldown(result.retryAfterMs ?? NUDGE_MIN_INTERVAL_MS)
-    if (!result.ok) feedback.value = result.reason === 'rate-limited'
-      ? tr('太频繁，{0} 秒后再试', { 0: remaining.value })
-      : tr(result.reason === 'undelivered' ? '对方暂时无响应' : '当前会话无法震动')
+    if (result.ok || result.reason !== 'invalid')
+      cooldown(result.retryAfterMs ?? NUDGE_MIN_INTERVAL_MS)
+    if (!result.ok)
+      feedback.value =
+        result.reason === 'rate-limited'
+          ? tr('太频繁，{0} 秒后再试', { 0: remaining.value })
+          : tr(result.reason === 'undelivered' ? '对方暂时无响应' : '当前会话无法震动')
   } catch {
     if (mounted) feedback.value = tr('对方暂时无响应')
   } finally {
     sending.value = false
-    if (mounted && feedback.value) hideFeedback = setTimeout(() => { feedback.value = '' }, 3000)
+    if (mounted && feedback.value)
+      hideFeedback = setTimeout(() => {
+        feedback.value = ''
+      }, 3000)
   }
 }
-onBeforeUnmount(() => { mounted = false; clearInterval(timer); clearTimeout(hideFeedback) })
+onBeforeUnmount(() => {
+  mounted = false
+  clearInterval(timer)
+  clearTimeout(hideFeedback)
+})
 </script>
 
 <template>
-  <button type="button" :title="tip" :aria-label="tr('窗口震动')" :aria-description="tip"
-    :disabled="!online || sending || remaining > 0" @click.stop="send">
+  <button
+    type="button"
+    :title="tip"
+    :aria-label="tr('窗口震动')"
+    :aria-description="tip"
+    :disabled="!online || sending || remaining > 0"
+    @click.stop="send"
+  >
     <PantryIcon name="nudge" />{{ remaining ? tip : tr('窗口震动') }}
   </button>
   <span v-if="feedback" class="nudge-feedback" role="status">{{ feedback }}</span>
 </template>
 
 <style scoped>
-.nudge-feedback { padding: 0 12px; font-size: var(--font-xs); color: var(--danger); }
+.nudge-feedback {
+  padding: 0 12px;
+  font-size: var(--font-xs);
+  color: var(--danger);
+}
 </style>

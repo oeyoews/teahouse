@@ -23,11 +23,18 @@ describe('Linux 窗口拖拽（#55）', () => {
 
     // 即使窗口管理器在移动后返回经缩放取整的尺寸，也不把误差带到下一次移动。
     win.getBounds.mockReturnValue({ x: 120, y: 100, width: 959, height: 639 })
-    for (const point of [{ x: 160, y: 116 }, { x: -200, y: -30 }, { x: 140, y: 96 }]) {
+    for (const point of [
+      { x: 160, y: 116 },
+      { x: -200, y: -30 },
+      { x: 140, y: 96 }
+    ]) {
       cursor = point
       vi.advanceTimersByTime(16)
       expect(win.setBounds).toHaveBeenLastCalledWith({
-        x: point.x - 40, y: point.y - 16, width: 960, height: 640
+        x: point.x - 40,
+        y: point.y - 16,
+        width: 960,
+        height: 640
       })
     }
     expect(win.setBounds).toHaveBeenCalledTimes(3)
@@ -53,7 +60,8 @@ describe('Linux 窗口拖拽（#55）', () => {
   })
 
   it.each(['isDestroyed', 'isMaximized', 'isFullScreen'] as const)(
-    '%s 时不能开始拖拽，拖拽中进入该状态也会停止', (state) => {
+    '%s 时不能开始拖拽，拖拽中进入该状态也会停止',
+    (state) => {
       let cursor = { x: 140, y: 96 }
       const controller = new WindowDragController(() => cursor)
       const win = makeWindow()
@@ -93,13 +101,19 @@ describe('Linux 窗口拖拽（#55）', () => {
     const controller = new WindowDragController(() => cursor)
     const win = makeWindow()
     win.setBounds.mockImplementation((bounds) => {
-      win.getBounds.mockReturnValue({ ...bounds, width: bounds.width + 2, height: bounds.height + 2 })
+      win.getBounds.mockReturnValue({
+        ...bounds,
+        width: bounds.width + 2,
+        height: bounds.height + 2
+      })
     })
     for (let gesture = 0; gesture < 10; gesture++) {
       controller.start(win)
       cursor = { x: cursor.x + 20, y: cursor.y + 20 }
       vi.advanceTimersByTime(16)
-      expect(win.setBounds).toHaveBeenLastCalledWith(expect.objectContaining({ width: 960, height: 640 }))
+      expect(win.setBounds).toHaveBeenLastCalledWith(
+        expect.objectContaining({ width: 960, height: 640 })
+      )
       controller.stop()
     }
   })

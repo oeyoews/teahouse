@@ -32,7 +32,10 @@ describe('@ 成员面板纯逻辑', () => {
     const ids = ['node-a', 'node-b']
     expect(filterMentionCandidates(ids, namesOf, 'SJHJ')).toEqual(['node-b'])
     expect(filterMentionCandidates(ids, namesOf, 'gx')).toEqual([])
-    expect(filterMentionCandidates(['小明同学', '小明'], id => [id], 'xm')).toEqual(['小明', '小明同学'])
+    expect(filterMentionCandidates(['小明同学', '小明'], (id) => [id], 'xm')).toEqual([
+      '小明',
+      '小明同学'
+    ])
     expect(matchesMentionAll('syr')).toBe(false)
   })
 
@@ -75,7 +78,13 @@ describe('@ 成员面板纯逻辑', () => {
     expect(hasMentionAllToken('@所有人 开会')).toBe(true)
     expect(hasMentionAllToken('请 @Everyone 看')).toBe(true)
     expect(hasMentionAllToken('@every')).toBe(false)
-    for (const text of ['@EveryoneElse', '@所有人甲', '@所有人Else', '@Everyone_1', 'name@Everyone']) {
+    for (const text of [
+      '@EveryoneElse',
+      '@所有人甲',
+      '@所有人Else',
+      '@Everyone_1',
+      'name@Everyone'
+    ]) {
       expect(hasMentionAllToken(text)).toBe(false)
     }
     for (const text of ['@所有人！开会', '请（@Everyone）查看', '@Everyone, hi']) {

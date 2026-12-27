@@ -129,8 +129,7 @@ export const COMPAT_EMOJIS: CompatEmojiItem[] = [
 ]
 
 const EMOJI_MAP = new Map(COMPAT_EMOJIS.map((item) => [item.char, item]))
-const GENERIC_EMOJI_RE =
-  /[\p{Emoji_Presentation}\p{Extended_Pictographic}](?:\uFE0E|\uFE0F)?/gu
+const GENERIC_EMOJI_RE = /[\p{Emoji_Presentation}\p{Extended_Pictographic}](?:\uFE0E|\uFE0F)?/gu
 const EMOJI_JOINER_RE = /[\u200D\uFE0E\uFE0F]/g
 
 export interface EmojiTextPart {
@@ -156,7 +155,7 @@ export function createEmojiTextSplitter(symbols: Iterable<string>) {
     const parts: EmojiTextPart[] = []
     let plain = 0
     for (let i = 0; i < text.length;) {
-      const match = byFirst.get(text.charCodeAt(i))?.find(symbol => text.startsWith(symbol, i))
+      const match = byFirst.get(text.charCodeAt(i))?.find((symbol) => text.startsWith(symbol, i))
       if (!match) {
         i++
         continue

@@ -37,7 +37,7 @@ it('正常绘制后马上通知，超时不会重复通知', () => {
   expect(ready).toHaveBeenCalledOnce()
 })
 
-it.each([0, 1])('隐藏窗口仅收到 %i 次绘制回调也能及时显示', count => {
+it.each([0, 1])('隐藏窗口仅收到 %i 次绘制回调也能及时显示', (count) => {
   const ready = vi.fn()
   afterSettingsPaint(ready)
   if (count) paint()

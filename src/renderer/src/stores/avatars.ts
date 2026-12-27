@@ -7,7 +7,10 @@ export const useAvatarsStore = defineStore('avatars', {
     initialized: false
   }),
   getters: {
-    versionOf: (state) => (hash: string): number => state.versions[hash] ?? 0
+    versionOf:
+      (state) =>
+      (hash: string): number =>
+        state.versions[hash] ?? 0
   },
   actions: {
     init(): void {

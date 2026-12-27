@@ -1,12 +1,21 @@
 import { registerAssistant } from './assistant-ipc'
 import { RangeScanScheduler } from './services/range-scan'
 import { checkAdapter, refreshSharedMac } from './services/adapter-monitor'
-import { DEFAULT_APPEARANCE, isAccentColor, isChatFontSize, isMessageDensity } from '../shared/appearance'
+import {
+  DEFAULT_APPEARANCE,
+  isAccentColor,
+  isChatFontSize,
+  isMessageDensity
+} from '../shared/appearance'
 import { accessReceivedFile } from './services/received-file-actions'
 import { sanitizeDirName, sanitizeRelPath } from './util/sanitize'
 import type { ReceivedFileResult } from '../shared/ipc'
 import { truncateUtf8 } from './util/utf8'
-import { DiagnosticsService, diagnosticEnvironment, type StartupStage } from './services/diagnostics'
+import {
+  DiagnosticsService,
+  diagnosticEnvironment,
+  type StartupStage
+} from './services/diagnostics'
 import { setupDiagnosticsUi } from './services/diagnostics-ui'
 import { isLanguage, setLanguage, tr } from '../i18n'
 import {
@@ -28,11 +37,28 @@ import {
   type WebContents
 } from 'electron'
 import { hostname } from 'node:os'
-import { adapterSettings, adapterStatus, selectAdapter, validAdapterSelection, type AdapterBinding } from './util/local-network'
+import {
+  adapterSettings,
+  adapterStatus,
+  selectAdapter,
+  validAdapterSelection,
+  type AdapterBinding
+} from './util/local-network'
 import { NwtSession } from './net/compat/nwt'
 import { NativeSession } from './net/compat/native-session'
 import { checkNwtAvailability as inspectNwtAvailability } from './net/compat/availability'
-import { isNwtGroup, nwtKey, nwtMessageKey, isNwtViewerId, parseNwtAvatarUrl, type NwtControlState, type NwtEnableIssue, type NwtMessage, type NwtMode, type NwtResult } from '../shared/nwt'
+import {
+  isNwtGroup,
+  nwtKey,
+  nwtMessageKey,
+  isNwtViewerId,
+  parseNwtAvatarUrl,
+  type NwtControlState,
+  type NwtEnableIssue,
+  type NwtMessage,
+  type NwtMode,
+  type NwtResult
+} from '../shared/nwt'
 import { readGnomeCopiedFiles, readMacCopiedFiles } from './net/compat/clipboard-files'
 import { atomicWriteJson } from './util/atomic-write'
 import { isIPv4 } from 'node:net'
@@ -133,7 +159,12 @@ import {
   saveProfileCaps,
   type AppState
 } from './store/app-state'
-import { refreshTrayLanguage, setupTray, stopTrayUnreadFlash, updateTrayUnread } from './windows/tray'
+import {
+  refreshTrayLanguage,
+  setupTray,
+  stopTrayUnreadFlash,
+  updateTrayUnread
+} from './windows/tray'
 import { WindowDragController } from './windows/window-drag'
 import {
   syncSettingsWindowLanguage,
@@ -260,7 +291,8 @@ const nwtTestBuild = app.getVersion().includes('-nwt.')
 app.setName('茶话间')
 // Windows 通知/任务栏归属名（决议 #66）：不设则 Win10/11 的 toast 顶部显示默认
 // "electron.app.Teahouse"；设为 appId，与 NSIS 安装的快捷方式 AUMID 一致，显示为「茶话间」。
-if (process.platform === 'win32') app.setAppUserModelId(nwtTestBuild ? 'com.pantry.nwt-test' : 'com.pantry.app')
+if (process.platform === 'win32')
+  app.setAppUserModelId(nwtTestBuild ? 'com.pantry.nwt-test' : 'com.pantry.app')
 
 // 本机双实例联调：PANTRY_USER_DATA 隔离数据目录（同时绕开单实例锁），见 README「开发」
 if (process.env['PANTRY_USER_DATA']) {
@@ -282,26 +314,56 @@ if (!gotLock) {
   const diagnostics = new DiagnosticsService(join(app.getPath('userData'), 'logs'))
   diagnostics.checkpoint('electron-ready', 'starting')
   void diagnostics.ready.then(() => diagnostics.record('app.start', { version: app.getVersion() }))
-  process.on('uncaughtExceptionMonitor', error => diagnostics.fatal(error))
+  process.on('uncaughtExceptionMonitor', (error) => diagnostics.fatal(error))
   app.on('web-contents-created', (_event, contents) => {
     // Electron 22 隔离世界收不到页面的 error/rejection；从 Chromium 异常通知只提取类型和行号。
     contents.on('console-message', (details) => {
       if (details.level !== 'warning' && details.level !== 'error') return
       const { message, lineNumber } = details
-      const match = /^Uncaught (?:\(in promise\) )?(Error|TypeError|RangeError|ReferenceError|SyntaxError|URIError|EvalError)\b/.exec(message.slice(0, 100))
-      if (match) diagnostics.record('renderer.error', { kind: 'error', windowId: contents.id, line: lineNumber }, { name: match[1] })
+      const match =
+        /^Uncaught (?:\(in promise\) )?(Error|TypeError|RangeError|ReferenceError|SyntaxError|URIError|EvalError)\b/.exec(
+          message.slice(0, 100)
+        )
+      if (match)
+        diagnostics.record(
+          'renderer.error',
+          { kind: 'error', windowId: contents.id, line: lineNumber },
+          { name: match[1] }
+        )
     })
-    contents.on('render-process-gone', (_event, details) => diagnostics.record('process.exit', {
-      process: 'renderer', reason: details.reason, exitCode: details.exitCode, windowId: contents.id
-    }))
-    contents.on('preload-error', (_event, _path, error) => diagnostics.record('renderer.error', { stage: 'prepare', windowId: contents.id }, error))
-    contents.on('unresponsive', () => diagnostics.record('window.health', { status: 'unresponsive', windowId: contents.id }))
-    contents.on('responsive', () => diagnostics.record('window.health', { status: 'responsive', windowId: contents.id }))
-    contents.on('did-fail-load', (_event, code) => diagnostics.record('window.health', { stage: 'load', status: 'failed', exitCode: code, windowId: contents.id }))
+    contents.on('render-process-gone', (_event, details) =>
+      diagnostics.record('process.exit', {
+        process: 'renderer',
+        reason: details.reason,
+        exitCode: details.exitCode,
+        windowId: contents.id
+      })
+    )
+    contents.on('preload-error', (_event, _path, error) =>
+      diagnostics.record('renderer.error', { stage: 'prepare', windowId: contents.id }, error)
+    )
+    contents.on('unresponsive', () =>
+      diagnostics.record('window.health', { status: 'unresponsive', windowId: contents.id })
+    )
+    contents.on('responsive', () =>
+      diagnostics.record('window.health', { status: 'responsive', windowId: contents.id })
+    )
+    contents.on('did-fail-load', (_event, code) =>
+      diagnostics.record('window.health', {
+        stage: 'load',
+        status: 'failed',
+        exitCode: code,
+        windowId: contents.id
+      })
+    )
   })
-  app.on('child-process-gone', (_event, details) => diagnostics.record('process.exit', {
-    process: details.type.toLowerCase(), reason: details.reason, exitCode: details.exitCode
-  }))
+  app.on('child-process-gone', (_event, details) =>
+    diagnostics.record('process.exit', {
+      process: details.type.toLowerCase(),
+      reason: details.reason,
+      exitCode: details.exitCode
+    })
+  )
   let databaseMode = 'unavailable'
   let tcpStatus = 'starting'
   let captureStatus = 'unknown'
@@ -406,27 +468,39 @@ if (!gotLock) {
   const legacyNwt = new NwtSession({
     adapterAddress,
     history: () => legacyHistory,
-    onNudge: shakeMainWindowForNudge, changed: nwtChanged,
+    onNudge: shakeMainWindowForNudge,
+    changed: nwtChanged,
     identity: () => ({ nick: appState?.config.nick || 'Teahouse', host: hostname() })
   })
-  const nwtRoot = app.isPackaged ? join(process.resourcesPath, 'nwt') : join(app.getAppPath(), 'build/nwt-runtime')
+  const nwtRoot = app.isPackaged
+    ? join(process.resourcesPath, 'nwt')
+    : join(app.getAppPath(), 'build/nwt-runtime')
   const nativeNwt = new NativeSession({
     adapterAddress,
     history: () => nativeHistory,
     root: nwtRoot,
-    python: app.isPackaged ? join(nwtRoot, 'python', process.platform === 'win32' ? 'python.exe' : 'bin/python3.11') : undefined,
+    python: app.isPackaged
+      ? join(nwtRoot, 'python', process.platform === 'win32' ? 'python.exe' : 'bin/python3.11')
+      : undefined,
     groupFile: join(app.getPath('userData'), 'nwt-groups.json'),
     directReceiveDir: () => {
       const config = appState?.config
       if (!config?.allowDirectFileSend) return
       return { path: config.fileDir || defaultFileDir(), useDefault: !config.fileDir }
     },
-    scanScope: () => ({ scanRanges: appState?.config.scanRanges ?? [], manualPeers: appState?.config.manualPeers ?? [] }),
-    identity: () => ({ nick: appState?.config.nick || 'Teahouse', uid: (appState?.nodeId || '').replace(/-/g, '') }),
-    onNudge: shakeMainWindowForNudge, changed: nwtChanged
+    scanScope: () => ({
+      scanRanges: appState?.config.scanRanges ?? [],
+      manualPeers: appState?.config.manualPeers ?? []
+    }),
+    identity: () => ({
+      nick: appState?.config.nick || 'Teahouse',
+      uid: (appState?.nodeId || '').replace(/-/g, '')
+    }),
+    onNudge: shakeMainWindowForNudge,
+    changed: nwtChanged
   })
   let nwt: NativeSession | NwtSession = legacyNwt
-  const currentNwtHistory = () => nwt === nativeNwt ? nativeHistory : legacyHistory
+  const currentNwtHistory = () => (nwt === nativeNwt ? nativeHistory : legacyHistory)
   let nwtBoot: Promise<unknown> | undefined
   let nwtChanging: Promise<unknown> = Promise.resolve()
   let nwtEnableIssue: NwtEnableIssue | null = null
@@ -437,10 +511,17 @@ if (!gotLock) {
     nwtChanging = operation
     return operation
   }
-  function currentNwtMode(): NwtMode { return nwt === nativeNwt ? 'native' : 'ipmsg' }
+  function currentNwtMode(): NwtMode {
+    return nwt === nativeNwt ? 'native' : 'ipmsg'
+  }
   function nwtControlState(): NwtControlState {
     const running = nwt.isRunning()
-    return { running, mode: currentNwtMode(), issue: running ? null : nwtEnableIssue ?? nwt.enableIssue() ?? null, nativeAvailable }
+    return {
+      running,
+      mode: currentNwtMode(),
+      issue: running ? null : (nwtEnableIssue ?? nwt.enableIssue() ?? null),
+      nativeAvailable
+    }
   }
   function sendNwtControl(force = false): void {
     const state = nwtControlState()
@@ -458,7 +539,9 @@ if (!gotLock) {
     nwtEnableIssue = issue
     sendNwtControl(true)
   }
-  function persistNwtConfig(patch: Partial<Pick<NonNullable<AppState>['config'], 'nwtEnabled' | 'nwtMode'>>): void {
+  function persistNwtConfig(
+    patch: Partial<Pick<NonNullable<AppState>['config'], 'nwtEnabled' | 'nwtMode'>>
+  ): void {
     if (!appState) throw new Error('app state unavailable')
     const next = { ...appState.config, ...patch }
     atomicWriteJson(appState.configPath, next)
@@ -490,7 +573,7 @@ if (!gotLock) {
   async function applyNwtEnabled(enabled: boolean, automatic = false): Promise<NwtResult> {
     if (!appState || isQuitting) return 'disabled'
     if (!enabled) {
-      if (!await stopNwtService()) {
+      if (!(await stopNwtService())) {
         setNwtIssue('compat-start-failed')
         sendNwtControl(true)
         nwtChanged()
@@ -538,7 +621,11 @@ if (!gotLock) {
       const view = nwt.snapshot()
       const lowerIssue = nwt.enableIssue()
       if (!view.running || view.nativeDiscoveryError || lowerIssue) {
-        const problem = lowerIssue ?? (view.nativeDiscoveryError === 'port-busy' ? 'udp-9011-busy' as const : 'compat-start-failed' as const)
+        const problem =
+          lowerIssue ??
+          (view.nativeDiscoveryError === 'port-busy'
+            ? ('udp-9011-busy' as const)
+            : ('compat-start-failed' as const))
         await stopNwtService()
         return rejectNwtEnable(problem, automatic)
       }
@@ -569,15 +656,24 @@ if (!gotLock) {
     return !!mainWindow && !mainWindow.isDestroyed() && sender === mainWindow.webContents
   }
   let rangeSync: RangeSync | null = null
-  const remoteView = new RemoteViewWindows(() => mainWindow, () => {
-    if (!appState || !remoteView.service) return
-    const caps = [...appState.profile.caps.filter(cap => cap !== CAPS.remoteView && cap !== CAPS.remoteShare), ...remoteView.capabilities()]
-    if (!saveProfileCaps(appState, caps)) return
-    discovery?.announceProfile()
-  }, async () => {
-    diagnostics.record('capture.state', { kind: 'screen', status: 'starting' })
-    await diagnostics.flush()
-  })
+  const remoteView = new RemoteViewWindows(
+    () => mainWindow,
+    () => {
+      if (!appState || !remoteView.service) return
+      const caps = [
+        ...appState.profile.caps.filter(
+          (cap) => cap !== CAPS.remoteView && cap !== CAPS.remoteShare
+        ),
+        ...remoteView.capabilities()
+      ]
+      if (!saveProfileCaps(appState, caps)) return
+      discovery?.announceProfile()
+    },
+    async () => {
+      diagnostics.record('capture.state', { kind: 'screen', status: 'starting' })
+      await diagnostics.flush()
+    }
+  )
   let tray: Tray | null = null
   let isQuitting = false
   let mainWindowReady = false
@@ -655,7 +751,9 @@ if (!gotLock) {
     if (bytes.byteLength === 0 || bytes.byteLength > 30 * 1024 * 1024) return false
     const image = nativeImage.createFromBuffer(Buffer.from(bytes))
     if (image.isEmpty()) return false
-    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })])
+    await clipboard.write([
+      new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })
+    ])
     const items = await clipboard.read()
     for (const item of items) {
       if (item.types.includes('image/png')) {
@@ -673,7 +771,10 @@ if (!gotLock) {
       const blob = await item.getType('image/png')
       if (!(blob instanceof Blob) || blob.size === 0 || blob.size > 30 * 1024 * 1024) return null
       const bytes = Buffer.from(await blob.arrayBuffer())
-      return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      return bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength
+      ) as ArrayBuffer
     }
     return null
   }
@@ -689,10 +790,13 @@ if (!gotLock) {
   const avatarsDir = (): string => join(app.getPath('userData'), 'data', 'avatars')
   const dataRoot = (): string => join(app.getPath('userData'), 'data')
   const assistant = registerAssistant({
-    main: () => mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : undefined,
+    main: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : undefined),
     settings: () => getSettingsWebContents() ?? undefined,
     closing: () => isQuitting,
-    dataRoot, database: () => db, adapterAddress, nameOf: resolvePeerDisplayName,
+    dataRoot,
+    database: () => db,
+    adapterAddress,
+    nameOf: resolvePeerDisplayName,
     temporaryStorage: () => databaseMode === 'memory',
     selfId: () => appState?.nodeId ?? '',
     selfName: () => appState?.profile.nick ?? ''
@@ -809,7 +913,9 @@ if (!gotLock) {
     if (!files?.canSend()) return null
     const want = imagePreview.isInlineNamedBytes(name, bytes) ? 'image' : 'file'
     const path = await stageImageBytes(name, bytes)
-    return (await offer(targetId, [path], want, want === 'image' ? tableTextMeta : undefined)) ?? null
+    return (
+      (await offer(targetId, [path], want, want === 'image' ? tableTextMeta : undefined)) ?? null
+    )
   }
 
   async function handleImagePath(
@@ -955,7 +1061,10 @@ if (!gotLock) {
   }
 
   function syncMainWindowZoom(): void {
-    applyWindowZoom(mainWindow?.webContents, appState?.config.fontScale ?? DEFAULT_APPEARANCE.fontScale)
+    applyWindowZoom(
+      mainWindow?.webContents,
+      appState?.config.fontScale ?? DEFAULT_APPEARANCE.fontScale
+    )
   }
 
   /**
@@ -989,38 +1098,57 @@ if (!gotLock) {
 
   function normalizeExportOptions(input: unknown): DataExportOptions | undefined {
     if (input === undefined) return undefined
-    if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('invalid-export-scope')
+    if (typeof input !== 'object' || input === null || Array.isArray(input))
+      throw new Error('invalid-export-scope')
     const raw = input as Record<string, unknown>
-    if (Object.keys(raw).some((key) => !['convId', 'fromTs', 'toTs'].includes(key))) throw new Error('invalid-export-scope')
+    if (Object.keys(raw).some((key) => !['convId', 'fromTs', 'toTs'].includes(key)))
+      throw new Error('invalid-export-scope')
     const out: DataExportOptions = {}
     if (raw.convId !== undefined) {
-      if (typeof raw.convId !== 'string' || !raw.convId || raw.convId.length > 128) throw new Error('invalid-export-scope')
+      if (typeof raw.convId !== 'string' || !raw.convId || raw.convId.length > 128)
+        throw new Error('invalid-export-scope')
       out.convId = raw.convId
     }
     for (const key of ['fromTs', 'toTs'] as const) {
       const value = raw[key]
       if (value === undefined) continue
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error('invalid-export-scope')
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        throw new Error('invalid-export-scope')
       out[key] = Math.floor(value)
     }
-    if (out.fromTs !== undefined && out.toTs !== undefined && out.fromTs > out.toTs) throw new Error('invalid-export-scope')
+    if (out.fromTs !== undefined && out.toTs !== undefined && out.fromTs > out.toTs)
+      throw new Error('invalid-export-scope')
     return Object.keys(out).length > 0 ? out : undefined
   }
 
   function validNwtHistoryKey(key: unknown): key is string {
-    return typeof key === 'string' && key.length <= 64 &&
+    return (
+      typeof key === 'string' &&
+      key.length <= 64 &&
       (isIPv4(key) || (currentNwtMode() === 'native' && /^(nwt|group):[0-9a-f]{32}$/.test(key)))
+    )
   }
 
-  function normalizeConversationSearch(input: unknown, forNwt = false): ConversationSearchOptions | null {
+  function normalizeConversationSearch(
+    input: unknown,
+    forNwt = false
+  ): ConversationSearchOptions | null {
     if (typeof input !== 'object' || input === null) return null
     const raw = input as Record<string, unknown>
-    if (raw.convId !== null && (typeof raw.convId !== 'string' || !raw.convId.trim() || raw.convId.length > 128)) {
+    if (
+      raw.convId !== null &&
+      (typeof raw.convId !== 'string' || !raw.convId.trim() || raw.convId.length > 128)
+    ) {
       return null
     }
     if (typeof raw.query !== 'string' || raw.query.length > 128) return null
-    if (forNwt && (!validNwtHistoryKey(raw.convId) || raw.query.includes('\0') ||
-        (raw.kind !== 'all' && raw.kind !== 'message' && raw.kind !== 'file'))) return null
+    if (
+      forNwt &&
+      (!validNwtHistoryKey(raw.convId) ||
+        raw.query.includes('\0') ||
+        (raw.kind !== 'all' && raw.kind !== 'message' && raw.kind !== 'file'))
+    )
+      return null
     const kind =
       raw.kind === 'image' || raw.kind === 'file' || raw.kind === 'message' ? raw.kind : 'all'
     const out: ConversationSearchOptions = {
@@ -1031,9 +1159,17 @@ if (!gotLock) {
     if (raw.before !== undefined) {
       if (!raw.before || typeof raw.before !== 'object') return null
       const cursor = raw.before as Record<string, unknown>
-      if (typeof cursor.ts !== 'number' || !Number.isSafeInteger(cursor.ts) ||
-          typeof cursor.seq !== 'number' || !Number.isSafeInteger(cursor.seq) || (forNwt && cursor.seq <= 0) ||
-          typeof cursor.msgId !== 'string' || !cursor.msgId || cursor.msgId.length > (forNwt ? 4096 : 256)) return null
+      if (
+        typeof cursor.ts !== 'number' ||
+        !Number.isSafeInteger(cursor.ts) ||
+        typeof cursor.seq !== 'number' ||
+        !Number.isSafeInteger(cursor.seq) ||
+        (forNwt && cursor.seq <= 0) ||
+        typeof cursor.msgId !== 'string' ||
+        !cursor.msgId ||
+        cursor.msgId.length > (forNwt ? 4096 : 256)
+      )
+        return null
       out.before = { ts: cursor.ts, seq: cursor.seq, msgId: cursor.msgId }
     }
     if (typeof raw.limit === 'number' && Number.isInteger(raw.limit)) {
@@ -1041,7 +1177,8 @@ if (!gotLock) {
     }
     if (forNwt) return out
     if (raw.senderId !== undefined) {
-      if (typeof raw.senderId !== 'string' || !raw.senderId || raw.senderId.length > 128) return null
+      if (typeof raw.senderId !== 'string' || !raw.senderId || raw.senderId.length > 128)
+        return null
       out.senderId = raw.senderId
     }
     if (raw.fromMe === true) out.fromMe = true
@@ -1152,7 +1289,7 @@ if (!gotLock) {
 
   function persistPeers(): void {
     const repo = peersRepo
-    if (repo) registry?.flushChanges(records => repo.upsertMany(records))
+    if (repo) registry?.flushChanges((records) => repo.upsertMany(records))
   }
 
   /** 局域网自更新（决议 #166）：在线节点里同平台、更高版本、可作源的最佳更新来源，无则 null。 */
@@ -1221,7 +1358,11 @@ if (!gotLock) {
     return 'x64'
   }
 
-  function updatePackagePath(version: string, platform: Platform, arch = currentRuntimeArch()): string | null {
+  function updatePackagePath(
+    version: string,
+    platform: Platform,
+    arch = currentRuntimeArch()
+  ): string | null {
     return findLocalUpdatePackage({
       dirs: [updatesDir(), join(app.getAppPath(), 'release')],
       version,
@@ -1321,10 +1462,7 @@ if (!gotLock) {
   }
 
   /** 发一条 share 请求并等应答；超时返回 null，由调用方给出可重试的提示。 */
-  async function requestShare(
-    peerId: string,
-    payload: SharePayload
-  ): Promise<SharePayload | null> {
+  async function requestShare(peerId: string, payload: SharePayload): Promise<SharePayload | null> {
     if (!messenger) return null
     const waiter = new Promise<SharePayload | null>((resolve) => {
       sharePending.set(payload.reqId, resolve)
@@ -1398,7 +1536,10 @@ if (!gotLock) {
     mainWindow?.webContents.send(IpcEvents.netScanProgress, globalScanProgress)
   }
 
-  function setGlobalScanProgress(patch: Partial<ScanProgressView>, force = false): ScanProgressView {
+  function setGlobalScanProgress(
+    patch: Partial<ScanProgressView>,
+    force = false
+  ): ScanProgressView {
     globalScanProgress = { ...globalScanProgress, ...patch }
     emitGlobalScanProgress(force)
     return globalScanProgress
@@ -1444,11 +1585,18 @@ if (!gotLock) {
 
     discovery.scanHosts(hosts, udpPort, 8, {
       key: 'global',
-      onProbe: host => nwt.probe(host),
+      onProbe: (host) => nwt.probe(host),
       onProgress: (done) => setGlobalScanProgress({ done }),
-      onComplete: () => setGlobalScanProgress({
-        status: 'done', running: false, done: hosts.length, finishedAt: Date.now()
-      }, true)
+      onComplete: () =>
+        setGlobalScanProgress(
+          {
+            status: 'done',
+            running: false,
+            done: hosts.length,
+            finishedAt: Date.now()
+          },
+          true
+        )
     })
     return globalScanProgress
   }
@@ -1502,15 +1650,25 @@ if (!gotLock) {
         if (tcpReady) {
           tcpStatus = available ? 'ready' : 'failed'
           // 能力变化会保存资料版本。磁盘暂时不可写也要继续完成网络状态通知和重新发现。
-          try { remoteView.setNetworkReady(available) }
-          catch (error) { console.warn('[net] 屏幕协助状态未能同步', (error as NodeJS.ErrnoException).code) }
+          try {
+            remoteView.setNetworkReady(available)
+          } catch (error) {
+            console.warn('[net] 屏幕协助状态未能同步', (error as NodeJS.ErrnoException).code)
+          }
         }
         if (available) discovery?.announceEntry()
         mainWindow?.webContents.send(IpcEvents.netState, currentNetState())
       } else if (change.macChanged) discovery?.announceProfile()
       broadcastSettings()
     }
-    discovery = new Discovery({ udp, registry, profile: state.profile, manualPeers: allManual, peerClock, onSweep })
+    discovery = new Discovery({
+      udp,
+      registry,
+      profile: state.profile,
+      manualPeers: allManual,
+      peerClock,
+      onSweep
+    })
     rangeSync = new RangeSync({
       udp,
       registry,
@@ -1558,19 +1716,30 @@ if (!gotLock) {
       messenger.on('incoming', (env: Envelope, source?: { address: string }) => {
         if (env.type === MSG_TYPES.update) handleUpdateRequest(env as Envelope<UpdateReqPayload>)
         else if (env.type === MSG_TYPES.share) handleShareCtl(env as Envelope<SharePayload>)
-        else if (env.type === MSG_TYPES.screen && source) remoteView.service?.receive(env.from, source.address, env.payload as ScreenPayload)
+        else if (env.type === MSG_TYPES.screen && source)
+          remoteView.service?.receive(env.from, source.address, env.payload as ScreenPayload)
       })
       remoteView.attach({
         selfId: state.nodeId,
         localAddress: udp.localAddress,
-        peer: id => {
+        peer: (id) => {
           const peer = registry?.get(id)
-          return peer ? { ip: peer.ip, tcpPort: peer.profile.tcpPort, online: peer.online,
-            name: resolvePeerDisplayName(id) || peer.profile.nick, caps: peer.profile.caps } : null
+          return peer
+            ? {
+                ip: peer.ip,
+                tcpPort: peer.profile.tcpPort,
+                online: peer.online,
+                name: resolvePeerDisplayName(id) || peer.profile.nick,
+                caps: peer.profile.caps
+              }
+            : null
         },
         send: (id, payload, bestEffort, signal) => {
           const env = makeEnvelope(MSG_TYPES.screen, state.nodeId, payload)
-          if (bestEffort) { messenger!.sendBestEffort(id, env); return Promise.resolve(true) }
+          if (bestEffort) {
+            messenger!.sendBestEffort(id, env)
+            return Promise.resolve(true)
+          }
           return messenger!.sendReliable(id, env, signal)
         }
       })
@@ -1579,7 +1748,7 @@ if (!gotLock) {
       chatMessages.interruptScreenRecords()
       chat = new ChatService({
         selfId: state.nodeId,
-        peerCaps: id => registry?.get(id)?.profile.caps,
+        peerCaps: (id) => registry?.get(id)?.profile.caps,
         convRepo,
         msgRepo: chatMessages,
         groupRepo,
@@ -1619,19 +1788,33 @@ if (!gotLock) {
       conversationUpdates = new ConversationUpdates({
         repo: convRepo,
         canPublish: () => !!mainWindow?.isVisible() && !mainWindow.isMinimized() && !isQuitting,
-        publish: update => mainWindow?.webContents.send(IpcEvents.convsUpdated, update),
-        setUnread: total => {
+        publish: (update) => mainWindow?.webContents.send(IpcEvents.convsUpdated, update),
+        setUnread: (total) => {
           chatUnread = total
           refreshUnread()
         }
       })
       chat.on('message', onMessage)
-      chat.on('message-updated', (msg: MessageView) => mainWindow?.webContents.send(IpcEvents.msgUpdated, msg))
+      chat.on('message-updated', (msg: MessageView) =>
+        mainWindow?.webContents.send(IpcEvents.msgUpdated, msg)
+      )
       remoteView.service!.on('history', (state, initial) => {
-        diagnostics.record('screen.state', { sessionId: state.sessionId, peerId: state.peerId, host: state.peerIp,
-          role: state.role, stage: state.phase, mode: state.mode, fps: state.targetFps, reason: state.reason, durationMs: state.durationMs })
-        try { chat?.recordScreen(state, initial) }
-        catch { console.error('[screen] 协助记录保存失败') }
+        diagnostics.record('screen.state', {
+          sessionId: state.sessionId,
+          peerId: state.peerId,
+          host: state.peerIp,
+          role: state.role,
+          stage: state.phase,
+          mode: state.mode,
+          fps: state.targetFps,
+          reason: state.reason,
+          durationMs: state.durationMs
+        })
+        try {
+          chat?.recordScreen(state, initial)
+        } catch {
+          console.error('[screen] 协助记录保存失败')
+        }
       })
       chat.on('status', onStatus)
       chat.on('nudge', onNudge)
@@ -1649,8 +1832,7 @@ if (!gotLock) {
         groupRepo,
         tcpPort,
         bindAddress: udp.localAddress,
-        getSaveDir: () =>
-          appState?.config.fileDir || defaultFileDir(),
+        getSaveDir: () => appState?.config.fileDir || defaultFileDir(),
         getImagesDir: imagesDir,
         getTextFilesDir: () => join(dataRoot(), 'text-attachments'),
         validateReceivedImage: async (path) => Boolean(await imagePreview.inspectInlinePath(path)),
@@ -1686,7 +1868,7 @@ if (!gotLock) {
 
       groups = new GroupsService({
         selfId: state.nodeId,
-        peerCaps: id => registry?.get(id)?.profile.caps,
+        peerCaps: (id) => registry?.get(id)?.profile.caps,
         messenger,
         convRepo,
         msgRepo: new MsgRepo(db),
@@ -1694,8 +1876,10 @@ if (!gotLock) {
         getSelfIp: currentLocalIpv4,
         peerClock,
         isOnline: (nodeId) => registry?.get(nodeId)?.online === true,
-        mentionNames: (id) => id === state.nodeId ? [state.profile.nick]
-          : [registry?.get(id)?.profile.nick ?? '', remarks.get(id) ?? ''],
+        mentionNames: (id) =>
+          id === state.nodeId
+            ? [state.profile.nick]
+            : [registry?.get(id)?.profile.nick ?? '', remarks.get(id) ?? ''],
         resolveDisplayName: resolvePeerDisplayName
       })
       groups.on('message', onMessage)
@@ -1777,8 +1961,14 @@ if (!gotLock) {
       discovery.start()
       rangeSync?.start()
       rangeScanner = new RangeScanScheduler({
-        discovery, getState: () => appState, onlineCount: () => registry?.onlineCount() ?? 0,
-        udpPort, onUpdated: broadcastSettings, onProbe: host => { if (nwt === legacyNwt) legacyNwt.probe(host) }
+        discovery,
+        getState: () => appState,
+        onlineCount: () => registry?.onlineCount() ?? 0,
+        udpPort,
+        onUpdated: broadcastSettings,
+        onProbe: (host) => {
+          if (nwt === legacyNwt) legacyNwt.probe(host)
+        }
       })
       rangeScanner.start()
       netState.ok = true
@@ -1797,7 +1987,11 @@ if (!gotLock) {
     if (tcpStatus === 'starting') return { ...netState }
     return {
       ...netState,
-      transfer: files?.availability() ?? { available: false, port: tcpPort, reason: 'database-unavailable' }
+      transfer: files?.availability() ?? {
+        available: false,
+        port: tcpPort,
+        reason: 'database-unavailable'
+      }
     }
   }
 
@@ -1848,11 +2042,16 @@ if (!gotLock) {
     const onlinePeers = peerViews().filter((peer) => peer.online)
     const onlineIds = new Set(onlinePeers.map((peer) => peer.nodeId))
     return [
-      ...onlinePeers.map((peer) => ({ convId: 'single:' + peer.nodeId, name: peer.remark || peer.nick })),
+      ...onlinePeers.map((peer) => ({
+        convId: 'single:' + peer.nodeId,
+        name: peer.remark || peer.nick
+      })),
       ...(groups?.list() ?? [])
         .filter((group) => group.amMember && group.members.some((id) => onlineIds.has(id)))
         .map((group) => ({ convId: 'group:' + group.groupId, name: group.name }))
-    ].filter((target) => !pinnedConvId || target.convId === pinnedConvId).concat(compatible)
+    ]
+      .filter((target) => !pinnedConvId || target.convId === pinnedConvId)
+      .concat(compatible)
   }
 
   /** 内置截图：复制到剪贴板，或发送给截图窗明确显示的收件人。 */
@@ -1886,8 +2085,7 @@ if (!gotLock) {
           height: Math.round(display.size.height * display.scaleFactor)
         }
       })
-      const source =
-        sources.find((s) => s.display_id === String(display.id)) ?? sources[0] ?? null
+      const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0] ?? null
       if (!source || source.thumbnail.isEmpty()) {
         reportCaptureFailure('screen-unavailable', wasVisible)
         return
@@ -1935,12 +2133,22 @@ if (!gotLock) {
   }
 
   function mainWindowActive(): boolean {
-    return !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() &&
-      !mainWindow.isMinimized() && mainWindow.isFocused()
+    return (
+      !!mainWindow &&
+      !mainWindow.isDestroyed() &&
+      mainWindow.isVisible() &&
+      !mainWindow.isMinimized() &&
+      mainWindow.isFocused()
+    )
   }
 
   function canNotify(): boolean {
-    return !isQuitting && appState?.config.notifications !== false && !mainWindowActive() && Notification.isSupported()
+    return (
+      !isQuitting &&
+      appState?.config.notifications !== false &&
+      !mainWindowActive() &&
+      Notification.isSupported()
+    )
   }
 
   // Electron 22 在 Linux 上可能先回收 JS 对象，桌面仍展示通知却无法响应点击。
@@ -1974,14 +2182,18 @@ if (!gotLock) {
   function notifyNwtIncoming(mode: NwtMode, key: string, msg: NwtMessage): void {
     const history = currentNwtHistory()
     if (!canNotify() || !history || history.isMuted(key)) return
-    showIncomingNotification(nwtNotificationOptions({
-      msg,
-      contactName: history.findContact(key)?.name,
-      hidePreview: appState?.config.showMessagePreview === false,
-      silent: appState?.config.sound === 'none'
-    }), () => {
-      if (mode === currentNwtMode()) mainWindow?.webContents.send(IpcEvents.openNwtConv, { mode, key })
-    })
+    showIncomingNotification(
+      nwtNotificationOptions({
+        msg,
+        contactName: history.findContact(key)?.name,
+        hidePreview: appState?.config.showMessagePreview === false,
+        silent: appState?.config.sound === 'none'
+      }),
+      () => {
+        if (mode === currentNwtMode())
+          mainWindow?.webContents.send(IpcEvents.openNwtConv, { mode, key })
+      }
+    )
   }
 
   /** 新消息系统通知（F-SYS-2）：窗口聚焦时不打扰（应用内角标已可见）；点击直达会话 */
@@ -2002,7 +2214,9 @@ if (!gotLock) {
       silent: appState?.config.sound === 'none'
     })
     const { convId } = msg
-    showIncomingNotification(options, () => mainWindow?.webContents.send(IpcEvents.openConv, convId))
+    showIncomingNotification(options, () =>
+      mainWindow?.webContents.send(IpcEvents.openConv, convId)
+    )
   }
 
   function createMainWindow(): BrowserWindow {
@@ -2042,12 +2256,8 @@ if (!gotLock) {
     win.webContents.on('did-finish-load', syncMainWindowZoom)
 
     // 最大化状态推送：渲染层自绘「最大化/还原」按钮据此切图标
-    win.on('maximize', () =>
-      win.webContents.send(IpcEvents.winMaximizeChanged, true)
-    )
-    win.on('unmaximize', () =>
-      win.webContents.send(IpcEvents.winMaximizeChanged, false)
-    )
+    win.on('maximize', () => win.webContents.send(IpcEvents.winMaximizeChanged, true))
+    win.on('unmaximize', () => win.webContents.send(IpcEvents.winMaximizeChanged, false))
 
     // 安全红线（README）：不放行任何窗口内导航与新窗口
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -2083,27 +2293,66 @@ if (!gotLock) {
   }
 
   // ---- IPC（只做参数校验与转发，业务禁入此层 —— tech-design §3） ----
-  setupDiagnosticsUi(diagnostics, async includePeers => {
+  setupDiagnosticsUi(diagnostics, async (includePeers) => {
     const environment = await diagnosticEnvironment(diagnostics)
     let permission = 'unknown'
     if (process.platform === 'darwin') {
-      try { permission = systemPreferences.getMediaAccessStatus('screen') } catch { /* 旧系统仅标未知 */ }
+      try {
+        permission = systemPreferences.getMediaAccessStatus('screen')
+      } catch {
+        /* 旧系统仅标未知 */
+      }
     }
-    return { ...environment, generatedAt: new Date().toISOString(), utcOffsetMinutes: -new Date().getTimezoneOffset(), app: { version: app.getVersion(), electron: process.versions.electron,
-      node: process.versions.node, chrome: process.versions.chrome,
-      softwareRendering: SOFTWARE_RENDERING },
-      desktop: { names: environment.desktop ?? [], session: WAYLAND_SESSION ? 'wayland' : environment.session ?? 'native',
-        screenPermission: permission, captureStatus, screenViewing: remoteView.availability().view,
-        screenSharing: remoteView.availability().share, displays: screen.getAllDisplays().map(d => ({
-          width: d.size.width, height: d.size.height, scale: d.scaleFactor
-        })) },
-      network: { udp: { port: udpPort, status: netState.ok ? 'ready' : netState.error ? 'failed' : 'starting' },
-        tcp: { port: tcpPort, status: tcpStatus }, localAddress: diagnostics.alias(currentLocalIpv4()),
+    return {
+      ...environment,
+      generatedAt: new Date().toISOString(),
+      utcOffsetMinutes: -new Date().getTimezoneOffset(),
+      app: {
+        version: app.getVersion(),
+        electron: process.versions.electron,
+        node: process.versions.node,
+        chrome: process.versions.chrome,
+        softwareRendering: SOFTWARE_RENDERING
+      },
+      desktop: {
+        names: environment.desktop ?? [],
+        session: WAYLAND_SESSION ? 'wayland' : (environment.session ?? 'native'),
+        screenPermission: permission,
+        captureStatus,
+        screenViewing: remoteView.availability().view,
+        screenSharing: remoteView.availability().share,
+        displays: screen.getAllDisplays().map((d) => ({
+          width: d.size.width,
+          height: d.size.height,
+          scale: d.scaleFactor
+        }))
+      },
+      network: {
+        udp: {
+          port: udpPort,
+          status: netState.ok ? 'ready' : netState.error ? 'failed' : 'starting'
+        },
+        tcp: { port: tcpPort, status: tcpStatus },
+        localAddress: diagnostics.alias(currentLocalIpv4()),
         knownPeers: registry?.values().length ?? 0,
-        peers: includePeers ? (registry?.values() ?? []).slice(0, 1000).map(p => ({ peer: diagnostics.alias(p.profile.nodeId),
-          address: diagnostics.alias(p.ip), tcpPort: p.profile.tcpPort, online: p.online,
-          version: /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(p.profile.ver) ? p.profile.ver : 'unknown', platform: p.profile.platform })) : undefined },
-      database: databaseMode, diagnostics: diagnostics.status() }
+        peers: includePeers
+          ? (registry?.values() ?? [])
+              .slice(0, 1000)
+              .map((p) => ({
+                peer: diagnostics.alias(p.profile.nodeId),
+                address: diagnostics.alias(p.ip),
+                tcpPort: p.profile.tcpPort,
+                online: p.online,
+                version: /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(p.profile.ver)
+                  ? p.profile.ver
+                  : 'unknown',
+                platform: p.profile.platform
+              }))
+          : undefined
+      },
+      database: databaseMode,
+      diagnostics: diagnostics.status()
+    }
   })
 
   ipcMain.handle(IpcChannels.appInfo, (): AppInfo => {
@@ -2175,10 +2424,14 @@ if (!gotLock) {
   async function hasNativeFileSelection(sender: Electron.WebContents): Promise<boolean> {
     if (!mainWindow?.isFocused() || sender !== mainWindow.webContents || isQuitting) return false
     if (process.platform === 'darwin') {
-      return (await clipboard.has(clipboardOsMime('public.file-url'))) ||
+      return (
+        (await clipboard.has(clipboardOsMime('public.file-url'))) ||
         (await clipboard.has(clipboardOsMime('NSFilenamesPboardType')))
+      )
     }
-    return process.platform === 'linux' && await clipboard.has(clipboardOsMime(gnomeClipboardFormat))
+    return (
+      process.platform === 'linux' && (await clipboard.has(clipboardOsMime(gnomeClipboardFormat)))
+    )
   }
   async function readGnomeClipboardFiles(): Promise<ReturnType<typeof readGnomeCopiedFiles>> {
     const mime = clipboardOsMime(gnomeClipboardFormat)
@@ -2189,50 +2442,98 @@ if (!gotLock) {
     }
     return []
   }
-  ipcMain.handle(IpcChannels.nwtHasClipboardFiles, event => hasNativeFileSelection(event.sender))
-  ipcMain.handle(IpcChannels.nwtClipboardFiles, async event => {
-    if (!await hasNativeFileSelection(event.sender)) return []
+  ipcMain.handle(IpcChannels.nwtHasClipboardFiles, (event) => hasNativeFileSelection(event.sender))
+  ipcMain.handle(IpcChannels.nwtClipboardFiles, async (event) => {
+    if (!(await hasNativeFileSelection(event.sender))) return []
     return process.platform === 'darwin' ? readMacCopiedFiles() : readGnomeClipboardFiles()
   })
-  ipcMain.handle(IpcChannels.nwtOfferFile, async (event, ip: unknown, kind: unknown, grantedPath: unknown): Promise<NwtResult> => {
-    await nwtBoot
-    if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting) return 'disabled'
-    const session = nwt
-    if (session instanceof NativeSession && !(kind === 'image' ? session.canSendImage(ip) : session.canOffer(ip))) return 'file-unavailable'
-    if (session instanceof NwtSession && session.isNativeOnly(ip)) return 'native-only'
-    if (kind !== undefined && kind !== 'image') return 'file-unavailable'
-    let path: string | undefined
-    if (grantedPath === undefined) {
-      const selected = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'],
-        ...(kind === 'image' ? { filters: [{ name: tr('图片'), extensions: IMAGE_PICKER_EXTENSIONS }] } : {}) })
-      if (selected.canceled || !selected.filePaths.length) return 'ok'
-      path = (kind === 'image' ? filterImagePickerPaths(selected.filePaths) : selected.filePaths)[0]
-    } else {
-      if (typeof grantedPath !== 'string' || !rendererPathGrants.consume(event.sender.id, [grantedPath])) return 'file-unavailable'
-      const info = await stat(grantedPath).catch(() => null)
-      if (info?.isDirectory()) return 'directory-unsupported'
-      if (!info?.isFile()) return 'file-unavailable'
-      path = grantedPath
+  ipcMain.handle(
+    IpcChannels.nwtOfferFile,
+    async (event, ip: unknown, kind: unknown, grantedPath: unknown): Promise<NwtResult> => {
+      await nwtBoot
+      if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting) return 'disabled'
+      const session = nwt
+      if (
+        session instanceof NativeSession &&
+        !(kind === 'image' ? session.canSendImage(ip) : session.canOffer(ip))
+      )
+        return 'file-unavailable'
+      if (session instanceof NwtSession && session.isNativeOnly(ip)) return 'native-only'
+      if (kind !== undefined && kind !== 'image') return 'file-unavailable'
+      let path: string | undefined
+      if (grantedPath === undefined) {
+        const selected = await dialog.showOpenDialog(mainWindow, {
+          properties: ['openFile'],
+          ...(kind === 'image'
+            ? { filters: [{ name: tr('图片'), extensions: IMAGE_PICKER_EXTENSIONS }] }
+            : {})
+        })
+        if (selected.canceled || !selected.filePaths.length) return 'ok'
+        path = (
+          kind === 'image' ? filterImagePickerPaths(selected.filePaths) : selected.filePaths
+        )[0]
+      } else {
+        if (
+          typeof grantedPath !== 'string' ||
+          !rendererPathGrants.consume(event.sender.id, [grantedPath])
+        )
+          return 'file-unavailable'
+        const info = await stat(grantedPath).catch(() => null)
+        if (info?.isDirectory()) return 'directory-unsupported'
+        if (!info?.isFile()) return 'file-unavailable'
+        path = grantedPath
+      }
+      if (!path || session !== nwt || isQuitting) return 'file-unavailable'
+      return session instanceof NativeSession && kind === 'image'
+        ? session.offerImage(ip, path)
+        : session.offerFile(ip, path)
     }
-    if (!path || session !== nwt || isQuitting) return 'file-unavailable'
-    return session instanceof NativeSession && kind === 'image' ? session.offerImage(ip, path) : session.offerFile(ip, path)
-  })
+  )
   ipcMain.handle(IpcChannels.nwtStickerSource, async (event, target: unknown, id: unknown) => {
     await nwtBoot
-    if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting || nwt !== nativeNwt ||
-      !nativeNwt.canSendImage(target) || typeof id !== 'string' || id.length > 64) return null
+    if (
+      !mainWindow ||
+      event.sender !== mainWindow.webContents ||
+      isQuitting ||
+      nwt !== nativeNwt ||
+      !nativeNwt.canSendImage(target) ||
+      typeof id !== 'string' ||
+      id.length > 64
+    )
+      return null
     const row = stickerRepo?.get(id)
-    return row && isPathInsideAny(row.path, managedStickerRoots()) ? readStickerSource(row.path) : null
+    return row && isPathInsideAny(row.path, managedStickerRoots())
+      ? readStickerSource(row.path)
+      : null
   })
-  ipcMain.handle(IpcChannels.nwtSendImageBytes, async (event, target: unknown, bytes: unknown): Promise<NwtResult> => {
-    await nwtBoot
-    if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting || !(nwt instanceof NativeSession)) return 'disabled'
-    return nwt.offerImageBytes(target, bytes)
-  })
-  ipcMain.handle(IpcChannels.nwtDirectFile, (event, id: unknown): Promise<NwtResult> | NwtResult => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting || nwt !== nativeNwt || typeof id !== 'string') return 'disabled'
-    return nativeNwt.directFile(id)
-  })
+  ipcMain.handle(
+    IpcChannels.nwtSendImageBytes,
+    async (event, target: unknown, bytes: unknown): Promise<NwtResult> => {
+      await nwtBoot
+      if (
+        !mainWindow ||
+        event.sender !== mainWindow.webContents ||
+        isQuitting ||
+        !(nwt instanceof NativeSession)
+      )
+        return 'disabled'
+      return nwt.offerImageBytes(target, bytes)
+    }
+  )
+  ipcMain.handle(
+    IpcChannels.nwtDirectFile,
+    (event, id: unknown): Promise<NwtResult> | NwtResult => {
+      if (
+        !mainWindow ||
+        event.sender !== mainWindow.webContents ||
+        isQuitting ||
+        nwt !== nativeNwt ||
+        typeof id !== 'string'
+      )
+        return 'disabled'
+      return nativeNwt.directFile(id)
+    }
+  )
   ipcMain.handle(IpcChannels.nwtCancelFile, (event, id: unknown) => {
     if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting) return 'disabled'
     return nwt.cancelFile(id)
@@ -2242,41 +2543,74 @@ if (!gotLock) {
     return nwt.declineFile(id)
   })
   ipcMain.handle(IpcChannels.nwtSaveFile, async (event, id: unknown, useDefault: unknown) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents || isQuitting || typeof id !== 'string') return 'disabled'
+    if (
+      !mainWindow ||
+      event.sender !== mainWindow.webContents ||
+      isQuitting ||
+      typeof id !== 'string'
+    )
+      return 'disabled'
     const owner = mainWindow
     const history = currentNwtHistory()
     const base = appState?.config.fileDir || defaultFileDir()
     try {
-      return await nwt.saveFile(id, async name => {
-        if (useDefault !== true) {
-          const selected = await dialog.showSaveDialog(owner, { defaultPath: join(base, name) })
-          return selected.canceled ? null : selected.filePath || null
-        }
-        const message = history?.get(id)
-        const sender = message && history?.findContact(message.conversation ?? message.ip)?.name
-        const safe = sanitizeRelPath(name)
-        if (!isAbsolute(base) || !safe || safe.includes('/')) throw new Error('invalid-destination')
-        await mkdir(base, { recursive: true })
-        const folder = join(await realpath(base), sanitizeDirName(sender || message?.ip || ''))
-        await mkdir(folder, { recursive: true })
-        if (!(await lstat(folder)).isDirectory()) throw new Error('invalid-destination')
-        return join(folder, safe)
-      }, useDefault === true)
-    } catch { return 'file-unavailable' }
-  })
-  ipcMain.handle(IpcChannels.nwtView, (_event, known?: {mode?: NwtMode; historyRevision?: number; peersRevision?: number}) => {
-    const mode = currentNwtMode(), history = currentNwtHistory()
-    const sameMode = known?.mode === mode
-    const snapshot = nwt === nativeNwt ? nativeNwt.snapshot(sameMode ? known?.peersRevision : undefined) : nwt.snapshot()
-    return { ...snapshot, mode, nativeAvailable, starting: !!nwtBoot && nwt === nativeNwt && !snapshot.running,
-      ...(history && (!sameMode || known?.historyRevision !== history.revision) ? { history: history.list() } : {}),
-      historyRevision: history?.revision, historyStorageError: databaseMode !== 'file' || history?.failed,
-      ...(nwtStartupIssue ? { startupIssue: nwtStartupIssue } : {})
+      return await nwt.saveFile(
+        id,
+        async (name) => {
+          if (useDefault !== true) {
+            const selected = await dialog.showSaveDialog(owner, { defaultPath: join(base, name) })
+            return selected.canceled ? null : selected.filePath || null
+          }
+          const message = history?.get(id)
+          const sender = message && history?.findContact(message.conversation ?? message.ip)?.name
+          const safe = sanitizeRelPath(name)
+          if (!isAbsolute(base) || !safe || safe.includes('/'))
+            throw new Error('invalid-destination')
+          await mkdir(base, { recursive: true })
+          const folder = join(await realpath(base), sanitizeDirName(sender || message?.ip || ''))
+          await mkdir(folder, { recursive: true })
+          if (!(await lstat(folder)).isDirectory()) throw new Error('invalid-destination')
+          return join(folder, safe)
+        },
+        useDefault === true
+      )
+    } catch {
+      return 'file-unavailable'
     }
   })
+  ipcMain.handle(
+    IpcChannels.nwtView,
+    (_event, known?: { mode?: NwtMode; historyRevision?: number; peersRevision?: number }) => {
+      const mode = currentNwtMode(),
+        history = currentNwtHistory()
+      const sameMode = known?.mode === mode
+      const snapshot =
+        nwt === nativeNwt
+          ? nativeNwt.snapshot(sameMode ? known?.peersRevision : undefined)
+          : nwt.snapshot()
+      return {
+        ...snapshot,
+        mode,
+        nativeAvailable,
+        starting: !!nwtBoot && nwt === nativeNwt && !snapshot.running,
+        ...(history && (!sameMode || known?.historyRevision !== history.revision)
+          ? { history: history.list() }
+          : {}),
+        historyRevision: history?.revision,
+        historyStorageError: databaseMode !== 'file' || history?.failed,
+        ...(nwtStartupIssue ? { startupIssue: nwtStartupIssue } : {})
+      }
+    }
+  )
   ipcMain.handle(IpcChannels.nwtHistory, (event, mode: unknown, key: unknown, before: unknown) => {
-    if (trustedMainNwtSender(event.sender) && mode === currentNwtMode() && typeof key === 'string' && key.length <= 64 &&
-      (before === null || (typeof before === 'number' && Number.isSafeInteger(before) && before > 0))) {
+    if (
+      trustedMainNwtSender(event.sender) &&
+      mode === currentNwtMode() &&
+      typeof key === 'string' &&
+      key.length <= 64 &&
+      (before === null ||
+        (typeof before === 'number' && Number.isSafeInteger(before) && before > 0))
+    ) {
       return currentNwtHistory()?.page(key, before)
     }
   })
@@ -2293,138 +2627,235 @@ if (!gotLock) {
     if (!clean) throw new Error('invalid-nwt-search')
     return history.search(clean)
   })
-  ipcMain.handle(IpcChannels.nwtMessageContext, (event, mode: unknown, key: unknown, msgId: unknown) => {
-    const history = requireNwtHistory(event.sender, mode)
-    if (!validNwtHistoryKey(key) || typeof msgId !== 'string' || !msgId || msgId.length > 4096) {
-      throw new Error('invalid-nwt-context')
-    }
-    return history.context(key, msgId)
-  })
-  ipcMain.handle(IpcChannels.nwtChatSetting, (event, mode: unknown, key: unknown, setting: unknown, enabled: unknown) => {
-    if (!trustedMainNwtSender(event.sender) || isQuitting || mode !== currentNwtMode() || typeof key !== 'string' ||
-        key.length > 64 || typeof enabled !== 'boolean' || (setting !== 'pinned' && setting !== 'muted' && setting !== 'hidden')) return false
-    const saved = currentNwtHistory()?.setChatSetting(key, setting, enabled) ?? false
-    if (saved) nwtChanged()
-    return saved
-  })
-  ipcMain.handle(IpcChannels.nwtOpenChat, (event, mode: unknown, key: unknown, fromGroup: unknown, messageId: unknown) => {
-    const history = currentNwtHistory()
-    if (!history || !trustedMainNwtSender(event.sender) || mode !== currentNwtMode() || typeof key !== 'string') return
-    const view = nwt.snapshot()
-    const known = history.findContact(key)
-    let contact = [...view.peers, ...(view.groups ?? [])].find(p => nwtKey(p) === key)
-    if (!contact || (!isNwtGroup(contact) && contact.profilePending)) contact = known ?? contact
-    if (!contact && key.startsWith('nwt:') && typeof fromGroup === 'string') {
-      const uid = key.slice(4)
-      const group = view.groups?.find(g => nwtKey(g) === fromGroup) ?? history.findContact(fromGroup)
-      const name = group && isNwtGroup(group) && group.members.find(m => m.id === uid)?.name
-      const archived = typeof messageId === 'string' ? history.get(messageId) : undefined
-      const sender = archived?.conversation === fromGroup && archived.senderUid === uid ? archived.sender :
-        view.messages.find(m => m.conversation === fromGroup && m.senderUid === uid)?.sender
-      if (name || sender) contact = { uid, ip: '', client: 'nwt', name: name || sender!, group: '', online: false, seen: 0 }
-    }
-    if (!contact && view.targets.includes(key)) contact = { ip: key, name: key, client: mode === 'native' ? 'unknown' : 'ipmsg', group: '', online: false, seen: 0 }
-    if (contact) {
-      history.contact(contact, true)
-      if (nwt === nativeNwt) {
-        if (nwtBoot) void nwtBoot.then(() => nativeNwt.openContact(key))
-        else nativeNwt.openContact(key)
+  ipcMain.handle(
+    IpcChannels.nwtMessageContext,
+    (event, mode: unknown, key: unknown, msgId: unknown) => {
+      const history = requireNwtHistory(event.sender, mode)
+      if (!validNwtHistoryKey(key) || typeof msgId !== 'string' || !msgId || msgId.length > 4096) {
+        throw new Error('invalid-nwt-context')
       }
-      nwtChanged()
+      return history.context(key, msgId)
     }
-  })
-  ipcMain.handle(IpcChannels.nwtControl, event => trustedNwtControlSender(event.sender) ? nwtControlState() : { running: false, mode: currentNwtMode(), issue: 'check-unavailable' as const })
-  ipcMain.handle(IpcChannels.nwtAvailability, event => changeNwt(async (): Promise<NwtResult> => {
-    if (!appState || isQuitting || !trustedNwtControlSender(event.sender)) return 'disabled'
-    if (nwt.isRunning()) return 'ok'
-    const issue = await inspectNwtAvailability(currentNwtMode())
-    if (isQuitting) return 'disabled'
-    setNwtIssue(issue)
-    if (!issue && !nwt.isRunning() && nwt.enableIssue()) {
+  )
+  ipcMain.handle(
+    IpcChannels.nwtChatSetting,
+    (event, mode: unknown, key: unknown, setting: unknown, enabled: unknown) => {
+      if (
+        !trustedMainNwtSender(event.sender) ||
+        isQuitting ||
+        mode !== currentNwtMode() ||
+        typeof key !== 'string' ||
+        key.length > 64 ||
+        typeof enabled !== 'boolean' ||
+        (setting !== 'pinned' && setting !== 'muted' && setting !== 'hidden')
+      )
+        return false
+      const saved = currentNwtHistory()?.setChatSetting(key, setting, enabled) ?? false
+      if (saved) nwtChanged()
+      return saved
+    }
+  )
+  ipcMain.handle(
+    IpcChannels.nwtOpenChat,
+    (event, mode: unknown, key: unknown, fromGroup: unknown, messageId: unknown) => {
+      const history = currentNwtHistory()
+      if (
+        !history ||
+        !trustedMainNwtSender(event.sender) ||
+        mode !== currentNwtMode() ||
+        typeof key !== 'string'
+      )
+        return
+      const view = nwt.snapshot()
+      const known = history.findContact(key)
+      let contact = [...view.peers, ...(view.groups ?? [])].find((p) => nwtKey(p) === key)
+      if (!contact || (!isNwtGroup(contact) && contact.profilePending)) contact = known ?? contact
+      if (!contact && key.startsWith('nwt:') && typeof fromGroup === 'string') {
+        const uid = key.slice(4)
+        const group =
+          view.groups?.find((g) => nwtKey(g) === fromGroup) ?? history.findContact(fromGroup)
+        const name = group && isNwtGroup(group) && group.members.find((m) => m.id === uid)?.name
+        const archived = typeof messageId === 'string' ? history.get(messageId) : undefined
+        const sender =
+          archived?.conversation === fromGroup && archived.senderUid === uid
+            ? archived.sender
+            : view.messages.find((m) => m.conversation === fromGroup && m.senderUid === uid)?.sender
+        if (name || sender)
+          contact = {
+            uid,
+            ip: '',
+            client: 'nwt',
+            name: name || sender!,
+            group: '',
+            online: false,
+            seen: 0
+          }
+      }
+      if (!contact && view.targets.includes(key))
+        contact = {
+          ip: key,
+          name: key,
+          client: mode === 'native' ? 'unknown' : 'ipmsg',
+          group: '',
+          online: false,
+          seen: 0
+        }
+      if (contact) {
+        history.contact(contact, true)
+        if (nwt === nativeNwt) {
+          if (nwtBoot) void nwtBoot.then(() => nativeNwt.openContact(key))
+          else nativeNwt.openContact(key)
+        }
+        nwtChanged()
+      }
+    }
+  )
+  ipcMain.handle(IpcChannels.nwtControl, (event) =>
+    trustedNwtControlSender(event.sender)
+      ? nwtControlState()
+      : { running: false, mode: currentNwtMode(), issue: 'check-unavailable' as const }
+  )
+  ipcMain.handle(IpcChannels.nwtAvailability, (event) =>
+    changeNwt(async (): Promise<NwtResult> => {
+      if (!appState || isQuitting || !trustedNwtControlSender(event.sender)) return 'disabled'
+      if (nwt.isRunning()) return 'ok'
+      const issue = await inspectNwtAvailability(currentNwtMode())
+      if (isQuitting) return 'disabled'
+      setNwtIssue(issue)
+      if (!issue && !nwt.isRunning() && nwt.enableIssue()) {
+        try {
+          await nwt.setEnabled(false)
+          sendNwtControl(true)
+        } catch {
+          setNwtIssue('check-unavailable')
+          return 'check-unavailable'
+        }
+      }
+      return issue ?? 'ok'
+    })
+  )
+  ipcMain.handle(IpcChannels.nwtGuideComplete, (event) =>
+    changeNwt(async () => {
+      if (!appState || isQuitting || !trustedMainNwtSender(event.sender)) return false
+      if (typeof appState.config.nwtEnabled === 'boolean') return true
       try {
-        await nwt.setEnabled(false)
+        persistNwtConfig({ nwtEnabled: false })
+        setNwtIssue(null)
         sendNwtControl(true)
+        return true
       } catch {
-        setNwtIssue('check-unavailable')
-        return 'check-unavailable'
+        return false
       }
-    }
-    return issue ?? 'ok'
-  }))
-  ipcMain.handle(IpcChannels.nwtGuideComplete, event => changeNwt(async () => {
-    if (!appState || isQuitting || !trustedMainNwtSender(event.sender)) return false
-    if (typeof appState.config.nwtEnabled === 'boolean') return true
-    try {
-      persistNwtConfig({ nwtEnabled: false })
-      setNwtIssue(null)
-      sendNwtControl(true)
-      return true
-    } catch { return false }
-  }))
-  ipcMain.handle(IpcChannels.nwtMode, (event, mode: unknown) => changeNwt(async () => {
-    if (!appState || !trustedNwtControlSender(event.sender) || isQuitting || !nativeAvailable ||
-        (mode !== 'native' && mode !== 'ipmsg')) return 'disabled'
-    const enabled = appState.config.nwtEnabled === true
-    const previousMode = currentNwtMode()
-    const sameMode = previousMode === mode
-    if (sameMode && (!enabled || nwt.isRunning())) return 'ok'
-    const next = mode === 'native' ? nativeNwt : legacyNwt
-    try {
-      persistNwtConfig({ nwtMode: mode })
-    } catch {
-      return 'compat-save-failed'
-    }
-    if (nwt.isRunning() && !await stopNwtService()) {
-      let reverted = false
+    })
+  )
+  ipcMain.handle(IpcChannels.nwtMode, (event, mode: unknown) =>
+    changeNwt(async () => {
+      if (
+        !appState ||
+        !trustedNwtControlSender(event.sender) ||
+        isQuitting ||
+        !nativeAvailable ||
+        (mode !== 'native' && mode !== 'ipmsg')
+      )
+        return 'disabled'
+      const enabled = appState.config.nwtEnabled === true
+      const previousMode = currentNwtMode()
+      const sameMode = previousMode === mode
+      if (sameMode && (!enabled || nwt.isRunning())) return 'ok'
+      const next = mode === 'native' ? nativeNwt : legacyNwt
       try {
-        persistNwtConfig({ nwtMode: previousMode })
-        reverted = true
-      } catch { /* 保持当前服务为权威状态。 */ }
-      const result: NwtEnableIssue = reverted ? 'compat-start-failed' : 'compat-save-failed'
-      setNwtIssue(result)
-      sendNwtControl(true)
-      nwtChanged()
-      return result
-    }
-    if (isQuitting) return 'disabled'
-    if (nwt !== next) {
-      nwt = next
-      nwt.replaceTargets(appState.config.nwtTargets ?? [])
-    }
-    setNwtIssue(null)
-    if (!enabled) {
-      nwtStartupIssue = undefined
-      sendNwtControl(true)
-      nwtChanged()
-      return 'ok'
-    }
-    return applyNwtEnabled(true)
-  }))
+        persistNwtConfig({ nwtMode: mode })
+      } catch {
+        return 'compat-save-failed'
+      }
+      if (nwt.isRunning() && !(await stopNwtService())) {
+        let reverted = false
+        try {
+          persistNwtConfig({ nwtMode: previousMode })
+          reverted = true
+        } catch {
+          /* 保持当前服务为权威状态。 */
+        }
+        const result: NwtEnableIssue = reverted ? 'compat-start-failed' : 'compat-save-failed'
+        setNwtIssue(result)
+        sendNwtControl(true)
+        nwtChanged()
+        return result
+      }
+      if (isQuitting) return 'disabled'
+      if (nwt !== next) {
+        nwt = next
+        nwt.replaceTargets(appState.config.nwtTargets ?? [])
+      }
+      setNwtIssue(null)
+      if (!enabled) {
+        nwtStartupIssue = undefined
+        sendNwtControl(true)
+        nwtChanged()
+        return 'ok'
+      }
+      return applyNwtEnabled(true)
+    })
+  )
   ipcMain.handle(IpcChannels.nwtGroupAnswer, (event, gid: unknown, accept: unknown) =>
-    mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt && typeof gid === 'string' && typeof accept === 'boolean'
-      ? nativeNwt.answer(gid, accept) : 'disabled')
-  ipcMain.handle(IpcChannels.nwtGroupCreate, (event, name: unknown, invitees: unknown, groupId?: unknown) =>
-    mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt
-      ? nativeNwt.createGroup(name, invitees, groupId) : 'disabled')
+    mainWindow &&
+    event.sender === mainWindow.webContents &&
+    !isQuitting &&
+    nwt === nativeNwt &&
+    typeof gid === 'string' &&
+    typeof accept === 'boolean'
+      ? nativeNwt.answer(gid, accept)
+      : 'disabled'
+  )
+  ipcMain.handle(
+    IpcChannels.nwtGroupCreate,
+    (event, name: unknown, invitees: unknown, groupId?: unknown) =>
+      mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt
+        ? nativeNwt.createGroup(name, invitees, groupId)
+        : 'disabled'
+  )
   ipcMain.handle(IpcChannels.nwtRead, (event, target: unknown, lastId: unknown) => {
-    if (!mainWindowActive() || event.sender !== mainWindow?.webContents || isQuitting || typeof target !== 'string' || typeof lastId !== 'string') return false
+    if (
+      !mainWindowActive() ||
+      event.sender !== mainWindow?.webContents ||
+      isQuitting ||
+      typeof target !== 'string' ||
+      typeof lastId !== 'string'
+    )
+      return false
     currentNwtHistory()?.markRead(target, lastId)
     if (nwt === nativeNwt) nativeNwt.markRead(target, lastId)
     nwtChanged()
     return true
   })
   ipcMain.handle(IpcChannels.nwtRetryImage, (event, key: unknown) =>
-    mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt ? nativeNwt.retryImage(key) : 'disabled')
+    mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt
+      ? nativeNwt.retryImage(key)
+      : 'disabled'
+  )
   ipcMain.handle(IpcChannels.nwtImage, (event, key: unknown) =>
-    mainWindow && event.sender === mainWindow.webContents && nwt === nativeNwt ? nativeNwt.readImage(key) : null)
+    mainWindow && event.sender === mainWindow.webContents && nwt === nativeNwt
+      ? nativeNwt.readImage(key)
+      : null
+  )
   ipcMain.handle(IpcChannels.nwtNudge, async (event, target: unknown) => {
     await nwtBoot
-    return mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt ? nativeNwt.nudge(target) : { ok: false, reason: 'invalid' }
+    return mainWindow && event.sender === mainWindow.webContents && !isQuitting && nwt === nativeNwt
+      ? nativeNwt.nudge(target)
+      : { ok: false, reason: 'invalid' }
   })
-  ipcMain.handle(IpcChannels.nwtEnable, (event, enabled: unknown) => changeNwt(async () => {
-    if (!appState || typeof enabled !== 'boolean' || isQuitting || !trustedNwtControlSender(event.sender)) return 'disabled'
-    return applyNwtEnabled(enabled)
-  }))
+  ipcMain.handle(IpcChannels.nwtEnable, (event, enabled: unknown) =>
+    changeNwt(async () => {
+      if (
+        !appState ||
+        typeof enabled !== 'boolean' ||
+        isQuitting ||
+        !trustedNwtControlSender(event.sender)
+      )
+        return 'disabled'
+      return applyNwtEnabled(enabled)
+    })
+  )
   ipcMain.handle(IpcChannels.nwtTarget, (_event, ip: unknown, added: unknown): NwtResult => {
     if (!appState || typeof added !== 'boolean' || isQuitting) return 'disabled'
     const result = nwt.changeTarget(ip, added)
@@ -2435,7 +2866,10 @@ if (!gotLock) {
     return result
   })
   ipcMain.handle(IpcChannels.nwtRefresh, () => nwt.refresh())
-  ipcMain.handle(IpcChannels.nwtSend, async (_event, ip: unknown, text: unknown) => { await nwtBoot; return nwt.send(ip, text) })
+  ipcMain.handle(IpcChannels.nwtSend, async (_event, ip: unknown, text: unknown) => {
+    await nwtBoot
+    return nwt.send(ip, text)
+  })
   ipcMain.handle(IpcChannels.netState, currentNetState)
   ipcMain.handle(IpcChannels.transferImageFailed, (_event, transferId: unknown) => {
     if (typeof transferId === 'string' && transferId.length > 0 && transferId.length <= 64) {
@@ -2445,7 +2879,9 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.peersList, (): PeerView[] => peerViews())
 
-  ipcMain.handle(IpcChannels.updateCheck, (): UpdateAvailability | null => currentUpdateAvailability())
+  ipcMain.handle(IpcChannels.updateCheck, (): UpdateAvailability | null =>
+    currentUpdateAvailability()
+  )
 
   ipcMain.handle(IpcChannels.updateRequest, (): Promise<boolean> => requestUpdatePackage())
 
@@ -2455,7 +2891,10 @@ if (!gotLock) {
   })
 
   ipcMain.handle(IpcChannels.convList, () => chat?.listConversations() ?? [])
-  ipcMain.handle(IpcChannels.convSnapshot, () => conversationUpdates?.snapshot() ?? { revision: 0, rows: [] })
+  ipcMain.handle(
+    IpcChannels.convSnapshot,
+    () => conversationUpdates?.snapshot() ?? { revision: 0, rows: [] }
+  )
 
   ipcMain.handle(IpcChannels.convOpen, (_event, peerId: unknown, type: unknown) => {
     if (typeof peerId !== 'string' || peerId.length === 0 || peerId.length > 64) return null
@@ -2465,7 +2904,11 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.convMarkRead, (event, convId: unknown, lastSeq: unknown) => {
     if (typeof convId !== 'string' || convId.length > 128) return
-    if (lastSeq !== undefined && (typeof lastSeq !== 'number' || !Number.isSafeInteger(lastSeq) || lastSeq < 0)) return
+    if (
+      lastSeq !== undefined &&
+      (typeof lastSeq !== 'number' || !Number.isSafeInteger(lastSeq) || lastSeq < 0)
+    )
+      return
     if (!trustedMainNwtSender(event.sender) || event.senderFrame !== event.sender.mainFrame) return
     const service = assistant()
     if (service) service.markRead(convId, () => chat?.markRead(convId, lastSeq) ?? false)
@@ -2492,62 +2935,127 @@ if (!gotLock) {
     }
   })
 
-  ipcMain.handle(IpcChannels.msgPage, (_event, convId: unknown, beforeSeq: unknown, limit: unknown) => {
-    if (typeof convId !== 'string' || convId.length > 128 || !chat) return []
-    const before = typeof beforeSeq === 'number' && Number.isInteger(beforeSeq) ? beforeSeq : null
-    const lim = typeof limit === 'number' && limit >= 1 && limit <= 200 ? limit : 50
-    return chat.pageMessages(convId, before, lim)
-  })
+  ipcMain.handle(
+    IpcChannels.msgPage,
+    (_event, convId: unknown, beforeSeq: unknown, limit: unknown) => {
+      if (typeof convId !== 'string' || convId.length > 128 || !chat) return []
+      const before = typeof beforeSeq === 'number' && Number.isInteger(beforeSeq) ? beforeSeq : null
+      const lim = typeof limit === 'number' && limit >= 1 && limit <= 200 ? limit : 50
+      return chat.pageMessages(convId, before, lim)
+    }
+  )
 
   // 预检与发送共用同一份参数校验。引用只传 ID，原文在所属会话内查找。
-  function textArgs(id: unknown, text: unknown, mentions: unknown, replyTo: unknown, format: unknown) {
-    if (typeof id !== 'string' || !id || id.length > LIMITS.id ||
-        typeof text !== 'string' || !text || text.length > TEXT_TCP_LIMIT ||
-        (format !== undefined && format !== 'markdown')) return null
-    const memberIds = Array.isArray(mentions) && mentions.every(m => typeof m === 'string' && m.length <= LIMITS.from)
-      ? mentions.slice(0, GROUP_MAX_MEMBERS) as string[] : []
-    const quote = typeof replyTo === 'string' && replyTo.length > 0 && replyTo.length <= LIMITS.id ? replyTo : undefined
+  function textArgs(
+    id: unknown,
+    text: unknown,
+    mentions: unknown,
+    replyTo: unknown,
+    format: unknown
+  ) {
+    if (
+      typeof id !== 'string' ||
+      !id ||
+      id.length > LIMITS.id ||
+      typeof text !== 'string' ||
+      !text ||
+      text.length > TEXT_TCP_LIMIT ||
+      (format !== undefined && format !== 'markdown')
+    )
+      return null
+    const memberIds =
+      Array.isArray(mentions) &&
+      mentions.every((m) => typeof m === 'string' && m.length <= LIMITS.from)
+        ? (mentions.slice(0, GROUP_MAX_MEMBERS) as string[])
+        : []
+    const quote =
+      typeof replyTo === 'string' && replyTo.length > 0 && replyTo.length <= LIMITS.id
+        ? replyTo
+        : undefined
     return { id, text, memberIds, quote, format: format as 'markdown' | undefined }
   }
 
   function textTarget(convId: unknown): ForwardTarget | null {
     if (typeof convId !== 'string') return null
-    const type = convId.startsWith('single:') ? 'single' : convId.startsWith('group:') ? 'group' : null
+    const type = convId.startsWith('single:')
+      ? 'single'
+      : convId.startsWith('group:')
+        ? 'group'
+        : null
     if (!type) return null
     const id = convId.slice(type.length + 1)
     return id && id.length <= LIMITS.id ? { type, id } : null
   }
 
-  ipcMain.handle(IpcChannels.msgCheckText, (event, convId: unknown, text: unknown, mentions: unknown, replyTo: unknown, format: unknown) => {
-    const target = textTarget(convId)
-    if (!target || event.sender !== mainWindow?.webContents) return 'invalid'
-    if (typeof text === 'string' && text.length > TEXT_TCP_LIMIT) return 'oversize'
-    const args = textArgs(target.id, text, mentions, replyTo, format)
-    if (!args) return 'invalid'
-    return target.type === 'group'
-      ? groups?.checkText(args.id, args.text, args.memberIds, args.quote, args.format) ?? 'invalid'
-      : chat?.checkText(args.id, args.text, args.quote, args.format) ?? 'invalid'
-  })
+  ipcMain.handle(
+    IpcChannels.msgCheckText,
+    (
+      event,
+      convId: unknown,
+      text: unknown,
+      mentions: unknown,
+      replyTo: unknown,
+      format: unknown
+    ) => {
+      const target = textTarget(convId)
+      if (!target || event.sender !== mainWindow?.webContents) return 'invalid'
+      if (typeof text === 'string' && text.length > TEXT_TCP_LIMIT) return 'oversize'
+      const args = textArgs(target.id, text, mentions, replyTo, format)
+      if (!args) return 'invalid'
+      return target.type === 'group'
+        ? (groups?.checkText(args.id, args.text, args.memberIds, args.quote, args.format) ??
+            'invalid')
+        : (chat?.checkText(args.id, args.text, args.quote, args.format) ?? 'invalid')
+    }
+  )
 
   ipcMain.handle(IpcChannels.msgTextFile, (event, convId: unknown, text: unknown) => {
     const target = textTarget(convId)
-    if (event.sender !== mainWindow?.webContents || !target || !files?.canSend() ||
-        typeof text !== 'string' || text.length > TEXT_FILE_MAX_BYTES || !text.trim() ||
-        Buffer.byteLength(text, 'utf8') > TEXT_FILE_MAX_BYTES) return null
+    if (
+      event.sender !== mainWindow?.webContents ||
+      !target ||
+      !files?.canSend() ||
+      typeof text !== 'string' ||
+      text.length > TEXT_FILE_MAX_BYTES ||
+      !text.trim() ||
+      Buffer.byteLength(text, 'utf8') > TEXT_FILE_MAX_BYTES
+    )
+      return null
     return files.sendTextFile(target.id, target.type === 'group', text)
   })
 
-  function observeTypedText(event: Electron.IpcMainInvokeEvent, message: MessageView | null, revision: unknown): void {
-    if (message && typeof revision === 'number' && event.sender === mainWindow?.webContents &&
-        event.senderFrame === event.sender.mainFrame) assistant()?.sentText(message, revision)
+  function observeTypedText(
+    event: Electron.IpcMainInvokeEvent,
+    message: MessageView | null,
+    revision: unknown
+  ): void {
+    if (
+      message &&
+      typeof revision === 'number' &&
+      event.sender === mainWindow?.webContents &&
+      event.senderFrame === event.sender.mainFrame
+    )
+      assistant()?.sentText(message, revision)
   }
 
-  ipcMain.handle(IpcChannels.msgSend, (event, peerId: unknown, text: unknown, replyTo: unknown, format: unknown, revision: unknown) => {
-    const args = textArgs(peerId, text, undefined, replyTo, format)
-    const message = args ? chat?.sendText(args.id, args.text, args.quote, args.format) ?? null : null
-    observeTypedText(event, message, revision)
-    return message
-  })
+  ipcMain.handle(
+    IpcChannels.msgSend,
+    (
+      event,
+      peerId: unknown,
+      text: unknown,
+      replyTo: unknown,
+      format: unknown,
+      revision: unknown
+    ) => {
+      const args = textArgs(peerId, text, undefined, replyTo, format)
+      const message = args
+        ? (chat?.sendText(args.id, args.text, args.quote, args.format) ?? null)
+        : null
+      observeTypedText(event, message, revision)
+      return message
+    }
+  )
 
   ipcMain.handle(IpcChannels.msgResend, (_event, msgId: unknown): boolean => {
     if (typeof msgId !== 'string' || msgId.length === 0 || msgId.length > 64) return false
@@ -2597,7 +3105,8 @@ if (!gotLock) {
   function settingsWindowAppearance(): Pick<SettingsView, 'fontScale' | 'theme'> {
     const c = appState?.config
     return {
-      fontScale: c?.fontScale === 110 || c?.fontScale === 125 ? c.fontScale : DEFAULT_APPEARANCE.fontScale,
+      fontScale:
+        c?.fontScale === 110 || c?.fontScale === 125 ? c.fontScale : DEFAULT_APPEARANCE.fontScale,
       theme: c?.theme === 'dark' ? 'dark' : DEFAULT_APPEARANCE.theme
     }
   }
@@ -2668,94 +3177,94 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.settingsGet, (): SettingsView => settingsView())
 
-  ipcMain.handle(IpcChannels.settingsSaveProfile, async (_event, submit: unknown): Promise<SettingsView> => {
-    if (appState && isValidSubmit(submit)) {
-      // 新头像哈希必须在受管缓存中真实存在，否则全网节点会对取不到的头像反复空请求（决议 #248）；
-      // 与当前值相同的哈希放行，避免头像文件意外缺失时阻塞无关资料保存。
-      if (
-        submit.avatarHash !== undefined &&
-        submit.avatarHash !== '' &&
-        submit.avatarHash !== appState.config.avatarHash &&
-        !(await avatarStore.has(submit.avatarHash))
-      ) {
-        return settingsView()
-      }
-      saveProfile(appState, {
-        nick: submit.nick.trim(),
-        company: submit.company.trim(),
-        dept: submit.dept.trim(),
-        team: submit.team.trim(),
-        avatar: submit.avatar,
-        ...(submit.avatarHash !== undefined ? { avatarHash: submit.avatarHash } : {}),
-        fileDir: submit.fileDir.trim()
-      })
-      if (db) {
-        porter = new PorterService(
-          db,
-          appState.nodeId,
-          appState.config.nick,
-          importedMediaDir(),
-          [imagesDir(), stickersDir()],
-          avatarsDir(),
-          appState.config.avatarHash
-        )
-      }
-      discovery?.announceProfile() // 资料变更即时广播（F-DISC-7 的发送侧）
-      nativeNwt.configure()
-      updateMainWindowTitle()
-      broadcastSettings()
-    }
-    return settingsView()
-  })
-
   ipcMain.handle(
-    IpcChannels.avatarPickSource,
-    async (event): Promise<AvatarSourcePick | null> => {
-      const owner = BrowserWindow.fromWebContents(event.sender)
-      const result = owner
-        ? await dialog.showOpenDialog(owner, {
-            title: tr('选择头像图片'),
-            properties: ['openFile'],
-            filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
-          })
-        : await dialog.showOpenDialog({
-            title: tr('选择头像图片'),
-            properties: ['openFile'],
-            filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
-          })
-      if (result.canceled || result.filePaths.length === 0) return null
-      const path = result.filePaths[0]
-      try {
-        const info = await stat(path)
-        if (!info.isFile() || info.size <= 0) return { ok: false, error: tr('无法读取这张图片') }
-        if (info.size > AVATAR_SOURCE_MAX_BYTES) {
-          return { ok: false, error: tr('头像图片不能超过 20 MiB') }
-        }
-        const data = await readFile(path)
-        const metadata = inspectImageMetadata(data)
-        if (!metadata || metadata.format === 'gif') {
-          return { ok: false, error: tr('请选择 JPG、PNG、WebP 或 BMP 静态图片') }
-        }
-        if (metadata.animated) return { ok: false, error: tr('暂不支持动态头像') }
+    IpcChannels.settingsSaveProfile,
+    async (_event, submit: unknown): Promise<SettingsView> => {
+      if (appState && isValidSubmit(submit)) {
+        // 新头像哈希必须在受管缓存中真实存在，否则全网节点会对取不到的头像反复空请求（决议 #248）；
+        // 与当前值相同的哈希放行，避免头像文件意外缺失时阻塞无关资料保存。
         if (
-          metadata.width > AVATAR_MAX_DIMENSION ||
-          metadata.height > AVATAR_MAX_DIMENSION
+          submit.avatarHash !== undefined &&
+          submit.avatarHash !== '' &&
+          submit.avatarHash !== appState.config.avatarHash &&
+          !(await avatarStore.has(submit.avatarHash))
         ) {
-          return { ok: false, error: tr('头像图片单边不能超过 8192 像素') }
+          return settingsView()
         }
-        const bytes = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
-        return {
-          ok: true,
-          bytes,
-          mime: avatarMime(metadata.format),
-          width: metadata.width,
-          height: metadata.height
+        saveProfile(appState, {
+          nick: submit.nick.trim(),
+          company: submit.company.trim(),
+          dept: submit.dept.trim(),
+          team: submit.team.trim(),
+          avatar: submit.avatar,
+          ...(submit.avatarHash !== undefined ? { avatarHash: submit.avatarHash } : {}),
+          fileDir: submit.fileDir.trim()
+        })
+        if (db) {
+          porter = new PorterService(
+            db,
+            appState.nodeId,
+            appState.config.nick,
+            importedMediaDir(),
+            [imagesDir(), stickersDir()],
+            avatarsDir(),
+            appState.config.avatarHash
+          )
         }
-      } catch {
-        return { ok: false, error: tr('无法读取这张图片') }
+        discovery?.announceProfile() // 资料变更即时广播（F-DISC-7 的发送侧）
+        nativeNwt.configure()
+        updateMainWindowTitle()
+        broadcastSettings()
       }
+      return settingsView()
     }
   )
+
+  ipcMain.handle(IpcChannels.avatarPickSource, async (event): Promise<AvatarSourcePick | null> => {
+    const owner = BrowserWindow.fromWebContents(event.sender)
+    const result = owner
+      ? await dialog.showOpenDialog(owner, {
+          title: tr('选择头像图片'),
+          properties: ['openFile'],
+          filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
+        })
+      : await dialog.showOpenDialog({
+          title: tr('选择头像图片'),
+          properties: ['openFile'],
+          filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
+        })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const path = result.filePaths[0]
+    try {
+      const info = await stat(path)
+      if (!info.isFile() || info.size <= 0) return { ok: false, error: tr('无法读取这张图片') }
+      if (info.size > AVATAR_SOURCE_MAX_BYTES) {
+        return { ok: false, error: tr('头像图片不能超过 20 MiB') }
+      }
+      const data = await readFile(path)
+      const metadata = inspectImageMetadata(data)
+      if (!metadata || metadata.format === 'gif') {
+        return { ok: false, error: tr('请选择 JPG、PNG、WebP 或 BMP 静态图片') }
+      }
+      if (metadata.animated) return { ok: false, error: tr('暂不支持动态头像') }
+      if (metadata.width > AVATAR_MAX_DIMENSION || metadata.height > AVATAR_MAX_DIMENSION) {
+        return { ok: false, error: tr('头像图片单边不能超过 8192 像素') }
+      }
+      const bytes = data.buffer.slice(
+        data.byteOffset,
+        data.byteOffset + data.byteLength
+      ) as ArrayBuffer
+      return {
+        ok: true,
+        bytes,
+        mime: avatarMime(metadata.format),
+        width: metadata.width,
+        height: metadata.height
+      }
+    } catch {
+      return { ok: false, error: tr('无法读取这张图片') }
+    }
+  })
 
   ipcMain.handle(
     IpcChannels.profileSetAvatar,
@@ -2869,16 +3378,24 @@ if (!gotLock) {
       const permissionDetails = (): string => {
         const exceptions = shareGrantViews().map((g) => `${g.name} · ${modeLabel(g.mode)}`)
         return [
-          check.path, tr('其他同事的默认权限') + ' · ' + modeLabel(appState!.config.fileCabinet.mode),
+          check.path,
+          tr('其他同事的默认权限') + ' · ' + modeLabel(appState!.config.fileCabinet.mode),
           tr('指定同事的权限') + ' · ' + (exceptions.join('\n') || tr('无'))
         ].join('\n\n')
       }
       // 新柜子默认仅自己可见。有沿用的访问权限时，文件对外可见之前由本人确认。
-      while (appState.config.fileCabinet.mode !== 'off' || shareGrantViews().some((g) => g.mode !== 'off')) {
+      while (
+        appState.config.fileCabinet.mode !== 'off' ||
+        shareGrantViews().some((g) => g.mode !== 'off')
+      ) {
         const detail = permissionDetails()
         const { response } = await dialog.showMessageBox(owner, {
-          type: 'question', message: tr('确认此目录的访问权限'), detail,
-          buttons: [tr('取消'), tr('使用此目录')], defaultId: 0, cancelId: 0
+          type: 'question',
+          message: tr('确认此目录的访问权限'),
+          detail,
+          buttons: [tr('取消'), tr('使用此目录')],
+          defaultId: 0,
+          cancelId: 0
         })
         if (response !== 1) return { ok: true, canceled: true }
         if (detail === permissionDetails()) break
@@ -2905,26 +3422,29 @@ if (!gotLock) {
     return rel === null ? null : listShareDirectory(appState?.config.fileCabinet.root ?? '', rel)
   })
 
-  ipcMain.handle(IpcChannels.shareMyReveal, async (_event, path: unknown = ''): Promise<boolean> => {
-    const rel = sanitizeSharePath(path)
-    if (rel === null) return false
-    const target = resolveWithinRoot(appState?.config.fileCabinet.root ?? '', rel)
-    if (!target) return false
-    try {
-      if (!(await stat(target)).isDirectory()) {
-        shell.showItemInFolder(target)
-        return true
+  ipcMain.handle(
+    IpcChannels.shareMyReveal,
+    async (_event, path: unknown = ''): Promise<boolean> => {
+      const rel = sanitizeSharePath(path)
+      if (rel === null) return false
+      const target = resolveWithinRoot(appState?.config.fileCabinet.root ?? '', rel)
+      if (!target) return false
+      try {
+        if (!(await stat(target)).isDirectory()) {
+          shell.showItemInFolder(target)
+          return true
+        }
+        if (process.platform === 'linux') {
+          // Electron 22 的 openPath 会在主线程等待 xdg-open 退出。
+          await shell.openExternal(pathToFileURL(target).href)
+          return true
+        }
+        return (await shell.openPath(target)) === ''
+      } catch {
+        return false
       }
-      if (process.platform === 'linux') {
-        // Electron 22 的 openPath 会在主线程等待 xdg-open 退出。
-        await shell.openExternal(pathToFileURL(target).href)
-        return true
-      }
-      return (await shell.openPath(target)) === ''
-    } catch {
-      return false
     }
-  })
+  )
 
   ipcMain.handle(IpcChannels.shareGrantList, (): ShareGrantView[] => shareGrantViews())
 
@@ -3007,7 +3527,8 @@ if (!gotLock) {
       const clean: string[] = []
       for (const raw of paths) {
         if (typeof raw !== 'string' || raw.length === 0) return { ok: false, reason: 'not-found' }
-        if (Buffer.byteLength(raw, 'utf8') > SHARE_PATH_MAX) return { ok: false, reason: 'not-found' }
+        if (Buffer.byteLength(raw, 'utf8') > SHARE_PATH_MAX)
+          return { ok: false, reason: 'not-found' }
         clean.push(raw)
       }
       const target = peerId as string
@@ -3118,34 +3639,43 @@ if (!gotLock) {
     }
   )
 
-  ipcMain.handle(IpcChannels.filePick, async (event, directory: unknown, recipient: unknown): Promise<string[] | null> => {
-    if (!mainWindow) return null
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: directory === true ? tr('选择要发送的文件夹') : tr('选择要发送的文件'),
-      buttonLabel: typeof recipient === 'string' ? tr('立即发送给 {0}', { 0: recipient }) : tr('发送'),
-      properties: directory === true ? ['openDirectory'] : ['openFile', 'multiSelections']
-    })
-    if (result.canceled || result.filePaths.length === 0) return null
-    rendererPathGrants.grant(event.sender.id, result.filePaths)
-    return result.filePaths
-  })
+  ipcMain.handle(
+    IpcChannels.filePick,
+    async (event, directory: unknown, recipient: unknown): Promise<string[] | null> => {
+      if (!mainWindow) return null
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: directory === true ? tr('选择要发送的文件夹') : tr('选择要发送的文件'),
+        buttonLabel:
+          typeof recipient === 'string' ? tr('立即发送给 {0}', { 0: recipient }) : tr('发送'),
+        properties: directory === true ? ['openDirectory'] : ['openFile', 'multiSelections']
+      })
+      if (result.canceled || result.filePaths.length === 0) return null
+      rendererPathGrants.grant(event.sender.id, result.filePaths)
+      return result.filePaths
+    }
+  )
 
-  ipcMain.handle(IpcChannels.imgPick, async (event, purpose: unknown, recipient: unknown): Promise<string[] | null> => {
-    if (!mainWindow) return null
-    if (purpose !== undefined && purpose !== 'sticker') return null
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: purpose === 'sticker' ? tr('选择要导入的表情') : tr('选择要发送的图片'),
-      ...(purpose !== 'sticker' && typeof recipient === 'string' ? { buttonLabel: tr('立即发送给 {0}', { 0: recipient }) } : {}),
-      properties: ['openFile', 'multiSelections'],
-      filters: [{ name: tr('图片'), extensions: IMAGE_PICKER_EXTENSIONS }]
-    })
-    if (result.canceled || result.filePaths.length === 0) return null
-    const paths = filterImagePickerPaths(result.filePaths)
-    if (paths.length === 0) return null
-    const grants = purpose === 'sticker' ? stickerImportPathGrants : rendererPathGrants
-    grants.grant(event.sender.id, paths)
-    return paths
-  })
+  ipcMain.handle(
+    IpcChannels.imgPick,
+    async (event, purpose: unknown, recipient: unknown): Promise<string[] | null> => {
+      if (!mainWindow) return null
+      if (purpose !== undefined && purpose !== 'sticker') return null
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: purpose === 'sticker' ? tr('选择要导入的表情') : tr('选择要发送的图片'),
+        ...(purpose !== 'sticker' && typeof recipient === 'string'
+          ? { buttonLabel: tr('立即发送给 {0}', { 0: recipient }) }
+          : {}),
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: tr('图片'), extensions: IMAGE_PICKER_EXTENSIONS }]
+      })
+      if (result.canceled || result.filePaths.length === 0) return null
+      const paths = filterImagePickerPaths(result.filePaths)
+      if (paths.length === 0) return null
+      const grants = purpose === 'sticker' ? stickerImportPathGrants : rendererPathGrants
+      grants.grant(event.sender.id, paths)
+      return paths
+    }
+  )
 
   ipcMain.handle(IpcChannels.fileGrantPaths, (event, paths: unknown): string[] => {
     if (!Array.isArray(paths) || paths.length === 0 || paths.length > 100) return []
@@ -3210,35 +3740,53 @@ if (!gotLock) {
     if (view?.savedPath) shell.showItemInFolder(view.savedPath)
   })
 
-  ipcMain.handle(IpcChannels.receivedFileAction, async (event, source: unknown, id: unknown, action: unknown): Promise<ReceivedFileResult> => {
-    const owner = mainWindow
-    if (!owner || isQuitting || event.sender !== owner.webContents || event.senderFrame !== owner.webContents.mainFrame ||
-        typeof id !== 'string' || !id || id.length > 4096 || (action !== 'open' && action !== 'reveal')) return 'failed'
-    if (source === 'teahouse') {
-      const transfer = files?.transferView(id)
-      if (transfer?.direction !== 'in' || transfer.status !== 'done') return 'missing'
-      return accessReceivedFile(transfer.savedPath, action, shell)
+  ipcMain.handle(
+    IpcChannels.receivedFileAction,
+    async (event, source: unknown, id: unknown, action: unknown): Promise<ReceivedFileResult> => {
+      const owner = mainWindow
+      if (
+        !owner ||
+        isQuitting ||
+        event.sender !== owner.webContents ||
+        event.senderFrame !== owner.webContents.mainFrame ||
+        typeof id !== 'string' ||
+        !id ||
+        id.length > 4096 ||
+        (action !== 'open' && action !== 'reveal')
+      )
+        return 'failed'
+      if (source === 'teahouse') {
+        const transfer = files?.transferView(id)
+        if (transfer?.direction !== 'in' || transfer.status !== 'done') return 'missing'
+        return accessReceivedFile(transfer.savedPath, action, shell)
+      }
+      if (source !== currentNwtMode()) return 'failed'
+      const history = currentNwtHistory()
+      const file = history?.savedFile(id)
+      if (!history || !file) return 'missing'
+      const result = await accessReceivedFile(file.path, action, shell)
+      if (result !== 'missing') return result
+      // Older releases did not record a destination. Only the user's native picker can rebind a file.
+      const name = sanitizeRelPath(win32.basename(file.name)) ?? ''
+      const selected = await dialog.showOpenDialog(owner, {
+        title: tr('定位已保存的文件'),
+        defaultPath: file.path ?? join(appState?.config.fileDir || app.getPath('downloads'), name),
+        properties: ['openFile']
+      })
+      if (selected.canceled || !selected.filePaths[0]) return 'ok'
+      const path = selected.filePaths[0]
+      const info = await lstat(path).catch(() => null)
+      if (!info?.isFile() || info.size !== file.size) return 'wrong-file'
+      if (
+        owner.isDestroyed() ||
+        isQuitting ||
+        currentNwtHistory() !== history ||
+        !history.locateSavedFile(id, path)
+      )
+        return 'failed'
+      return accessReceivedFile(path, action, shell)
     }
-    if (source !== currentNwtMode()) return 'failed'
-    const history = currentNwtHistory()
-    const file = history?.savedFile(id)
-    if (!history || !file) return 'missing'
-    const result = await accessReceivedFile(file.path, action, shell)
-    if (result !== 'missing') return result
-    // Older releases did not record a destination. Only the user's native picker can rebind a file.
-    const name = sanitizeRelPath(win32.basename(file.name)) ?? ''
-    const selected = await dialog.showOpenDialog(owner, {
-      title: tr('定位已保存的文件'),
-      defaultPath: file.path ?? join(appState?.config.fileDir || app.getPath('downloads'), name),
-      properties: ['openFile']
-    })
-    if (selected.canceled || !selected.filePaths[0]) return 'ok'
-    const path = selected.filePaths[0]
-    const info = await lstat(path).catch(() => null)
-    if (!info?.isFile() || info.size !== file.size) return 'wrong-file'
-    if (owner.isDestroyed() || isQuitting || currentNwtHistory() !== history || !history.locateSavedFile(id, path)) return 'failed'
-    return accessReceivedFile(path, action, shell)
-  })
+  )
 
   ipcMain.handle(IpcChannels.transferGet, (_event, transferId: unknown) => {
     if (typeof transferId !== 'string' || transferId.length > 64) return null
@@ -3265,10 +3813,19 @@ if (!gotLock) {
         const { response } = await dialog.showMessageBox(owner, {
           type: 'question',
           message: exportOptions ? tr('导出所选记录') : tr('完整迁移备份'),
-          detail: tr('将包含 {0} 段会话、{1} 条消息、{2} 名联系人、{3} 个讨论组和最多 {4} 个媒体文件。', {
-            0: counts.conversations, 1: counts.messages, 2: counts.peers, 3: counts.groups, 4: counts.media
-          }),
-          buttons: [tr('取消'), tr('继续')], defaultId: 1, cancelId: 0
+          detail: tr(
+            '将包含 {0} 段会话、{1} 条消息、{2} 名联系人、{3} 个讨论组和最多 {4} 个媒体文件。',
+            {
+              0: counts.conversations,
+              1: counts.messages,
+              2: counts.peers,
+              3: counts.groups,
+              4: counts.media
+            }
+          ),
+          buttons: [tr('取消'), tr('继续')],
+          defaultId: 1,
+          cancelId: 0
         })
         if (response !== 1) return null
       }
@@ -3284,7 +3841,15 @@ if (!gotLock) {
         return result.filePath
       } catch (err) {
         console.warn('[porter] 导出失败：', err)
-        if (err instanceof Error && ['backup-source-changed', 'backup-target-conflict', 'zip-too-large', 'zip-too-many-entries'].includes(err.message)) {
+        if (
+          err instanceof Error &&
+          [
+            'backup-source-changed',
+            'backup-target-conflict',
+            'zip-too-large',
+            'zip-too-many-entries'
+          ].includes(err.message)
+        ) {
           throw new Error(err.message)
         }
         throw new Error('export-failed')
@@ -3339,7 +3904,8 @@ if (!gotLock) {
       return imported
     } catch (err) {
       console.warn('[porter] 导入失败：', err)
-      if (err instanceof Error && err.message.startsWith('bad-zip:')) throw new Error('backup-corrupt')
+      if (err instanceof Error && err.message.startsWith('bad-zip:'))
+        throw new Error('backup-corrupt')
       const code = (err as NodeJS.ErrnoException).code
       if (code === 'EACCES' || code === 'EPERM') throw new Error('backup-permission-denied')
       if (code === 'ENOSPC' || code === 'SQLITE_FULL') throw new Error('backup-storage-full')
@@ -3350,8 +3916,13 @@ if (!gotLock) {
   ipcMain.handle(
     IpcChannels.imgSendBytes,
     async (_event, peerId: unknown, name: unknown, bytes: unknown, tableText: unknown) => {
-      return handleImageBytes(peerId, name, bytes, tableText, (targetId, paths, want, tableTextMeta) =>
-        files?.offerPaths(targetId, paths, want, tableTextMeta)
+      return handleImageBytes(
+        peerId,
+        name,
+        bytes,
+        tableText,
+        (targetId, paths, want, tableTextMeta) =>
+          files?.offerPaths(targetId, paths, want, tableTextMeta)
       )
     }
   )
@@ -3359,8 +3930,13 @@ if (!gotLock) {
   ipcMain.handle(
     IpcChannels.groupImgSendBytes,
     async (_event, groupId: unknown, name: unknown, bytes: unknown, tableText: unknown) => {
-      return handleImageBytes(groupId, name, bytes, tableText, (targetId, paths, want, tableTextMeta) =>
-        files?.offerGroupPaths(targetId, paths, want, tableTextMeta)
+      return handleImageBytes(
+        groupId,
+        name,
+        bytes,
+        tableText,
+        (targetId, paths, want, tableTextMeta) =>
+          files?.offerGroupPaths(targetId, paths, want, tableTextMeta)
       )
     }
   )
@@ -3377,88 +3953,102 @@ if (!gotLock) {
     )
   })
 
-  ipcMain.handle(IpcChannels.settingsSaveApp, async (_event, patch: unknown): Promise<SettingsView> => {
-    if (appState && typeof patch === 'object' && patch !== null) {
-      const p = patch as Record<string, unknown>
-      const clean: AppSettingsPatch = {}
-      const previousScanRanges = new Set(appState.config.scanRanges)
-      if (typeof p.notifications === 'boolean') clean.notifications = p.notifications
-      if (Array.isArray(p.manualPeers)) {
-        clean.manualPeers = p.manualPeers
-          .filter((s): s is string => typeof s === 'string')
-          .slice(0, 100)
-      }
-      if (Array.isArray(p.scanRanges)) {
-        clean.scanRanges = [
-          ...new Set(
-            p.scanRanges
-              .filter((s): s is string => typeof s === 'string')
-              .map((s) => normalizeCidr(s))
-              .filter((s): s is string => typeof s === 'string')
-          )
-        ]
-          .slice(0, 20)
-      }
-      const nextUdpPort = parsePortValue(p.udpPort)
-      if (nextUdpPort !== null) clean.udpPort = nextUdpPort
-      const nextTcpPort = parsePortValue(p.tcpPort)
-      if (nextTcpPort !== null) clean.tcpPort = nextTcpPort
-      if (typeof p.preferredAdapter === 'string' && typeof p.preferredLocalIp === 'string' &&
-          validAdapterSelection(p.preferredAdapter, p.preferredLocalIp)) {
-        clean.preferredAdapter = p.preferredAdapter
-        clean.preferredLocalIp = p.preferredLocalIp
-      }
-      if (typeof p.shareMac === 'boolean') clean.shareMac = p.shareMac
-      if (typeof p.hideOnCapture === 'boolean') clean.hideOnCapture = p.hideOnCapture
-      if (typeof p.autoLaunch === 'boolean') clean.autoLaunch = p.autoLaunch
-      if (typeof p.closeToTray === 'boolean') clean.closeToTray = p.closeToTray
-      if (isLanguage(p.language)) clean.language = p.language
-      if (p.theme === 'light' || p.theme === 'dark') clean.theme = p.theme
-      if (isAccentColor(p.accentColor)) clean.accentColor = p.accentColor
-      if (isMessageDensity(p.messageDensity)) clean.messageDensity = p.messageDensity
-      if (isChatFontSize(p.chatFontSize)) clean.chatFontSize = p.chatFontSize
-      if (p.fontScale === 100 || p.fontScale === 110 || p.fontScale === 125) {
-        clean.fontScale = p.fontScale
-      }
-      if (typeof p.showMessagePreview === 'boolean') {
-        clean.showMessagePreview = p.showMessagePreview
-      }
-      if (typeof p.allowDirectFileSend === 'boolean') {
-        clean.allowDirectFileSend = p.allowDirectFileSend
-      }
-      if (p.sound === 'none' || p.sound === 'drop' || p.sound === 'wood' || p.sound === 'ding') {
-        clean.sound = p.sound
-      }
-      if (p.sendKey === 'enter' || p.sendKey === 'ctrlEnter') clean.sendKey = p.sendKey
-      const captureShortcut = normalizeShortcut(p.captureShortcut)
-      if (captureShortcut !== null) clean.captureShortcut = captureShortcut
-      const showHideShortcut = normalizeShortcut(p.showHideShortcut)
-      if (showHideShortcut !== null) clean.showHideShortcut = showHideShortcut
-      if (clean.language !== undefined && !await setLanguage(clean.language)) delete clean.language
-      saveAppSettings(appState, clean)
-      if (clean.shareMac !== undefined && refreshSharedMac(appState, adapterStatus(adapterBinding).localMac)) {
-        discovery?.announceProfile()
-      }
-      if (clean.language !== undefined) {
-        refreshTrayLanguage(tray, mainWindow)
-        syncSettingsWindowLanguage()
-        mainWindow?.setTitle(mainWindowTitle())
-      }
-      if (clean.scanRanges !== undefined || clean.manualPeers !== undefined || clean.allowDirectFileSend !== undefined) nativeNwt.configure()
-      if (clean.scanRanges !== undefined) {
-        rangeScanner?.sync()
-        if (clean.scanRanges.some((cidr) => !previousScanRanges.has(cidr))) {
-          rangeSync?.scheduleShareSoon()
+  ipcMain.handle(
+    IpcChannels.settingsSaveApp,
+    async (_event, patch: unknown): Promise<SettingsView> => {
+      if (appState && typeof patch === 'object' && patch !== null) {
+        const p = patch as Record<string, unknown>
+        const clean: AppSettingsPatch = {}
+        const previousScanRanges = new Set(appState.config.scanRanges)
+        if (typeof p.notifications === 'boolean') clean.notifications = p.notifications
+        if (Array.isArray(p.manualPeers)) {
+          clean.manualPeers = p.manualPeers
+            .filter((s): s is string => typeof s === 'string')
+            .slice(0, 100)
         }
+        if (Array.isArray(p.scanRanges)) {
+          clean.scanRanges = [
+            ...new Set(
+              p.scanRanges
+                .filter((s): s is string => typeof s === 'string')
+                .map((s) => normalizeCidr(s))
+                .filter((s): s is string => typeof s === 'string')
+            )
+          ].slice(0, 20)
+        }
+        const nextUdpPort = parsePortValue(p.udpPort)
+        if (nextUdpPort !== null) clean.udpPort = nextUdpPort
+        const nextTcpPort = parsePortValue(p.tcpPort)
+        if (nextTcpPort !== null) clean.tcpPort = nextTcpPort
+        if (
+          typeof p.preferredAdapter === 'string' &&
+          typeof p.preferredLocalIp === 'string' &&
+          validAdapterSelection(p.preferredAdapter, p.preferredLocalIp)
+        ) {
+          clean.preferredAdapter = p.preferredAdapter
+          clean.preferredLocalIp = p.preferredLocalIp
+        }
+        if (typeof p.shareMac === 'boolean') clean.shareMac = p.shareMac
+        if (typeof p.hideOnCapture === 'boolean') clean.hideOnCapture = p.hideOnCapture
+        if (typeof p.autoLaunch === 'boolean') clean.autoLaunch = p.autoLaunch
+        if (typeof p.closeToTray === 'boolean') clean.closeToTray = p.closeToTray
+        if (isLanguage(p.language)) clean.language = p.language
+        if (p.theme === 'light' || p.theme === 'dark') clean.theme = p.theme
+        if (isAccentColor(p.accentColor)) clean.accentColor = p.accentColor
+        if (isMessageDensity(p.messageDensity)) clean.messageDensity = p.messageDensity
+        if (isChatFontSize(p.chatFontSize)) clean.chatFontSize = p.chatFontSize
+        if (p.fontScale === 100 || p.fontScale === 110 || p.fontScale === 125) {
+          clean.fontScale = p.fontScale
+        }
+        if (typeof p.showMessagePreview === 'boolean') {
+          clean.showMessagePreview = p.showMessagePreview
+        }
+        if (typeof p.allowDirectFileSend === 'boolean') {
+          clean.allowDirectFileSend = p.allowDirectFileSend
+        }
+        if (p.sound === 'none' || p.sound === 'drop' || p.sound === 'wood' || p.sound === 'ding') {
+          clean.sound = p.sound
+        }
+        if (p.sendKey === 'enter' || p.sendKey === 'ctrlEnter') clean.sendKey = p.sendKey
+        const captureShortcut = normalizeShortcut(p.captureShortcut)
+        if (captureShortcut !== null) clean.captureShortcut = captureShortcut
+        const showHideShortcut = normalizeShortcut(p.showHideShortcut)
+        if (showHideShortcut !== null) clean.showHideShortcut = showHideShortcut
+        if (clean.language !== undefined && !(await setLanguage(clean.language)))
+          delete clean.language
+        saveAppSettings(appState, clean)
+        if (
+          clean.shareMac !== undefined &&
+          refreshSharedMac(appState, adapterStatus(adapterBinding).localMac)
+        ) {
+          discovery?.announceProfile()
+        }
+        if (clean.language !== undefined) {
+          refreshTrayLanguage(tray, mainWindow)
+          syncSettingsWindowLanguage()
+          mainWindow?.setTitle(mainWindowTitle())
+        }
+        if (
+          clean.scanRanges !== undefined ||
+          clean.manualPeers !== undefined ||
+          clean.allowDirectFileSend !== undefined
+        )
+          nativeNwt.configure()
+        if (clean.scanRanges !== undefined) {
+          rangeScanner?.sync()
+          if (clean.scanRanges.some((cidr) => !previousScanRanges.has(cidr))) {
+            rangeSync?.scheduleShareSoon()
+          }
+        }
+        if (clean.autoLaunch !== undefined) applyAutoLaunch(clean.autoLaunch)
+        if (clean.captureShortcut !== undefined || clean.showHideShortcut !== undefined) {
+          registerGlobalShortcuts()
+        }
+        return broadcastSettings()
       }
-      if (clean.autoLaunch !== undefined) applyAutoLaunch(clean.autoLaunch)
-      if (clean.captureShortcut !== undefined || clean.showHideShortcut !== undefined) {
-        registerGlobalShortcuts()
-      }
-      return broadcastSettings()
+      return settingsView()
     }
-    return settingsView()
-  })
+  )
 
   ipcMain.handle(IpcChannels.netImportRanges, (_event, input: unknown): ScanRangeImportResult => {
     if (!appState) return { ok: false, reason: 'unavailable', view: settingsView() }
@@ -3501,7 +4091,10 @@ if (!gotLock) {
     const hosts = parseCidr(normalized)
     if (!hosts) return -1
     if (nwt === nativeNwt) nativeNwt.prepareRangeScan(normalized)
-    return discovery.scanHosts(hosts, udpPort, 8, { key: `manual:${normalized}`, onProbe: host => nwt.probe(host) })
+    return discovery.scanHosts(hosts, udpPort, 8, {
+      key: `manual:${normalized}`,
+      onProbe: (host) => nwt.probe(host)
+    })
   })
 
   ipcMain.handle(IpcChannels.netScanAllRanges, (): ScanProgressView => startGlobalRangeScan())
@@ -3518,7 +4111,8 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.uiOpenSettings, (event, target: unknown) => {
     const { fontScale, theme } = settingsWindowAppearance()
-    const network = target === 'network' && trustedMainNwtSender(event.sender) ? 'network' as const : undefined
+    const network =
+      target === 'network' && trustedMainNwtSender(event.sender) ? ('network' as const) : undefined
     openSettingsWindow(mainWindow, fontScale, theme, network)
   })
 
@@ -3533,28 +4127,35 @@ if (!gotLock) {
 
   function nwtViewerMedia(id: unknown) {
     const media = nwt === nativeNwt && nativeNwt.viewerImage(id)
-    return media ? { ...media, name: tr('内网通图片') + '.' + media.mime.slice('image/'.length) } : null
+    return media
+      ? { ...media, name: tr('内网通图片') + '.' + media.mime.slice('image/'.length) }
+      : null
   }
-  ipcMain.handle(IpcChannels.imgOpenViewer, async (event, transferId: unknown): Promise<boolean> => {
-    if (isNwtViewerId(transferId)) {
-      const media = mainWindow?.webContents === event.sender && nwtViewerMedia(transferId)
+  ipcMain.handle(
+    IpcChannels.imgOpenViewer,
+    async (event, transferId: unknown): Promise<boolean> => {
+      if (isNwtViewerId(transferId)) {
+        const media = mainWindow?.webContents === event.sender && nwtViewerMedia(transferId)
+        if (!media) return false
+        openImageViewerWindow(transferId, media.name)
+        return true
+      }
+      if (typeof transferId !== 'string' || transferId.length > 64) return false
+      const media = await managedInlineImageView(transferId)
       if (!media) return false
-      openImageViewerWindow(transferId, media.name)
+      openImageViewerWindow(transferId, media.view.name)
       return true
     }
-    if (typeof transferId !== 'string' || transferId.length > 64) return false
-    const media = await managedInlineImageView(transferId)
-    if (!media) return false
-    openImageViewerWindow(transferId, media.view.name)
-    return true
-  })
+  )
 
   ipcMain.handle(IpcChannels.imgViewerNavigation, async (event, transferId: unknown) => {
     if (typeof transferId !== 'string' || !transferId || transferId.length > 64) return null
     if (!event.sender.getURL().includes('#/image-viewer?')) return null
     if (isNwtViewerId(transferId)) {
       const media = nwtViewerMedia(transferId)
-      return media?.conversation ? { name: media.name, ...nativeNwt.viewerNeighbors(transferId, media.conversation) } : null
+      return media?.conversation
+        ? { name: media.name, ...nativeNwt.viewerNeighbors(transferId, media.conversation) }
+        : null
     }
     if (!msgRepoRef) return null
     return getImageViewerNavigation(transferId, msgRepoRef, async (id) => {
@@ -3563,56 +4164,80 @@ if (!gotLock) {
     })
   })
 
-  ipcMain.handle(IpcChannels.imgFitViewerWindow, (event, width: unknown, height: unknown): number => {
-    const viewerWindow = BrowserWindow.fromWebContents(event.sender)
-    if (!viewerWindow || viewerWindow === mainWindow) return 1
-    if (!event.sender.getURL().includes('#/image-viewer?')) return 1
-    const imageWidth = parseImageDimension(width)
-    const imageHeight = parseImageDimension(height)
-    if (!imageWidth || !imageHeight) return 1
+  ipcMain.handle(
+    IpcChannels.imgFitViewerWindow,
+    (event, width: unknown, height: unknown): number => {
+      const viewerWindow = BrowserWindow.fromWebContents(event.sender)
+      if (!viewerWindow || viewerWindow === mainWindow) return 1
+      if (!event.sender.getURL().includes('#/image-viewer?')) return 1
+      const imageWidth = parseImageDimension(width)
+      const imageHeight = parseImageDimension(height)
+      if (!imageWidth || !imageHeight) return 1
 
-    const display = screen.getDisplayMatching(viewerWindow.getBounds())
-    const fit = fitImageViewerContent({
-      imageWidth,
-      imageHeight,
-      workAreaWidth: display.workAreaSize.width,
-      workAreaHeight: display.workAreaSize.height
-    })
+      const display = screen.getDisplayMatching(viewerWindow.getBounds())
+      const fit = fitImageViewerContent({
+        imageWidth,
+        imageHeight,
+        workAreaWidth: display.workAreaSize.width,
+        workAreaHeight: display.workAreaSize.height
+      })
 
-    if (viewerWindow.isMaximized()) viewerWindow.unmaximize()
-    viewerWindow.setContentSize(fit.contentWidth, fit.contentHeight)
-    viewerWindow.center()
-    return fit.scale
-  })
-
-  ipcMain.handle(IpcChannels.imgOcrSource, async (event, transferId: unknown): Promise<ImageOcrSource | null> => {
-    if (typeof transferId !== 'string' || transferId.length === 0 || transferId.length > 64) return null
-    if (!event.sender.getURL().includes('#/image-viewer?')) return null
-    if (isNwtViewerId(transferId)) {
-      const media = nwtViewerMedia(transferId)
-      return media ? { name: media.name, size: media.bytes.length, bytes: Uint8Array.from(media.bytes).buffer } : null
+      if (viewerWindow.isMaximized()) viewerWindow.unmaximize()
+      viewerWindow.setContentSize(fit.contentWidth, fit.contentHeight)
+      viewerWindow.center()
+      return fit.scale
     }
-    const media = await managedInlineImageView(transferId)
-    if (!media) return null
-    const { view } = media
-    if (view.totalSize <= 0 || view.totalSize > IMAGE_SOURCE_MAX_BYTES) return null
-    try {
-      const buf = await readFile(view.savedPath)
-      if (buf.length === 0 || buf.length > IMAGE_SOURCE_MAX_BYTES) return null
-      if (!imagePreview.isInlineNamedBytes(view.savedPath, buf)) return null
-      const bytes = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer
-      return { name: view.name, size: buf.length, bytes }
-    } catch {
-      return null
-    }
-  })
+  )
 
-  ipcMain.handle(IpcChannels.imgOcrResultGet, (event, transferId: unknown, cacheKey: unknown): ImageOcrResult | null => {
-    if (typeof transferId !== 'string' || typeof cacheKey !== 'string') return null
-    if (!event.sender.getURL().includes('#/image-viewer?')) return null
-    if (!(isNwtViewerId(transferId) ? nwtViewerMedia(transferId) : managedTransferMediaView(transferId))) return null
-    return imageOcrCache.get(transferId, cacheKey)
-  })
+  ipcMain.handle(
+    IpcChannels.imgOcrSource,
+    async (event, transferId: unknown): Promise<ImageOcrSource | null> => {
+      if (typeof transferId !== 'string' || transferId.length === 0 || transferId.length > 64)
+        return null
+      if (!event.sender.getURL().includes('#/image-viewer?')) return null
+      if (isNwtViewerId(transferId)) {
+        const media = nwtViewerMedia(transferId)
+        return media
+          ? {
+              name: media.name,
+              size: media.bytes.length,
+              bytes: Uint8Array.from(media.bytes).buffer
+            }
+          : null
+      }
+      const media = await managedInlineImageView(transferId)
+      if (!media) return null
+      const { view } = media
+      if (view.totalSize <= 0 || view.totalSize > IMAGE_SOURCE_MAX_BYTES) return null
+      try {
+        const buf = await readFile(view.savedPath)
+        if (buf.length === 0 || buf.length > IMAGE_SOURCE_MAX_BYTES) return null
+        if (!imagePreview.isInlineNamedBytes(view.savedPath, buf)) return null
+        const bytes = buf.buffer.slice(
+          buf.byteOffset,
+          buf.byteOffset + buf.byteLength
+        ) as ArrayBuffer
+        return { name: view.name, size: buf.length, bytes }
+      } catch {
+        return null
+      }
+    }
+  )
+
+  ipcMain.handle(
+    IpcChannels.imgOcrResultGet,
+    (event, transferId: unknown, cacheKey: unknown): ImageOcrResult | null => {
+      if (typeof transferId !== 'string' || typeof cacheKey !== 'string') return null
+      if (!event.sender.getURL().includes('#/image-viewer?')) return null
+      if (
+        !(isNwtViewerId(transferId)
+          ? nwtViewerMedia(transferId)
+          : managedTransferMediaView(transferId))
+      )
+        return null
+      return imageOcrCache.get(transferId, cacheKey)
+    }
+  )
 
   ipcMain.handle(
     IpcChannels.imgOcrResultSet,
@@ -3631,21 +4256,20 @@ if (!gotLock) {
 
   ipcMain.handle(
     IpcChannels.groupCreate,
-    (
-      _event,
-      name: unknown,
-      memberIds: unknown,
-      adminPassword: unknown,
-      adminHint: unknown
-    ) => {
+    (_event, name: unknown, memberIds: unknown, adminPassword: unknown, adminHint: unknown) => {
       if (typeof name !== 'string' || name.length > 32) return null
-      if (!Array.isArray(memberIds) || memberIds.length === 0 || memberIds.length > GROUP_MAX_MEMBERS) {
+      if (
+        !Array.isArray(memberIds) ||
+        memberIds.length === 0 ||
+        memberIds.length > GROUP_MAX_MEMBERS
+      ) {
         return null
       }
       if (!memberIds.every((m) => typeof m === 'string' && m.length > 0 && m.length <= 64)) {
         return null
       }
-      const secret = typeof adminPassword === 'string' && adminPassword.length <= 64 ? adminPassword : ''
+      const secret =
+        typeof adminPassword === 'string' && adminPassword.length <= 64 ? adminPassword : ''
       const hint = typeof adminHint === 'string' && adminHint.length <= 40 ? adminHint : ''
       return groups?.createGroup(name, memberIds as string[], secret, hint) ?? null
     }
@@ -3717,7 +4341,11 @@ if (!gotLock) {
     ) {
       const adminPassword = password()
       if (p.adminPassword !== undefined && adminPassword === undefined) return null
-      clean = { kind: 'set-description', description: p.description, ...(adminPassword ? { adminPassword } : {}) }
+      clean = {
+        kind: 'set-description',
+        description: p.description,
+        ...(adminPassword ? { adminPassword } : {})
+      }
     } else if (
       p.kind === 'set-announce' &&
       hasOnly(['kind', 'announce', 'adminPassword']) &&
@@ -3726,7 +4354,11 @@ if (!gotLock) {
     ) {
       const adminPassword = password()
       if (p.adminPassword !== undefined && adminPassword === undefined) return null
-      clean = { kind: 'set-announce', announce: p.announce, ...(adminPassword ? { adminPassword } : {}) }
+      clean = {
+        kind: 'set-announce',
+        announce: p.announce,
+        ...(adminPassword ? { adminPassword } : {})
+      }
     } else {
       return null
     }
@@ -3735,12 +4367,7 @@ if (!gotLock) {
 
   ipcMain.handle(
     IpcChannels.groupSetAvatar,
-    async (
-      _event,
-      groupId: unknown,
-      bytes: unknown,
-      adminPassword: unknown
-    ) => {
+    async (_event, groupId: unknown, bytes: unknown, adminPassword: unknown) => {
       if (typeof groupId !== 'string' || groupId.length === 0 || groupId.length > LIMITS.id) {
         return null
       }
@@ -3756,13 +4383,12 @@ if (!gotLock) {
         avatarHash = (await avatarStore.save(bytes)) ?? ''
         if (!avatarHash) return null
       }
-      const updated = groups?.updateGroup(groupId, {
-        kind: 'set-avatar',
-        avatarHash,
-        ...(typeof adminPassword === 'string' && adminPassword
-          ? { adminPassword }
-          : {})
-      }) ?? null
+      const updated =
+        groups?.updateGroup(groupId, {
+          kind: 'set-avatar',
+          avatarHash,
+          ...(typeof adminPassword === 'string' && adminPassword ? { adminPassword } : {})
+        }) ?? null
       if (updated && avatarHash) broadcastAvatarReady(avatarHash)
       scheduleAvatarPrune()
       return updated
@@ -3780,12 +4406,25 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.groupList, () => groups?.list() ?? [])
 
-  ipcMain.handle(IpcChannels.groupSend, (event, groupId: unknown, text: unknown, mentions: unknown, replyTo: unknown, format: unknown, revision: unknown) => {
-    const args = textArgs(groupId, text, mentions, replyTo, format)
-    const message = args ? groups?.sendText(args.id, args.text, args.memberIds, args.quote, args.format) ?? null : null
-    if (!args?.memberIds.length) observeTypedText(event, message, revision)
-    return message
-  })
+  ipcMain.handle(
+    IpcChannels.groupSend,
+    (
+      event,
+      groupId: unknown,
+      text: unknown,
+      mentions: unknown,
+      replyTo: unknown,
+      format: unknown,
+      revision: unknown
+    ) => {
+      const args = textArgs(groupId, text, mentions, replyTo, format)
+      const message = args
+        ? (groups?.sendText(args.id, args.text, args.memberIds, args.quote, args.format) ?? null)
+        : null
+      if (!args?.memberIds.length) observeTypedText(event, message, revision)
+      return message
+    }
+  )
 
   ipcMain.handle(IpcChannels.captureStart, (event, convId: unknown) => {
     if (event.sender !== mainWindow?.webContents) return
@@ -3796,21 +4435,32 @@ if (!gotLock) {
     showCaptureWindow(event.sender)
   })
 
-  ipcMain.handle(IpcChannels.captureSave, (event, bytes: unknown) => saveCaptureImage(event.sender, bytes))
+  ipcMain.handle(IpcChannels.captureSave, (event, bytes: unknown) =>
+    saveCaptureImage(event.sender, bytes)
+  )
 
   ipcMain.handle(IpcChannels.captureDone, async (event, bytes: unknown, convId: unknown) => {
     if (!isCaptureSender(event.sender) || !(bytes instanceof ArrayBuffer)) return false
     if (bytes.byteLength > CAPTURE_MAX_BYTES) return false
     if (bytes.byteLength > 0) {
-      if (convId !== undefined && (typeof convId !== 'string' || !captureTargets.has(convId))) return false
-      if (!await writeClipboardImage(bytes)) return false
+      if (convId !== undefined && (typeof convId !== 'string' || !captureTargets.has(convId)))
+        return false
+      if (!(await writeClipboardImage(bytes))) return false
       if (convId?.startsWith('compat:')) {
-        if (isQuitting || !await sendCompatCapture(nwt, currentNwtMode(), convId, bytes)) return false
+        if (isQuitting || !(await sendCompatCapture(nwt, currentNwtMode(), convId, bytes)))
+          return false
       } else if (convId !== undefined) {
         const group = convId.startsWith('group:')
         const id = convId.slice(group ? 6 : 7)
-        const message = await handleImageBytes(id, tr('截图.png'), bytes, undefined, (target, paths, want) =>
-          group ? files?.offerGroupPaths(target, paths, want) : files?.offerPaths(target, paths, want)
+        const message = await handleImageBytes(
+          id,
+          tr('截图.png'),
+          bytes,
+          undefined,
+          (target, paths, want) =>
+            group
+              ? files?.offerGroupPaths(target, paths, want)
+              : files?.offerPaths(target, paths, want)
         )
         if (!message) return false
         mainWindow?.webContents.send(IpcEvents.captured, message)
@@ -3833,8 +4483,15 @@ if (!gotLock) {
       const media = mainWindow?.webContents === event.sender && nwtViewerMedia(transferId)
       if (!media) return null
       const meta = inspectImageMetadata(media.bytes)
-      return meta ? { bytes: Uint8Array.from(media.bytes).buffer, ext: '.' + meta.format,
-        width: meta.width, height: meta.height, animated: meta.animated } : null
+      return meta
+        ? {
+            bytes: Uint8Array.from(media.bytes).buffer,
+            ext: '.' + meta.format,
+            width: meta.width,
+            height: meta.height,
+            animated: meta.animated
+          }
+        : null
     }
     if (typeof transferId !== 'string' || transferId.length > 64) return null
     const media = await managedInlineImageView(transferId)
@@ -3849,13 +4506,16 @@ if (!gotLock) {
     return readStickerSource(path)
   })
 
-  ipcMain.handle(IpcChannels.imgThumbnailHas, async (_event, transferId: unknown): Promise<boolean> => {
-    if (typeof transferId !== 'string' || transferId.length === 0 || transferId.length > 64) {
-      return false
+  ipcMain.handle(
+    IpcChannels.imgThumbnailHas,
+    async (_event, transferId: unknown): Promise<boolean> => {
+      if (typeof transferId !== 'string' || transferId.length === 0 || transferId.length > 64) {
+        return false
+      }
+      if (!(await managedInlineImageView(transferId))) return false
+      return imagePreview.hasThumbnail(transferId)
     }
-    if (!(await managedInlineImageView(transferId))) return false
-    return imagePreview.hasThumbnail(transferId)
-  })
+  )
 
   ipcMain.handle(
     IpcChannels.imgThumbnailCache,
@@ -3915,19 +4575,22 @@ if (!gotLock) {
     }))
   })
 
-  ipcMain.handle(IpcChannels.stickerSend, async (_event, targetId: unknown, id: unknown, isGroup: unknown) => {
-    if (typeof targetId !== 'string' || targetId.length === 0 || targetId.length > 64) return null
-    if (typeof id !== 'string' || id.length > 64 || !stickerRepo) return null
-    if (typeof isGroup !== 'boolean') return null
-    const row = stickerRepo.get(id)
-    if (!row) return null
-    if (!isPathInsideAny(row.path, managedStickerRoots())) return null
-    return (
-      (await (isGroup
-        ? files?.offerGroupPaths(targetId, [row.path], 'sticker')
-        : files?.offerPaths(targetId, [row.path], 'sticker'))) ?? null
-    )
-  })
+  ipcMain.handle(
+    IpcChannels.stickerSend,
+    async (_event, targetId: unknown, id: unknown, isGroup: unknown) => {
+      if (typeof targetId !== 'string' || targetId.length === 0 || targetId.length > 64) return null
+      if (typeof id !== 'string' || id.length > 64 || !stickerRepo) return null
+      if (typeof isGroup !== 'boolean') return null
+      const row = stickerRepo.get(id)
+      if (!row) return null
+      if (!isPathInsideAny(row.path, managedStickerRoots())) return null
+      return (
+        (await (isGroup
+          ? files?.offerGroupPaths(targetId, [row.path], 'sticker')
+          : files?.offerPaths(targetId, [row.path], 'sticker'))) ?? null
+      )
+    }
+  )
 
   ipcMain.handle(IpcChannels.searchQuery, (_event, query: unknown, scope: unknown) => {
     if (typeof query !== 'string' || query.length > 128) {
@@ -3938,7 +4601,8 @@ if (!gotLock) {
   })
 
   ipcMain.handle(IpcChannels.msgSearchSenders, (_event, convId: unknown) => {
-    if (convId !== null && (typeof convId !== 'string' || !convId.trim() || convId.length > 128)) return []
+    if (convId !== null && (typeof convId !== 'string' || !convId.trim() || convId.length > 128))
+      return []
     return search?.senders(convId) ?? []
   })
 
@@ -3956,7 +4620,8 @@ if (!gotLock) {
   })
 
   ipcMain.handle(IpcChannels.msgGet, (_event, msgId: unknown) => {
-    if (typeof msgId !== 'string' || msgId.length === 0 || msgId.length > LIMITS.id || !msgRepoRef) return null
+    if (typeof msgId !== 'string' || msgId.length === 0 || msgId.length > LIMITS.id || !msgRepoRef)
+      return null
     const row = msgRepoRef.get(msgId)
     if (!row) return null
     return msgRowToView(row)
@@ -4002,9 +4667,13 @@ if (!gotLock) {
     clearTimeout(earlyTimeout)
     if (process.env['PANTRY_SMOKE']) return app.exit(1)
     try {
-      dialog.showErrorBox(tr('茶话间启动失败'),
-        tr('主窗口未能加载。诊断日志位于 {0}', { 0: diagnostics.directory }))
-    } finally { app.quit() }
+      dialog.showErrorBox(
+        tr('茶话间启动失败'),
+        tr('主窗口未能加载。诊断日志位于 {0}', { 0: diagnostics.directory })
+      )
+    } finally {
+      app.quit()
+    }
   }
 
   function beginStage(stage: StartupStage): void {
@@ -4035,203 +4704,247 @@ if (!gotLock) {
     desktopStep('screen-lock', () => remoteView.start())
     desktopStep('auto-launch', () => applyAutoLaunch(state.config.autoLaunch))
     desktopStep('update-source', () => {
-      if (canAdvertiseUpdateSource() && saveProfileCaps(state, [...state.profile.caps, CAPS.updateSource])) {
+      if (
+        canAdvertiseUpdateSource() &&
+        saveProfileCaps(state, [...state.profile.caps, CAPS.updateSource])
+      ) {
         discovery?.announceProfile()
       }
     })
     void imagePreview.prune()
   }
 
-  void app.whenReady().then(async () => {
-    if (isQuitting || startupFailed) return
-    diagnostics.checkpoint('electron-ready', 'ready')
-    beginStage('profile')
-    appState = loadAppState(app.getPath('userData'), app.getVersion(), tcpPort, udpPort, [
-      DISCOVERY_PROBE_CAP,
-      CAPS.mediaRecall,
-      CAPS.fileDirect,
-      CAPS.tableText,
-      CAPS.longText,
-      CAPS.markdown,
-      CAPS.transferWait,
-      CAPS.transferAck,
-      CAPS.groupRoles,
-      CAPS.avatarImages,
-      CAPS.fileCabinet,
-      CAPS.fileCabinetSort
-    ], app.getPreferredSystemLanguages()[0] || app.getLocale())
-    adapterBinding = selectAdapter(appState.config)
-    if (appState.config.shareMac) refreshSharedMac(appState, adapterStatus(adapterBinding).localMac)
-    nwt = nativeAvailable && appState.config.nwtMode !== 'ipmsg' ? nativeNwt : legacyNwt
-    nwt.replaceTargets(Array.isArray(appState.config.nwtTargets) ? appState.config.nwtTargets : [])
-    diagnostics.checkpoint('profile', 'ready')
-    beginStage('language')
-    await setLanguage(appState.config.language)
-    if (isQuitting || startupFailed) return
-    diagnostics.checkpoint('language', 'ready')
-    udpPort = envUdpPort ?? appState.config.udpPort
-    tcpPort = envTcpPort ?? appState.config.tcpPort
-    netState.udpPort = udpPort
-    appState.profile.tcpPort = tcpPort
-    // 文件柜权限判定只依赖本机配置，库不可用时例外退化为内存态（决议 #271/#277）
-    share = new ShareService({
-      getRoot: () => appState?.config.fileCabinet.root ?? '',
-      getDefaultMode: () => appState?.config.fileCabinet.mode ?? 'off',
-      getGrants: () => shareGrantsRepo
-    })
+  void app
+    .whenReady()
+    .then(async () => {
+      if (isQuitting || startupFailed) return
+      diagnostics.checkpoint('electron-ready', 'ready')
+      beginStage('profile')
+      appState = loadAppState(
+        app.getPath('userData'),
+        app.getVersion(),
+        tcpPort,
+        udpPort,
+        [
+          DISCOVERY_PROBE_CAP,
+          CAPS.mediaRecall,
+          CAPS.fileDirect,
+          CAPS.tableText,
+          CAPS.longText,
+          CAPS.markdown,
+          CAPS.transferWait,
+          CAPS.transferAck,
+          CAPS.groupRoles,
+          CAPS.avatarImages,
+          CAPS.fileCabinet,
+          CAPS.fileCabinetSort
+        ],
+        app.getPreferredSystemLanguages()[0] || app.getLocale()
+      )
+      adapterBinding = selectAdapter(appState.config)
+      if (appState.config.shareMac)
+        refreshSharedMac(appState, adapterStatus(adapterBinding).localMac)
+      nwt = nativeAvailable && appState.config.nwtMode !== 'ipmsg' ? nativeNwt : legacyNwt
+      nwt.replaceTargets(
+        Array.isArray(appState.config.nwtTargets) ? appState.config.nwtTargets : []
+      )
+      diagnostics.checkpoint('profile', 'ready')
+      beginStage('language')
+      await setLanguage(appState.config.language)
+      if (isQuitting || startupFailed) return
+      diagnostics.checkpoint('language', 'ready')
+      udpPort = envUdpPort ?? appState.config.udpPort
+      tcpPort = envTcpPort ?? appState.config.tcpPort
+      netState.udpPort = udpPort
+      appState.profile.tcpPort = tcpPort
+      // 文件柜权限判定只依赖本机配置，库不可用时例外退化为内存态（决议 #271/#277）
+      share = new ShareService({
+        getRoot: () => appState?.config.fileCabinet.root ?? '',
+        getDefaultMode: () => appState?.config.fileCabinet.mode ?? 'off',
+        getGrants: () => shareGrantsRepo
+      })
 
-    beginStage('protocols')
-    // pantry-img://<transferId> —— 渲染层取图的唯一通道（绕开 file:// 的 CSP/安全限制，
-    // 且只放行 transfers 表里登记过的路径，不开任意文件读取口子）
-    protocol.registerFileProtocol('pantry-img', (request, callback) => {
-      try {
-        const transferId = new URL(request.url).hostname
-        void managedInlineImageView(transferId)
-          .then((media) => {
-            callback(media ? { path: media.view.savedPath } : { error: -6 })
-          })
-          .catch(() => callback({ error: -6 }))
-        return
-      } catch {
-        // fallthrough
-      }
-      callback({ error: -6 }) // net::ERR_FILE_NOT_FOUND
-    })
-
-    // pantry-thumb://<transferId> —— 仅服务可重建的受限派生缩略图；未命中安全回退原图。
-    protocol.registerFileProtocol('pantry-thumb', (request, callback) => {
-      try {
-        const transferId = new URL(request.url).hostname
-        void managedInlineImageView(transferId)
-          .then(async (media) => {
-            if (!media) {
-              callback({ error: -6 })
-              return
-            }
-            const path = await imagePreview.resolvePreviewPath(transferId, media.view.savedPath)
-            callback(path ? { path } : { error: -6 })
-          })
-          .catch(() => callback({ error: -6 }))
-        return
-      } catch {
-        // fallthrough
-      }
-      callback({ error: -6 })
-    })
-
-    // pantry-sticker://<id> —— 同理，只放行表情库登记过的路径
-    protocol.registerFileProtocol('pantry-sticker', (request, callback) => {
-      try {
-        const id = new URL(request.url).hostname
-        const row = stickerRepo?.get(id)
-        if (row && isPathInsideAny(row.path, managedStickerRoots())) {
-          callback({ path: row.path })
+      beginStage('protocols')
+      // pantry-img://<transferId> —— 渲染层取图的唯一通道（绕开 file:// 的 CSP/安全限制，
+      // 且只放行 transfers 表里登记过的路径，不开任意文件读取口子）
+      protocol.registerFileProtocol('pantry-img', (request, callback) => {
+        try {
+          const transferId = new URL(request.url).hostname
+          void managedInlineImageView(transferId)
+            .then((media) => {
+              callback(media ? { path: media.view.savedPath } : { error: -6 })
+            })
+            .catch(() => callback({ error: -6 }))
           return
+        } catch {
+          // fallthrough
         }
-      } catch {
-        // fallthrough
-      }
-      callback({ error: -6 })
-    })
+        callback({ error: -6 }) // net::ERR_FILE_NOT_FOUND
+      })
 
-    // pantry-avatar://asset/<sha256> —— 只映射受管目录中的已校验 WebP，不暴露任意本地路径。
-    protocol.registerFileProtocol('pantry-avatar', (request, callback) => {
-      try {
-        const hash = avatarHashFromUrl(request.url)
-        if (!hash) {
+      // pantry-thumb://<transferId> —— 仅服务可重建的受限派生缩略图；未命中安全回退原图。
+      protocol.registerFileProtocol('pantry-thumb', (request, callback) => {
+        try {
+          const transferId = new URL(request.url).hostname
+          void managedInlineImageView(transferId)
+            .then(async (media) => {
+              if (!media) {
+                callback({ error: -6 })
+                return
+              }
+              const path = await imagePreview.resolvePreviewPath(transferId, media.view.savedPath)
+              callback(path ? { path } : { error: -6 })
+            })
+            .catch(() => callback({ error: -6 }))
+          return
+        } catch {
+          // fallthrough
+        }
+        callback({ error: -6 })
+      })
+
+      // pantry-sticker://<id> —— 同理，只放行表情库登记过的路径
+      protocol.registerFileProtocol('pantry-sticker', (request, callback) => {
+        try {
+          const id = new URL(request.url).hostname
+          const row = stickerRepo?.get(id)
+          if (row && isPathInsideAny(row.path, managedStickerRoots())) {
+            callback({ path: row.path })
+            return
+          }
+        } catch {
+          // fallthrough
+        }
+        callback({ error: -6 })
+      })
+
+      // pantry-avatar://asset/<sha256> —— 只映射受管目录中的已校验 WebP，不暴露任意本地路径。
+      protocol.registerFileProtocol('pantry-avatar', (request, callback) => {
+        try {
+          const hash = avatarHashFromUrl(request.url)
+          if (!hash) {
+            callback({ error: -6 })
+            return
+          }
+          void avatarStore
+            .resolvePath(hash)
+            .then((path) => callback(path ? { path } : { error: -6 }))
+            .catch(() => callback({ error: -6 }))
+          return
+        } catch {
+          // fallthrough
+        }
+        callback({ error: -6 })
+      })
+
+      protocol.registerBufferProtocol('pantry-nwt-image', (request, callback) => {
+        const media = nwtViewerMedia(new URL(request.url).hostname)
+        callback(media ? { mimeType: media.mime, data: media.bytes } : { error: -6 })
+      })
+
+      protocol.registerBufferProtocol('pantry-nwt-avatar', (request, callback) => {
+        const photo = parseNwtAvatarUrl(request.url)
+        if (!photo || nwt !== nativeNwt) {
           callback({ error: -6 })
           return
         }
-        void avatarStore
-          .resolvePath(hash)
-          .then((path) => callback(path ? { path } : { error: -6 }))
+        void nativeNwt
+          .readAvatar(photo.uid, photo.digest)
+          .then((result) => callback(result ?? { error: -6 }))
           .catch(() => callback({ error: -6 }))
-        return
-      } catch {
-        // fallthrough
-      }
-      callback({ error: -6 })
-    })
+      })
 
-    protocol.registerBufferProtocol('pantry-nwt-image', (request, callback) => {
-      const media = nwtViewerMedia(new URL(request.url).hostname)
-      callback(media ? { mimeType: media.mime, data: media.bytes } : { error: -6 })
-    })
-
-    protocol.registerBufferProtocol('pantry-nwt-avatar', (request, callback) => {
-      const photo = parseNwtAvatarUrl(request.url)
-      if (!photo || nwt !== nativeNwt) {
-        callback({ error: -6 })
-        return
-      }
-      void nativeNwt.readAvatar(photo.uid, photo.digest)
-        .then(result => callback(result ?? { error: -6 }))
-        .catch(() => callback({ error: -6 }))
-    })
-
-    diagnostics.checkpoint('protocols', 'ready')
-    const rendererUrl = resolveDevRendererUrl(process.env['ELECTRON_RENDERER_URL'], '', app.isPackaged)
-    clearTimeout(earlyTimeout)
-    showMainWindowOnLoad({
-      create: createMainWindow,
-      load: win => rendererUrl ? win.loadURL(rendererUrl) : win.loadFile(join(__dirname, '../renderer/index.html')),
-      isQuitting: () => isQuitting || startupFailed,
-      checkpoint: diagnostics.checkpoint,
-      onFailure: reportStartupFailure,
-      onShown: () => {
-        mainWindowReady = true
-        setImmediate(startDesktopServices)
-        const { fontScale, theme } = settingsWindowAppearance()
-        setImmediate(() => prewarmSettingsWindow(mainWindow, fontScale, theme))
-      }
-    })
-    if (startupFailed) return
-    diagnostics.checkpoint('network', 'starting')
-    void startNet().then(() => diagnostics.checkpoint('network', netState.ok ? 'ready' : 'failed'),
-      error => diagnostics.checkpoint('network', 'failed', undefined, error))
-
-    if (!process.env.PANTRY_SMOKE && appState.config.setupDone && appState.config.nwtEnabled === true) {
-      nwtBoot = changeNwt(() => applyNwtEnabled(true, true)).finally(() => { nwtBoot = undefined; nwtChanged() })
-    }
-
-    // 成品与开发环境走同一启动检查。窗口只创建但未挂载、SQLite 加载失败都应使 CI 失败。
-    if (process.env['PANTRY_SMOKE']) {
-      const timeout = setTimeout(() => {
-        console.error('[smoke] 主窗口或磁盘数据库未就绪，数据库状态:', databaseMode)
-        app.exit(1)
-      }, 30_000)
-      const check = async (): Promise<void> => {
-        const win = mainWindow
-        if (win?.isVisible() && !win.webContents.isCrashed() && databaseMode === 'file' &&
-          await win.webContents.executeJavaScript('window.pantry.getSettings().then(() => !!document.querySelector(".shell"))').catch(() => false)) {
-          clearTimeout(timeout)
-          console.log('[smoke] 主窗口已显示，界面已挂载，磁盘数据库就绪')
-          app.quit()
-        } else {
-          setTimeout(() => void check(), 150)
+      diagnostics.checkpoint('protocols', 'ready')
+      const rendererUrl = resolveDevRendererUrl(
+        process.env['ELECTRON_RENDERER_URL'],
+        '',
+        app.isPackaged
+      )
+      clearTimeout(earlyTimeout)
+      showMainWindowOnLoad({
+        create: createMainWindow,
+        load: (win) =>
+          rendererUrl
+            ? win.loadURL(rendererUrl)
+            : win.loadFile(join(__dirname, '../renderer/index.html')),
+        isQuitting: () => isQuitting || startupFailed,
+        checkpoint: diagnostics.checkpoint,
+        onFailure: reportStartupFailure,
+        onShown: () => {
+          mainWindowReady = true
+          setImmediate(startDesktopServices)
+          const { fontScale, theme } = settingsWindowAppearance()
+          setImmediate(() => prewarmSettingsWindow(mainWindow, fontScale, theme))
         }
+      })
+      if (startupFailed) return
+      diagnostics.checkpoint('network', 'starting')
+      void startNet().then(
+        () => diagnostics.checkpoint('network', netState.ok ? 'ready' : 'failed'),
+        (error) => diagnostics.checkpoint('network', 'failed', undefined, error)
+      )
+
+      if (
+        !process.env.PANTRY_SMOKE &&
+        appState.config.setupDone &&
+        appState.config.nwtEnabled === true
+      ) {
+        nwtBoot = changeNwt(() => applyNwtEnabled(true, true)).finally(() => {
+          nwtBoot = undefined
+          nwtChanged()
+        })
       }
-      void check()
-    }
-  }).catch(error => {
-    if (isQuitting || startupFailed) return
-    diagnostics.checkpoint(earlyStage, 'failed', undefined, error)
-    reportStartupFailure()
-  })
+
+      // 成品与开发环境走同一启动检查。窗口只创建但未挂载、SQLite 加载失败都应使 CI 失败。
+      if (process.env['PANTRY_SMOKE']) {
+        const timeout = setTimeout(() => {
+          console.error('[smoke] 主窗口或磁盘数据库未就绪，数据库状态:', databaseMode)
+          app.exit(1)
+        }, 30_000)
+        const check = async (): Promise<void> => {
+          const win = mainWindow
+          if (
+            win?.isVisible() &&
+            !win.webContents.isCrashed() &&
+            databaseMode === 'file' &&
+            (await win.webContents
+              .executeJavaScript(
+                'window.pantry.getSettings().then(() => !!document.querySelector(".shell"))'
+              )
+              .catch(() => false))
+          ) {
+            clearTimeout(timeout)
+            console.log('[smoke] 主窗口已显示，界面已挂载，磁盘数据库就绪')
+            app.quit()
+          } else {
+            setTimeout(() => void check(), 150)
+          }
+        }
+        void check()
+      }
+    })
+    .catch((error) => {
+      if (isQuitting || startupFailed) return
+      diagnostics.checkpoint(earlyStage, 'failed', undefined, error)
+      reportStartupFailure()
+    })
 
   app.on('activate', () => showMainWindow()) // macOS 点 Dock 唤起
 
   app.on('will-quit', () => {
     if (app.isReady()) globalShortcut.unregisterAll()
     // 窗口销毁后再关闭数据库；诊断日志刷盘期间仍可能收到渲染进程的 IPC。
-    try { db?.close() }
-    catch (err) { console.error('[store] 关闭数据库失败：', err) }
+    try {
+      db?.close()
+    } catch (err) {
+      console.error('[store] 关闭数据库失败：', err)
+    }
     db = null
   })
 
   let diagnosticQuit = false
   let diagnosticClosing = false
-  app.on('before-quit', event => {
+  app.on('before-quit', (event) => {
     if (diagnosticQuit) return
     event.preventDefault()
     if (diagnosticClosing) return
@@ -4266,8 +4979,16 @@ if (!gotLock) {
       console.error('[store] 退出落库失败：', err)
     }
     let timer: ReturnType<typeof setTimeout>
-    void Promise.race([Promise.all([nwtClosed, diagnostics.close()]), new Promise<void>(resolve => { timer = setTimeout(resolve, 2000) })])
-      .finally(() => { clearTimeout(timer); diagnosticQuit = true; app.quit() })
+    void Promise.race([
+      Promise.all([nwtClosed, diagnostics.close()]),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 2000)
+      })
+    ]).finally(() => {
+      clearTimeout(timer)
+      diagnosticQuit = true
+      app.quit()
+    })
   })
 
   // 所有窗口都关闭时退出；主窗关闭到托盘由 createMainWindow 的 close 事件拦截。

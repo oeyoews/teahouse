@@ -1,11 +1,19 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 
 const PROVIDERS = [
-  { name: 'com.deepin.SessionManager', path: '/com/deepin/SessionManager', args: ['org.freedesktop.DBus.Properties.Get', 'com.deepin.SessionManager', 'Locked'] },
+  {
+    name: 'com.deepin.SessionManager',
+    path: '/com/deepin/SessionManager',
+    args: ['org.freedesktop.DBus.Properties.Get', 'com.deepin.SessionManager', 'Locked']
+  },
   { name: 'org.ukui.ScreenSaver', path: '/', args: ['org.ukui.ScreenSaver.GetLockState'] },
-  { name: 'org.deepin.dde.SessionManager1', path: '/org/deepin/dde/SessionManager1', args: ['org.freedesktop.DBus.Properties.Get', 'org.deepin.dde.SessionManager1', 'Locked'] }
+  {
+    name: 'org.deepin.dde.SessionManager1',
+    path: '/org/deepin/dde/SessionManager1',
+    args: ['org.freedesktop.DBus.Properties.Get', 'org.deepin.dde.SessionManager1', 'Locked']
+  }
 ] as const
-type Provider = typeof PROVIDERS[number]
+type Provider = (typeof PROVIDERS)[number]
 
 export function parseLockReply(reply: string): boolean | null {
   const match = /^\(\s*<?(true|false)>?\s*,?\s*\)\s*$/.exec(reply.trim())
@@ -31,7 +39,10 @@ export class LinuxScreenLock {
     if (this.closed) return Promise.resolve()
     if (this.starting) return this.starting
     if (this.monitor) return this.refresh().then(() => undefined)
-    this.starting = this.probe().finally(() => { this.starting = null; this.schedule() })
+    this.starting = this.probe().finally(() => {
+      this.starting = null
+      this.schedule()
+    })
     return this.starting
   }
 
@@ -44,9 +55,12 @@ export class LinuxScreenLock {
   private schedule(): void {
     clearTimeout(this.poll)
     if (this.closed) return
-    this.poll = setTimeout(() => {
-      void (this.monitor ? this.refresh() : this.start()).finally(() => this.schedule())
-    }, this.active && this.monitor ? 5000 : 60_000)
+    this.poll = setTimeout(
+      () => {
+        void (this.monitor ? this.refresh() : this.start()).finally(() => this.schedule())
+      },
+      this.active && this.monitor ? 5000 : 60_000
+    )
   }
 
   private async probe(): Promise<void> {
@@ -72,11 +86,16 @@ export class LinuxScreenLock {
     if (this.pending) return this.pending
     const revision = this.revision
     const monitor = this.monitor
-    this.pending = this.read(this.provider).then(value => {
-      // 新锁屏信号优先于更早发出的属性查询，迟到 false 不得重新放行。
-      if (!this.closed && this.monitor === monitor && revision === this.revision) this.update(value)
-      return this.locked
-    }).finally(() => { this.pending = null })
+    this.pending = this.read(this.provider)
+      .then((value) => {
+        // 新锁屏信号优先于更早发出的属性查询，迟到 false 不得重新放行。
+        if (!this.closed && this.monitor === monitor && revision === this.revision)
+          this.update(value)
+        return this.locked
+      })
+      .finally(() => {
+        this.pending = null
+      })
     return this.pending
   }
 
@@ -92,23 +111,41 @@ export class LinuxScreenLock {
   private update(value: boolean | null): void {
     const previous = this.locked
     this.locked = value
-    if (value !== previous) { this.revision++; this.changed(value) }
+    if (value !== previous) {
+      this.revision++
+      this.changed(value)
+    }
   }
 
   private read(provider: Provider): Promise<boolean | null> {
-    return new Promise(resolve => {
-      execFile('gdbus', ['call', '--session', '--dest', provider.name, '--object-path', provider.path,
-        '--method', ...provider.args], { timeout: 1500, maxBuffer: 4096, env: { ...process.env, LC_ALL: 'C' } },
-      (error, stdout) => resolve(error ? null : parseLockReply(stdout)))
+    return new Promise((resolve) => {
+      execFile(
+        'gdbus',
+        [
+          'call',
+          '--session',
+          '--dest',
+          provider.name,
+          '--object-path',
+          provider.path,
+          '--method',
+          ...provider.args
+        ],
+        { timeout: 1500, maxBuffer: 4096, env: { ...process.env, LC_ALL: 'C' } },
+        (error, stdout) => resolve(error ? null : parseLockReply(stdout))
+      )
     })
   }
 
   private watch(provider: Provider): Promise<boolean> {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       let initialized = false
       let buffer = ''
-      const monitor = spawn('gdbus', ['monitor', '--session', '--dest', provider.name, '--object-path', provider.path],
-        { env: { ...process.env, LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] })
+      const monitor = spawn(
+        'gdbus',
+        ['monitor', '--session', '--dest', provider.name, '--object-path', provider.path],
+        { env: { ...process.env, LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] }
+      )
       this.monitor = monitor
       const timer = setTimeout(() => finish(false), 1500)
       const finish = (ok: boolean): void => {
@@ -134,21 +171,32 @@ export class LinuxScreenLock {
       monitor.stdout?.on('data', (chunk: Buffer) => {
         if (this.closed || this.monitor !== monitor) return
         buffer += chunk.toString('utf8')
-        if (buffer.length > 8192) { lost(); return }
+        if (buffer.length > 8192) {
+          lost()
+          return
+        }
         const lines = buffer.split('\n')
         buffer = lines.pop() ?? ''
         for (const line of lines) {
-          if (line.includes('has no owner')) { lost(); return }
+          if (line.includes('has no owner')) {
+            lost()
+            return
+          }
           if (line.includes('is owned by')) {
-            if (initialized) { lost(); return }
-            finish(true); continue
+            if (initialized) {
+              lost()
+              return
+            }
+            finish(true)
+            continue
           }
           if (!line.startsWith(provider.path + ':')) continue
           if (/\.lock\s*\(|Locked.*<true>|LockedChanged\s*\(true/.test(line)) {
             this.revision++
             this.update(true)
           }
-          if (/\.(?:lock|unlock|LockedChanged)\s*\(|PropertiesChanged.*['"]Locked['"]/.test(line)) void this.refresh()
+          if (/\.(?:lock|unlock|LockedChanged)\s*\(|PropertiesChanged.*['"]Locked['"]/.test(line))
+            void this.refresh()
         }
       })
     })

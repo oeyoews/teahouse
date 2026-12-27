@@ -16,8 +16,13 @@ const system = [
 ].join('\n')
 
 function checkPair({ origin, update }: BriefPair): void {
-  if (origin.convId !== update.convId || origin.msgId === update.msgId ||
-      origin.seq >= update.seq || origin.ts > update.ts) throw new Error('format')
+  if (
+    origin.convId !== update.convId ||
+    origin.msgId === update.msgId ||
+    origin.seq >= update.seq ||
+    origin.ts > update.ts
+  )
+    throw new Error('format')
 }
 
 export function briefJudgePrompt(pairs: BriefPair[]): { system: string; content: string } {
@@ -25,8 +30,12 @@ export function briefJudgePrompt(pairs: BriefPair[]): { system: string; content:
   const records = pairs.map((candidate, i) => {
     checkPair(candidate)
     const { origin, update } = candidate
-    const sameAuthor = origin.mine || update.mine ? origin.mine === update.mine
-      : origin.authorId && update.authorId ? origin.authorId === update.authorId : null
+    const sameAuthor =
+      origin.mine || update.mine
+        ? origin.mine === update.mine
+        : origin.authorId && update.authorId
+          ? origin.authorId === update.authorId
+          : null
     return { pair: i + 1, origin: message(origin), update: message(update), sameAuthor }
   })
   return { system, content: JSON.stringify({ pairs: records }) }
@@ -34,7 +43,10 @@ export function briefJudgePrompt(pairs: BriefPair[]): { system: string; content:
 
 function matchNumbers(text: string): number[] {
   if (text.length > 512) throw new Error('format')
-  const json = text.trim().replace(/^```(?:json)?([\s\S]*)```$/i, '$1').trim()
+  const json = text
+    .trim()
+    .replace(/^```(?:json)?([\s\S]*)```$/i, '$1')
+    .trim()
   // JSON.parse 会覆盖重复的键。先限定唯一字段和整数写法，再核对 JSON 语法。
   if (!/^\{\s*"matches"\s*:\s*\[[\s\d,]*\]\s*\}$/.test(json)) throw new Error('format')
   try {
@@ -46,8 +58,9 @@ function matchNumbers(text: string): number[] {
 
 export function judgedPairs(text: string, pairs: BriefPair[]): BriefPair[] {
   const used = new Set<string>()
-  return matchNumbers(text).map(number => {
-    if (!Number.isSafeInteger(number) || number < 1 || number > pairs.length) throw new Error('format')
+  return matchNumbers(text).map((number) => {
+    if (!Number.isSafeInteger(number) || number < 1 || number > pairs.length)
+      throw new Error('format')
     const candidate = pairs[number - 1]
     checkPair(candidate)
     const { origin, update } = candidate

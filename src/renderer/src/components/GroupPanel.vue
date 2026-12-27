@@ -62,7 +62,8 @@ const adminTip = computed(() => {
 
 function nameOf(id: string): string {
   // 自己显示「昵称（我）」而非裸「我」（决议 #83）
-  if (id === props.selfId) return chatStore.selfNick ? tr('{0}（我）', { 0: chatStore.selfNick }) : tr('我')
+  if (id === props.selfId)
+    return chatStore.selfNick ? tr('{0}（我）', { 0: chatStore.selfNick }) : tr('我')
   return peersStore.nameOf(id)
 }
 const repeatedNames = computed(() => {
@@ -76,7 +77,8 @@ const repeatedNames = computed(() => {
   return repeated
 })
 function memberDetail(id: string): string {
-  if (id === props.selfId || (peersStore.byId(id) && !repeatedNames.value.has(nameOf(id)))) return ''
+  if (id === props.selfId || (peersStore.byId(id) && !repeatedNames.value.has(nameOf(id))))
+    return ''
   return [peersStore.byId(id)?.ip, id.slice(0, 8)].filter(Boolean).join(' · ')
 }
 function avatarOf(id: string): number {
@@ -219,7 +221,9 @@ async function updateAdmin(patch: GroupAdminAction): Promise<boolean> {
   }
 
   const failureMessage =
-    'adminPassword' in prepared.patch ? tr('密码不正确，请重新输入') : tr('群管理操作失败，请稍后重试')
+    'adminPassword' in prepared.patch
+      ? tr('密码不正确，请重新输入')
+      : tr('群管理操作失败，请稍后重试')
   return runUpdate(prepared.patch, failureMessage)
 }
 
@@ -249,7 +253,12 @@ async function runUpdate(patch: GroupPatch, failureMessage: string): Promise<boo
     <div class="head">
       <template v-if="renaming">
         <input v-model="newName" class="rename" maxlength="32" @keydown.enter="rename" />
-        <button class="icon-control compact-icon mini" :title="tr('保存')" :disabled="adminBusy" @click="rename">
+        <button
+          class="icon-control compact-icon mini"
+          :title="tr('保存')"
+          :disabled="adminBusy"
+          @click="rename"
+        >
           <PantryIcon name="check" size="compact" />
         </button>
       </template>
@@ -289,7 +298,9 @@ async function runUpdate(patch: GroupPatch, failureMessage: string): Promise<boo
         class="avatar-action secondary"
         :disabled="avatarBusy || adminBusy"
         @click="restoreGroupAvatar"
-      >{{ tr('恢复默认') }}</button>
+      >
+        {{ tr('恢复默认') }}
+      </button>
     </div>
     <div v-if="avatarFeedback" class="admin-feedback">{{ avatarFeedback }}</div>
     <div v-if="group.description || group.announce" class="group-meta-list">
@@ -302,9 +313,13 @@ async function runUpdate(patch: GroupPatch, failureMessage: string): Promise<boo
         <span class="meta-value announce-text">{{ group.announce }}</span>
       </div>
     </div>
-    <div class="count">{{ tr('成员 {0} / {1}', { 0: group.members.length, 1: GROUP_MAX_MEMBERS }) }}</div>
+    <div class="count">
+      {{ tr('成员 {0} / {1}', { 0: group.members.length, 1: GROUP_MAX_MEMBERS }) }}
+    </div>
     <div v-if="adminTip" class="admin-tip">{{ adminTip }}</div>
-    <div v-if="hasLegacyMembers" class="compat-tip">{{ tr('群内有旧版本成员，角色或邀请可能无法完整同步，请提醒升级') }}</div>
+    <div v-if="hasLegacyMembers" class="compat-tip">
+      {{ tr('群内有旧版本成员，角色或邀请可能无法完整同步，请提醒升级') }}
+    </div>
     <div v-if="group.selfRole === 'member' && group.hasAdminPassword" class="admin-password">
       <input
         v-model="adminPassword"
@@ -318,9 +333,21 @@ async function runUpdate(patch: GroupPatch, failureMessage: string): Promise<boo
     <div v-if="adminFeedback && !textDialogKind" class="admin-feedback">{{ adminFeedback }}</div>
     <ul class="members">
       <li v-for="id in group.members" :key="id">
-        <GroupMemberIdentity :name="nameOf(id)" :self="id === selfId" :detail="memberDetail(id)" @chat="emit('chat', id)">
-          <AvatarMark class="m-avatar" :avatar="avatarOf(id)" :avatar-hash="avatarHashOf(id)"
-            :name="nameOf(id)" :presence="id === selfId ? undefined : (peersStore.byId(id)?.online ? 'online' : 'offline')" />
+        <GroupMemberIdentity
+          :name="nameOf(id)"
+          :self="id === selfId"
+          :detail="memberDetail(id)"
+          @chat="emit('chat', id)"
+        >
+          <AvatarMark
+            class="m-avatar"
+            :avatar="avatarOf(id)"
+            :avatar-hash="avatarHashOf(id)"
+            :name="nameOf(id)"
+            :presence="
+              id === selfId ? undefined : peersStore.byId(id)?.online ? 'online' : 'offline'
+            "
+          />
         </GroupMemberIdentity>
         <span v-if="id === group.ownerId" class="role-badge owner">{{ tr('群主') }}</span>
         <span v-else-if="group.adminIds.includes(id)" class="role-badge">{{ tr('管理员') }}</span>
@@ -361,14 +388,16 @@ async function runUpdate(patch: GroupPatch, failureMessage: string): Promise<boo
         :title="tr('设置群简介')"
         @click="openTextDialog('description')"
       >
-        <PantryIcon name="edit" size="inline" />{{ tr('群简介') }}</button>
+        <PantryIcon name="edit" size="inline" />{{ tr('群简介') }}
+      </button>
       <button
         v-if="canShowAdmin"
         class="add"
         :title="tr('设置群公告')"
         @click="openTextDialog('announce')"
       >
-        <PantryIcon name="bullhorn" size="inline" />{{ tr('群公告') }}</button>
+        <PantryIcon name="bullhorn" size="inline" />{{ tr('群公告') }}
+      </button>
       <button class="leave" @click="leave">{{ tr('退出讨论组') }}</button>
     </template>
     <p v-else class="left-tip">{{ tr('你已不在该讨论组（历史保留，无法发言）') }}</p>

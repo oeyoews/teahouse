@@ -1,15 +1,38 @@
 import type { AssistantApi } from './assistant'
-import type { NwtChatSetting, NwtHistoryPage, NwtClipboardFile, NwtControlState, NwtInlineImage, NwtMode, NwtResult, NwtView } from './nwt'
+import type {
+  NwtChatSetting,
+  NwtHistoryPage,
+  NwtClipboardFile,
+  NwtControlState,
+  NwtInlineImage,
+  NwtMode,
+  NwtResult,
+  NwtView
+} from './nwt'
 import type { Language, SystemMessage } from './i18n'
 import type { AccentColor, MessageDensity } from './appearance'
 import type { ScanRangeImportOutcome } from './cidr'
 // IPC 契约：main 与 renderer 之间唯一的对话词汇表（tech-design §4）。
 // 通道名、请求/响应类型、preload 暴露的 API 形状都只在这里定义。
 
-import type { Platform, ShareDenyReason, ShareEntry, ShareMode, TransferFailureReason } from './protocol'
+import type {
+  Platform,
+  ShareDenyReason,
+  ShareEntry,
+  ShareMode,
+  TransferFailureReason
+} from './protocol'
 import type { ShareSort } from './share-sort'
 import type { PkGame, PkRefView } from './pk'
-import type { ScreenAvailability, ScreenState, ScreenSource, ScreenMode, ScreenImage, ScreenSample, ScreenRequestResult } from './remote-view'
+import type {
+  ScreenAvailability,
+  ScreenState,
+  ScreenSource,
+  ScreenMode,
+  ScreenImage,
+  ScreenSample,
+  ScreenRequestResult
+} from './remote-view'
 
 export const IpcChannels = {
   assistantSettings: 'assistant:settings',
@@ -25,8 +48,32 @@ export const IpcChannels = {
   assistantCancel: 'assistant:cancel',
   nwtHistorySearch: 'nwt:history-search',
   nwtMessageContext: 'nwt:message-context',
-  nwtRead: 'nwt:read', nwtImage: 'nwt:image', nwtRetryImage: 'nwt:retry-image', nwtMode: 'nwt:mode', nwtNudge: 'nwt:nudge', nwtGroupAnswer: 'nwt:group-answer', nwtGroupCreate: 'nwt:group-create',
-  nwtHistory: 'nwt:history', nwtOpenChat: 'nwt:open-chat', nwtChatSetting: 'nwt:chat-setting', nwtView: 'nwt:view', nwtControl: 'nwt:control', nwtAvailability: 'nwt:availability', nwtGuideComplete: 'nwt:guide-complete', nwtEnable: 'nwt:enable', nwtTarget: 'nwt:target', nwtRefresh: 'nwt:refresh', nwtSend: 'nwt:send', nwtSaveFile: 'nwt:save-file', nwtDeclineFile: 'nwt:decline-file', nwtCancelFile: 'nwt:cancel-file', nwtOfferFile: 'nwt:offer-file', nwtClipboardFiles: 'nwt:clipboard-files', nwtHasClipboardFiles: 'nwt:has-clipboard-files', nwtSendImageBytes: 'nwt:send-image-bytes', nwtStickerSource: 'nwt:sticker-source',
+  nwtRead: 'nwt:read',
+  nwtImage: 'nwt:image',
+  nwtRetryImage: 'nwt:retry-image',
+  nwtMode: 'nwt:mode',
+  nwtNudge: 'nwt:nudge',
+  nwtGroupAnswer: 'nwt:group-answer',
+  nwtGroupCreate: 'nwt:group-create',
+  nwtHistory: 'nwt:history',
+  nwtOpenChat: 'nwt:open-chat',
+  nwtChatSetting: 'nwt:chat-setting',
+  nwtView: 'nwt:view',
+  nwtControl: 'nwt:control',
+  nwtAvailability: 'nwt:availability',
+  nwtGuideComplete: 'nwt:guide-complete',
+  nwtEnable: 'nwt:enable',
+  nwtTarget: 'nwt:target',
+  nwtRefresh: 'nwt:refresh',
+  nwtSend: 'nwt:send',
+  nwtSaveFile: 'nwt:save-file',
+  nwtDeclineFile: 'nwt:decline-file',
+  nwtCancelFile: 'nwt:cancel-file',
+  nwtOfferFile: 'nwt:offer-file',
+  nwtClipboardFiles: 'nwt:clipboard-files',
+  nwtHasClipboardFiles: 'nwt:has-clipboard-files',
+  nwtSendImageBytes: 'nwt:send-image-bytes',
+  nwtStickerSource: 'nwt:sticker-source',
   nwtDirectFile: 'nwt:direct-file',
   diagnosticsExport: 'diagnostics:export',
   diagnosticsCopy: 'diagnostics:copy',
@@ -219,7 +266,9 @@ export const IpcEvents = {
 export const DEFAULT_CAPTURE_SHORTCUT = 'CommandOrControl+Alt+A'
 export const DEFAULT_SHOWHIDE_SHORTCUT = 'CommandOrControl+Alt+P'
 
-export type DiagnosticExportResult = { status: 'saved'; name: string } | { status: 'canceled' | 'busy' | 'failed' }
+export type DiagnosticExportResult =
+  | { status: 'saved'; name: string }
+  | { status: 'canceled' | 'busy' | 'failed' }
 
 export interface AppInfo {
   version: string
@@ -326,11 +375,13 @@ export interface ConversationSnapshot {
   rows: ConversationView[]
 }
 
-export type ConversationUpdate = ConversationSnapshot | {
-  revision: number
-  changed: ConversationView[]
-  removed: string[]
-}
+export type ConversationUpdate =
+  | ConversationSnapshot
+  | {
+      revision: number
+      changed: ConversationView[]
+      removed: string[]
+    }
 
 export interface TableTextMeta {
   /** 表格图片消息的原始 TSV 文字视图；仅图片消息可有。 */
@@ -358,7 +409,10 @@ export interface FileRefView {
 
 export type { PkRefView }
 
-export type MessagePreview = Pick<MessageView, 'kind' | 'text' | 'format' | 'pkRef' | 'systemRef' | 'screenRef'> & {
+export type MessagePreview = Pick<
+  MessageView,
+  'kind' | 'text' | 'format' | 'pkRef' | 'systemRef' | 'screenRef'
+> & {
   fileRef?: Pick<FileRefView, 'name' | 'dir'>
 }
 
@@ -723,7 +777,13 @@ export interface ShareGrantView {
 }
 
 /** 共享根被拒原因（决议 #276），与 main/services/share.ts 的 ShareRootRejectReason 同域 */
-export type ShareRootRejectReason = 'empty' | 'relative' | 'fs-root' | 'home' | 'app-data' | 'unreadable'
+export type ShareRootRejectReason =
+  | 'empty'
+  | 'relative'
+  | 'fs-root'
+  | 'home'
+  | 'app-data'
+  | 'unreadable'
 
 /** 共享根拒绝文案：主进程只回原因码，展示文字集中在此，避免两端各写一套 */
 export const SHARE_ROOT_REJECT_TEXT: Record<ShareRootRejectReason, string> = {
@@ -914,12 +974,32 @@ export interface PantryApi extends AssistantApi {
   nudgeNwt(target: string): Promise<NudgeResult>
   respondNwtGroup(gid: string, accept: boolean): Promise<NwtResult>
   createNwtGroup(name: string, invitees: string[], groupId?: string): Promise<NwtResult>
-  getNwtHistory(mode: NwtMode, key: string, before: number | null): Promise<NwtHistoryPage | undefined>
-  searchNwtHistory(mode: NwtMode, options: ConversationSearchOptions): Promise<ConversationMessageHit[]>
-  getNwtMessageContext(mode: NwtMode, key: string, msgId: string): Promise<NwtHistoryPage | undefined>
-  setNwtChatSetting(mode: NwtMode, key: string, setting: NwtChatSetting, enabled: boolean): Promise<boolean>
+  getNwtHistory(
+    mode: NwtMode,
+    key: string,
+    before: number | null
+  ): Promise<NwtHistoryPage | undefined>
+  searchNwtHistory(
+    mode: NwtMode,
+    options: ConversationSearchOptions
+  ): Promise<ConversationMessageHit[]>
+  getNwtMessageContext(
+    mode: NwtMode,
+    key: string,
+    msgId: string
+  ): Promise<NwtHistoryPage | undefined>
+  setNwtChatSetting(
+    mode: NwtMode,
+    key: string,
+    setting: NwtChatSetting,
+    enabled: boolean
+  ): Promise<boolean>
   openNwtChat(mode: NwtMode, key: string, fromGroup?: string, messageId?: string): Promise<void>
-  getNwt(known?: { mode?: NwtMode; historyRevision?: number; peersRevision?: number }): Promise<NwtView>
+  getNwt(known?: {
+    mode?: NwtMode
+    historyRevision?: number
+    peersRevision?: number
+  }): Promise<NwtView>
   getNwtControl(): Promise<NwtControlState>
   checkNwtAvailability(): Promise<NwtResult>
   completeNwtGuide(): Promise<boolean>
@@ -947,7 +1027,12 @@ export interface PantryApi extends AssistantApi {
   exportDiagnostics(includeNetwork: boolean): Promise<DiagnosticExportResult>
   copyDiagnosticEnvironment(): Promise<boolean>
   revealDiagnostics(): Promise<boolean>
-  reportDiagnosticError(kind: 'error' | 'rejection' | 'vue' | 'bootstrap', name: string, line?: number, column?: number): void
+  reportDiagnosticError(
+    kind: 'error' | 'rejection' | 'vue' | 'bootstrap',
+    name: string,
+    line?: number,
+    column?: number
+  ): void
   getAppInfo(): Promise<AppInfo>
   /** 用户点击聊天链接后交给系统浏览器；仅允许 http/https */
   openUrl(url: string): Promise<boolean>
@@ -965,7 +1050,10 @@ export interface PantryApi extends AssistantApi {
   listConversations(): Promise<ConversationView[]>
   conversationSnapshot(): Promise<ConversationSnapshot>
   /** 打开或创建会话，单聊同时探活；消息面板可见后再置读。 */
-  openConversation(targetId: string, type?: ConversationView['type']): Promise<ConversationView | null>
+  openConversation(
+    targetId: string,
+    type?: ConversationView['type']
+  ): Promise<ConversationView | null>
   /** 传入已显示的末条消息序号，避免清除尚未显示的新消息。 */
   markRead(convId: string, lastSeq?: number): Promise<void>
   pinConversation(convId: string, pinned: boolean): Promise<void>
@@ -974,8 +1062,20 @@ export interface PantryApi extends AssistantApi {
   /** 倒序游标分页；beforeSeq 传 null 取最新一页，返回按时间升序 */
   pageMessages(convId: string, beforeSeq: number | null, limit?: number): Promise<MessageView[]>
   /** 发文本；超过 TEXT_TCP_LIMIT 或仅含空白时返回 null */
-  sendText(peerNodeId: string, text: string, replyTo?: string, format?: 'markdown', learningRevision?: number): Promise<MessageView | null>
-  checkText(convId: string, text: string, mentions?: string[], replyTo?: string, format?: 'markdown'): Promise<import('./protocol').TextCheckResult>
+  sendText(
+    peerNodeId: string,
+    text: string,
+    replyTo?: string,
+    format?: 'markdown',
+    learningRevision?: number
+  ): Promise<MessageView | null>
+  checkText(
+    convId: string,
+    text: string,
+    mentions?: string[],
+    replyTo?: string,
+    format?: 'markdown'
+  ): Promise<import('./protocol').TextCheckResult>
   sendTextFile(convId: string, text: string): Promise<MessageView | null>
   resendMessage(msgId: string): Promise<boolean>
   recallMessage(msgId: string): Promise<boolean>
@@ -1011,7 +1111,11 @@ export interface PantryApi extends AssistantApi {
   cancelTransfer(transferId: string): Promise<void>
   /** 完成后在文件管理器中显示 */
   revealTransfer(transferId: string): Promise<void>
-  receivedFileAction(source: 'teahouse' | NwtMode, id: string, action: ReceivedFileAction): Promise<ReceivedFileResult>
+  receivedFileAction(
+    source: 'teahouse' | NwtMode,
+    id: string,
+    action: ReceivedFileAction
+  ): Promise<ReceivedFileResult>
   getTransfer(transferId: string): Promise<TransferView | null>
   listTransfers(limit?: number): Promise<TransferView[]>
   exportData(format: ExportFormat, options?: DataExportOptions): Promise<string | null>
@@ -1130,7 +1234,14 @@ export interface PantryApi extends AssistantApi {
   leaveGroup(groupId: string): Promise<void>
   getGroup(groupId: string): Promise<GroupView | null>
   listGroups(): Promise<GroupView[]>
-  sendGroupText(groupId: string, text: string, mentions?: string[], replyTo?: string, format?: 'markdown', learningRevision?: number): Promise<MessageView | null>
+  sendGroupText(
+    groupId: string,
+    text: string,
+    mentions?: string[],
+    replyTo?: string,
+    format?: 'markdown',
+    learningRevision?: number
+  ): Promise<MessageView | null>
   /** 聊天工具栏绑定会话，全局快捷键默认复制。 */
   startCapture(convId?: string): Promise<void>
   /** 截图窗：桌面位图已解码并完成首帧布局 */

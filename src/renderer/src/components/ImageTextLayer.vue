@@ -45,8 +45,15 @@ async function buildLayouts(): Promise<void> {
   const container = document.createElement('div')
   container.setAttribute('aria-hidden', 'true')
   Object.assign(container.style, {
-    position: 'absolute', left: '0', top: '0', visibility: 'hidden', pointerEvents: 'none',
-    width: '0', height: '0', contain: 'strict', overflow: 'hidden',
+    position: 'absolute',
+    left: '0',
+    top: '0',
+    visibility: 'hidden',
+    pointerEvents: 'none',
+    width: '0',
+    height: '0',
+    contain: 'strict',
+    overflow: 'hidden',
     fontFamily: getComputedStyle(root).fontFamily
   })
   document.body.append(container)
@@ -61,9 +68,17 @@ async function buildLayouts(): Promise<void> {
         const span = document.createElement('span')
         span.textContent = line.text
         Object.assign(span.style, {
-          position: 'absolute', display: 'block', left: '0', top: '0', whiteSpace: 'pre',
-          fontSize: `${IMAGE_TEXT_MEASURE_SIZE}px`, lineHeight: `${IMAGE_TEXT_MEASURE_SIZE}px`,
-          height: `${IMAGE_TEXT_MEASURE_SIZE}px`, fontWeight: '400', fontStyle: 'normal', letterSpacing: '0'
+          position: 'absolute',
+          display: 'block',
+          left: '0',
+          top: '0',
+          whiteSpace: 'pre',
+          fontSize: `${IMAGE_TEXT_MEASURE_SIZE}px`,
+          lineHeight: `${IMAGE_TEXT_MEASURE_SIZE}px`,
+          height: `${IMAGE_TEXT_MEASURE_SIZE}px`,
+          fontWeight: '400',
+          fontStyle: 'normal',
+          letterSpacing: '0'
         })
         fragment.append(span)
         return span
@@ -76,13 +91,17 @@ async function buildLayouts(): Promise<void> {
         range.selectNodeContents(span)
         const text = range.getBoundingClientRect()
         metrics.set(batch[index].key, {
-          width: text.width, height: text.height,
-          offsetX: text.left - element.left, offsetY: text.top - element.top
+          width: text.width,
+          height: text.height,
+          offsetX: text.left - element.left,
+          offsetY: text.top - element.top
         })
       })
-      if (offset + 128 < lines.length) await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+      if (offset + 128 < lines.length)
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
     }
-    if (version === buildVersion) layouts.value = layoutImageTextLines(lines, (line) => metrics.get(line.key))
+    if (version === buildVersion)
+      layouts.value = layoutImageTextLines(lines, (line) => metrics.get(line.key))
   } finally {
     container.remove()
     if (measurementRoot === container) measurementRoot = null
@@ -108,8 +127,14 @@ function finishSelecting(): void {
 function ownedSelection(): Selection | null {
   const root = layerEl.value
   const selection = window.getSelection()
-  return root && selection && !selection.isCollapsed && selection.rangeCount > 0 &&
-    root.contains(selection.anchorNode) && root.contains(selection.focusNode) ? selection : null
+  return root &&
+    selection &&
+    !selection.isCollapsed &&
+    selection.rangeCount > 0 &&
+    root.contains(selection.anchorNode) &&
+    root.contains(selection.focusNode)
+    ? selection
+    : null
 }
 
 function onSelectionChange(): void {
@@ -199,7 +224,9 @@ defineExpose({ copySelection, clearSelection })
     @dblclick.stop
   >
     <div v-memo="[layouts]">
-      <span v-for="line in layouts" :key="line.key" class="image-text-line" :style="line.style">{{ line.text }}</span>
+      <span v-for="line in layouts" :key="line.key" class="image-text-line" :style="line.style">{{
+        line.text
+      }}</span>
     </div>
   </div>
 </template>

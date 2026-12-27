@@ -9,7 +9,10 @@ const nodePath =
 const limit = process.argv[3] || 'GLIBC_2.28'
 
 function parseVersion(value) {
-  return value.replace(/^GLIBC_/, '').split('.').map((part) => Number(part))
+  return value
+    .replace(/^GLIBC_/, '')
+    .split('.')
+    .map((part) => Number(part))
 }
 
 function compareVersions(a, b) {
@@ -38,8 +41,9 @@ if (result.status !== 0) {
   process.exit(result.status || 1)
 }
 
-const versions = Array.from(new Set(result.stdout.match(/GLIBC_[0-9]+(?:\.[0-9]+)+/g) || []))
-  .sort(compareVersions)
+const versions = Array.from(new Set(result.stdout.match(/GLIBC_[0-9]+(?:\.[0-9]+)+/g) || [])).sort(
+  compareVersions
+)
 
 if (versions.length === 0) {
   console.error(`[glibc-check] 未在 ${nodePath} 中找到 GLIBC 版本符号`)

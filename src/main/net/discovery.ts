@@ -248,12 +248,19 @@ export class Discovery {
         const peer = item.value
         if (!peer.online || peer.profile.nodeId === nodeId) continue
         peers.push({
-          nodeId: peer.profile.nodeId, ip: peer.ip, udpPort: peer.udpPort,
-          tcpPort: peer.profile.tcpPort, lastSeen: peer.lastSeen
+          nodeId: peer.profile.nodeId,
+          ip: peer.ip,
+          udpPort: peer.udpPort,
+          tcpPort: peer.profile.tcpPort,
+          lastSeen: peer.lastSeen
         })
       }
       if (!peers.length) continue
-      this.udp.send(makeEnvelope<PeersPayload>(MSG_TYPES.peers, this.selfId, { peers }), target.ip, target.udpPort)
+      this.udp.send(
+        makeEnvelope<PeersPayload>(MSG_TYPES.peers, this.selfId, { peers }),
+        target.ip,
+        target.udpPort
+      )
       if (this.stopped) return
       if (peers.length === PEERS_PER_PACKET) {
         job.readyAt = performance.now() + this.t.gossipPacketInterval
@@ -288,7 +295,7 @@ export class Discovery {
   /** 所有网段扫描共用队列；手动优先，后台任务保留游标。 */
   scanHosts(hosts: string[], port: number, hostDelayMs = 8, opts: ScanOptions = {}): number {
     if (this.stopped || hosts.length === 0) return 0
-    const existing = opts.key && this.scans.find(task => task.key === opts.key)
+    const existing = opts.key && this.scans.find((task) => task.key === opts.key)
     if (existing) return existing.hosts.length
     this.scans.push({ ...opts, hosts: [...hosts], port, delay: Math.max(8, hostDelayMs), index: 0 })
     this.scheduleScan(0)
@@ -309,30 +316,33 @@ export class Discovery {
 
   private scheduleScan(delay: number): void {
     if (this.scanTimer || this.scans.length === 0) return
-    this.scanTimer = setTimeout(() => {
-      this.scanTimer = null
-      const task = this.scans.find(item => !item.background) ?? this.scans[0]
-      if (!task) return
-      if (task.shouldRun && !task.shouldRun()) {
-        this.scans.splice(this.scans.indexOf(task), 1)
-        task.onCancel?.()
-        this.scheduleScan(0)
-        return
-      }
-      this.nextScanAt = Date.now() + task.delay
-      const host = task.hosts[task.index]
-      this.probe(host, task.port)
-      task.onProbe?.(host)
-      task.index += 1
-      task.onProgress?.(task.index)
-      if (task.index === task.hosts.length) {
-        this.scans.splice(this.scans.indexOf(task), 1)
-        // 先保留下一发的间隔，完成回调可安全加入下一任务。
+    this.scanTimer = setTimeout(
+      () => {
+        this.scanTimer = null
+        const task = this.scans.find((item) => !item.background) ?? this.scans[0]
+        if (!task) return
+        if (task.shouldRun && !task.shouldRun()) {
+          this.scans.splice(this.scans.indexOf(task), 1)
+          task.onCancel?.()
+          this.scheduleScan(0)
+          return
+        }
+        this.nextScanAt = Date.now() + task.delay
+        const host = task.hosts[task.index]
+        this.probe(host, task.port)
+        task.onProbe?.(host)
+        task.index += 1
+        task.onProgress?.(task.index)
+        if (task.index === task.hosts.length) {
+          this.scans.splice(this.scans.indexOf(task), 1)
+          // 先保留下一发的间隔，完成回调可安全加入下一任务。
+          this.scheduleScan(task.delay)
+          task.onComplete?.()
+        }
         this.scheduleScan(task.delay)
-        task.onComplete?.()
-      }
-      this.scheduleScan(task.delay)
-    }, Math.max(delay, this.nextScanAt - Date.now()))
+      },
+      Math.max(delay, this.nextScanAt - Date.now())
+    )
     this.scanTimer.unref?.()
   }
 
@@ -351,10 +361,15 @@ export class Discovery {
       return
     }
     const now = Date.now()
-    if (!active && now - (this.lastProfileProbe.get(nodeId) ?? -Infinity) < this.t.profileProbeInterval) return
+    if (
+      !active &&
+      now - (this.lastProfileProbe.get(nodeId) ?? -Infinity) < this.t.profileProbeInterval
+    )
+      return
     if (this.profileRequests.size >= 1024) return
     // 仅保留有界节流记录，避免陌生心跳不断生成身份占用内存。
-    if (this.lastProfileProbe.size >= 1024) this.lastProfileProbe.delete(this.lastProfileProbe.keys().next().value!)
+    if (this.lastProfileProbe.size >= 1024)
+      this.lastProfileProbe.delete(this.lastProfileProbe.keys().next().value!)
     this.lastProfileProbe.set(nodeId, now)
     const record = this.registry.get(nodeId)
     const fast = record?.profile.caps.includes(DISCOVERY_PROBE_CAP)
@@ -362,12 +377,23 @@ export class Discovery {
     const env = this.envEntry()
     env.payload.probeId = env.id
     const request: ProfileRequest = {
-      id: env.id, ip, port, active,
-      retry: setTimeout(() => this.udp.send(env, ip, port), fast ? timeout / 2 : this.t.aliveDedupWindow),
+      id: env.id,
+      ip,
+      port,
+      active,
+      retry: setTimeout(
+        () => this.udp.send(env, ip, port),
+        fast ? timeout / 2 : this.t.aliveDedupWindow
+      ),
       timer: setTimeout(() => {
         this.clearProfileRequest(nodeId)
         const current = this.registry.get(nodeId)
-        if (request.active && current?.ip === ip && current.udpPort === port && current.lastSeen <= now) {
+        if (
+          request.active &&
+          current?.ip === ip &&
+          current.udpPort === port &&
+          current.lastSeen <= now
+        ) {
           this.registry.markOffline(nodeId)
         }
       }, timeout)
@@ -403,16 +429,36 @@ export class Discovery {
         const { profile, probeId } = env.payload as ProfilePayload
         if (profile.nodeId !== env.from) break
         const request = this.profileRequests.get(env.from)
-        const confirmed = env.type === MSG_TYPES.alive && !!probeId && request?.id === probeId &&
-          request.ip === rinfo.address && request.port === rinfo.port
-        const record = this.registry.touch(env.from, rinfo.address, rinfo.port, profile, env.ts, confirmed)
+        const confirmed =
+          env.type === MSG_TYPES.alive &&
+          !!probeId &&
+          request?.id === probeId &&
+          request.ip === rinfo.address &&
+          request.port === rinfo.port
+        const record = this.registry.touch(
+          env.from,
+          rinfo.address,
+          rinfo.port,
+          profile,
+          env.ts,
+          confirmed
+        )
         if (!record) break
         this.peerClock?.observe(env.from, env.ts, Date.now())
-        if (confirmed || (request && request.ip === rinfo.address && request.port === rinfo.port &&
-          !profile.caps.includes(DISCOVERY_PROBE_CAP) && env.type === MSG_TYPES.alive)) {
+        if (
+          confirmed ||
+          (request &&
+            request.ip === rinfo.address &&
+            request.port === rinfo.port &&
+            !profile.caps.includes(DISCOVERY_PROBE_CAP) &&
+            env.type === MSG_TYPES.alive)
+        ) {
           this.clearProfileRequest(env.from)
         }
-        if (profile.profileRev === record.profile.profileRev && !isDeepStrictEqual(profile, record.profile)) {
+        if (
+          profile.profileRev === record.profile.profileRev &&
+          !isDeepStrictEqual(profile, record.profile)
+        ) {
           this.requestProfile(env.from, rinfo.address, rinfo.port)
         }
         if (env.type === MSG_TYPES.entry) this.scheduleAliveReply(env.from, rinfo, probeId)
@@ -420,7 +466,8 @@ export class Discovery {
       }
       case MSG_TYPES.exit: {
         const peer = this.registry.get(env.from)
-        if (peer?.ip === rinfo.address && peer.udpPort === rinfo.port) this.registry.markOffline(env.from)
+        if (peer?.ip === rinfo.address && peer.udpPort === rinfo.port)
+          this.registry.markOffline(env.from)
         break
       }
       case MSG_TYPES.presence: {
@@ -455,11 +502,17 @@ export class Discovery {
   private scheduleAliveReply(nodeId: string, rinfo: RemoteInfo, probeId?: string): void {
     const now = Date.now()
     if (probeId) {
-      if (now - (this.lastDirectedReply.get(nodeId) ?? -Infinity) < this.t.directedReplyInterval) return
+      if (now - (this.lastDirectedReply.get(nodeId) ?? -Infinity) < this.t.directedReplyInterval)
+        return
       this.lastDirectedReply.set(nodeId, now)
-      this.udp.send(makeEnvelope<ProfilePayload>(MSG_TYPES.alive, this.selfId, {
-        profile: this.profile, probeId
-      }), rinfo.address, rinfo.port)
+      this.udp.send(
+        makeEnvelope<ProfilePayload>(MSG_TYPES.alive, this.selfId, {
+          profile: this.profile,
+          probeId
+        }),
+        rinfo.address,
+        rinfo.port
+      )
       return
     }
     const last = this.lastAliveAt.get(nodeId) ?? 0

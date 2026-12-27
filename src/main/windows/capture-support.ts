@@ -88,7 +88,10 @@ export function captureFailureNotice(
   wayland: boolean
 ): CaptureFailureNotice {
   if (reason === 'arm64-wayland') {
-    return { reason, message: tr('此 ARM64 Wayland 环境请使用系统截图，再到聊天框按 Ctrl+V 发送。') }
+    return {
+      reason,
+      message: tr('此 ARM64 Wayland 环境请使用系统截图，再到聊天框按 Ctrl+V 发送。')
+    }
   }
   if (reason === 'window-hide-failed') {
     return {
@@ -99,8 +102,9 @@ export function captureFailureNotice(
   if (reason === 'screen-unavailable' && wayland) {
     return {
       reason,
-      message:
-        tr('Wayland 未能提供可用屏幕。请在系统授权窗口选择屏幕，或使用系统截图后在聊天框按 Ctrl+V 发送。')
+      message: tr(
+        'Wayland 未能提供可用屏幕。请在系统授权窗口选择屏幕，或使用系统截图后在聊天框按 Ctrl+V 发送。'
+      )
     }
   }
   if (reason === 'screen-unavailable') {

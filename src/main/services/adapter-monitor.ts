@@ -20,5 +20,6 @@ export function checkAdapter(state: AppState, binding: AdapterBinding, udp: UdpC
   const availabilityChanged = adapterUnavailable !== (udp.localAddress === '')
   if (availabilityChanged) udp.setAdapterAvailable(!adapterUnavailable)
   const macChanged = refreshSharedMac(state, localMac)
-  if (availabilityChanged || macChanged) return { available: !adapterUnavailable, availabilityChanged, macChanged }
+  if (availabilityChanged || macChanged)
+    return { available: !adapterUnavailable, availabilityChanged, macChanged }
 }
