@@ -37,7 +37,7 @@ npm run lint         # oxlint（配置见 .oxlintrc.json）
 npm run format       # oxfmt 就地格式化（配置见 .oxfmtrc.json）
 npm run format:check # 只检查格式，不改文件
 npm run smoke        # 构建并验证主窗口、设置 IPC 和磁盘数据库
-npm run dist:win     # NSIS 安装包 + 便携版（x64）
+npm run dist:win     # NSIS 安装包（x64）
 npm run dist:linux   # deb + AppImage（x64；请在 Debian 10 环境测试）
 npm run dist:mac     # dmg + zip（当前 macOS 架构）
 ```

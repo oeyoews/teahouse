@@ -38,6 +38,8 @@ import {
   type SettingsView,
   type TransferView
 } from '../../shared/ipc'
+import { useUpdateStore } from './stores/update'
+import { updateActionLabel, updateProgressHint } from './utils/update-progress'
 import { LANGUAGE_OPTIONS } from '../../shared/i18n'
 import { DEFAULT_TCP_PORT, DEFAULT_UDP_PORT } from '../../shared/protocol'
 import { applyAppearance } from './utils/appearance'
@@ -51,19 +53,22 @@ import { applyPerformanceProfile } from './utils/performance-profile'
 import { afterSettingsPaint } from './utils/settings-paint'
 import {
   AVATAR_COLORS,
-  AVATAR_EMOJIS,
   avatarColorIndex,
-  avatarEmojiIndex,
-  avatarStyle,
-  avatarValue,
   initialAvatarValue,
   isInitialAvatar
 } from './utils/avatar'
-import AvatarGlyph from './components/AvatarGlyph.vue'
 import AvatarCropDialog from './components/AvatarCropDialog.vue'
 import AvatarMark from './components/AvatarMark.vue'
 import PantryBrandLogo from './components/PantryBrandLogo.vue'
 import PantryIcon from './components/PantryIcon.vue'
+import {
+  DEFAULT_NOTIFICATION_SOUND,
+  isNotificationSound,
+  isPlayableNotificationSound,
+  NOTIFICATION_SOUND_LABELS,
+  playableSoundOptions
+} from '../../shared/notification-sound'
+import { playNotificationSound } from './utils/play-notification-sound'
 import DiagnosticsPanel from './components/DiagnosticsPanel.vue'
 import SettingsNavIcon from './components/SettingsNavIcon.vue'
 import ScanRangeImport from './components/ScanRangeImport.vue'
@@ -195,21 +200,26 @@ const info = ref<AppInfo | null>(null)
 // 关于页「更多信息」折叠（决议 #90）：默认收起开发者向运行时信息
 const showAboutDetails = ref(false)
 
-// 检测内网更新（决议 #167/#168/#170/#171/#172/#173）：主动查同平台更高版本在线源，并可发起索包请求。
-type UpdateCheckKind = 'idle' | 'checking' | 'found' | 'requesting' | 'requested' | 'none' | 'error'
+// 检测内网更新（决议 #167/#168/#170/#171/#172/#173/#324）：主动查同平台更高版本在线源，确认后下载并安装。
+type UpdateCheckKind = 'idle' | 'checking' | 'found' | 'none' | 'error'
+const updateStore = useUpdateStore()
 const checkingUpdate = ref(false)
-const requestingUpdate = ref(false)
 const updateCheckKind = ref<UpdateCheckKind>('idle')
 const updateCheckMsg = ref('')
 const updateHelpText = computed(() =>
-  tr('只从已发现的在线同事中查找同平台更新源，不访问外网；同步更新只发起内网索包，不会静默安装。')
+  tr('只从已发现的在线同事中查找同平台更新源，不访问外网；确认后拉取安装包，校验通过后自动安装并重启。')
 )
-const updateActionBusy = computed(() => checkingUpdate.value || requestingUpdate.value)
+const updateActionBusy = computed(() => checkingUpdate.value || updateStore.busy)
 const updateCheckSummary = computed(() => {
-  if (updateCheckKind.value === 'checking') return tr('正在检测')
+  if (checkingUpdate.value) return tr('正在检测')
+  if (updateStore.progress.phase === 'requesting' || updateStore.progress.phase === 'waiting') {
+    return tr('正在请求')
+  }
+  if (updateStore.progress.phase === 'downloading') return tr('正在下载')
+  if (updateStore.progress.phase === 'verifying') return tr('正在校验')
+  if (updateStore.progress.phase === 'applying') return tr('即将重启更新')
+  if (updateStore.progress.phase === 'failed') return tr('更新失败')
   if (updateCheckKind.value === 'found') return tr('有新版')
-  if (updateCheckKind.value === 'requesting') return tr('正在请求')
-  if (updateCheckKind.value === 'requested') return tr('请求已发出')
   if (updateCheckKind.value === 'none') return tr('未发现可用的内网更新源')
   if (updateCheckKind.value === 'error') return tr('检测失败')
   return tr('未检查')
@@ -237,37 +247,30 @@ async function checkForUpdate(): Promise<void> {
 }
 async function requestDetectedUpdate(): Promise<void> {
   if (updateActionBusy.value) return
-  requestingUpdate.value = true
-  updateCheckKind.value = 'requesting'
-  updateCheckMsg.value = ''
   try {
-    const ok = await window.pantry.requestUpdate()
-    if (ok) {
-      updateCheckKind.value = 'requested'
-      updateCheckMsg.value = ''
-    } else {
-      updateCheckKind.value = 'error'
-      updateCheckMsg.value = tr('请求未送达，请稍后重试。')
-    }
+    await window.pantry.requestUpdate()
   } catch {
     updateCheckKind.value = 'error'
     updateCheckMsg.value = tr('请求更新失败，请稍后重试。')
-  } finally {
-    requestingUpdate.value = false
   }
 }
 const updateActionIcon = computed(() => {
   if (updateActionBusy.value) return 'loader'
-  return updateCheckKind.value === 'found' ? 'check' : 'refresh'
+  return updateCheckKind.value === 'found' || updateStore.progress.phase === 'failed'
+    ? 'check'
+    : 'refresh'
 })
-const updateActionLabel = computed(() => {
+const updateActionLabelText = computed(() => {
   if (checkingUpdate.value) return tr('检测中')
-  if (requestingUpdate.value) return tr('请求中')
+  if (updateStore.busy || updateStore.progress.phase === 'failed') {
+    return updateActionLabel(updateStore.progress, tr('同步更新'))
+  }
   if (updateCheckKind.value === 'found') return tr('同步更新')
   return tr('检测内网更新')
 })
 function runUpdateAction(): void {
-  if (updateCheckKind.value === 'found') {
+  if (updateStore.busy) return
+  if (updateCheckKind.value === 'found' || updateStore.progress.phase === 'failed') {
     void requestDetectedUpdate()
     return
   }
@@ -281,7 +284,7 @@ const dept = ref('')
 const team = ref('')
 const avatar = ref(-1)
 const avatarHash = ref('')
-type AvatarMode = 'animal' | 'initial' | 'custom'
+type AvatarMode = 'initial' | 'custom'
 const avatarMode = ref<AvatarMode>('initial')
 const avatarSource = ref<Extract<AvatarSourcePick, { ok: true }> | null>(null)
 const avatarSaving = ref(false)
@@ -297,6 +300,7 @@ function AdapterLabel({ label }: { label: string }) {
     h('span', end)
   ])
 }
+
 const newPeer = ref('')
 const newCidr = ref('')
 const scanTip = ref('')
@@ -327,7 +331,6 @@ const captureShortcut = ref('')
 const showHideShortcut = ref('')
 let cancelReady: (() => void) | undefined
 let stopOpenNetworkSettings: (() => void) | null = null
-const selectedAvatarEmoji = computed(() => avatarEmojiIndex(avatar.value))
 const selectedAvatarColor = computed(() => avatarColorIndex(avatar.value, nick.value || tr('茶')))
 const avatarSummary = computed(() => {
   if (avatarHash.value) return tr('自定义头像')
@@ -336,6 +339,10 @@ const avatarSummary = computed(() => {
     ? tr('昵称首字 · {0}', { 0: colorName })
     : tr('动物表情 · {0}', { 0: colorName })
 })
+const avatarModeOptions = computed(() => [
+  { label: tr('昵称首字'), value: 'initial' as const },
+  { label: tr('自定义头像'), value: 'custom' as const }
+])
 const currentSection = computed(
   () => sections.value.find((item) => item.id === section.value) ?? sections.value[0]
 )
@@ -353,10 +360,11 @@ const naiveThemeOverrides = computed(() =>
 )
 const languageOptions = [...LANGUAGE_OPTIONS]
 const soundOptions = computed(() => [
-  { label: tr('关闭提示音'), value: 'none' },
-  { label: tr('水滴'), value: 'drop' },
-  { label: tr('木鱼'), value: 'wood' },
-  { label: tr('叮咚'), value: 'ding' }
+  { label: tr('关闭提示音'), value: 'none' as const },
+  ...playableSoundOptions().map((value) => ({
+    label: tr(NOTIFICATION_SOUND_LABELS[value]),
+    value
+  }))
 ])
 const conversationOptions = computed(() => [
   { label: tr('全部会话'), value: '' },
@@ -390,6 +398,7 @@ onMounted(async () => {
   stopOpenNetworkSettings = window.pantry.onOpenNetworkSettings(
     () => void navigateNetworkSettings()
   )
+  void updateStore.init()
   info.value = await window.pantry.getAppInfo()
   applyPerformanceProfile(info.value)
   if (location.hash === '#/settings/network') await navigateNetworkSettings()
@@ -419,7 +428,7 @@ function syncForm(s: SettingsView): void {
   avatar.value = s.avatar
   avatarHash.value = s.avatarHash
   if (!keepPendingCustomMode) {
-    avatarMode.value = s.avatarHash ? 'custom' : isInitialAvatar(s.avatar) ? 'initial' : 'animal'
+    avatarMode.value = s.avatarHash ? 'custom' : 'initial'
   }
   fileDir.value = s.fileDir
   udpPortInput.value = String(s.udpPort)
@@ -491,6 +500,12 @@ async function autoSaveProfile(): Promise<void> {
   flashSaved(tr('设置已保存'))
 }
 
+function changeAvatarMode(mode: AvatarMode): void {
+  if (mode === avatarMode.value) return
+  if (mode === 'initial') chooseInitialAvatar()
+  else selectCustomAvatarMode()
+}
+
 function chooseInitialAvatar(): void {
   avatarMode.value = 'initial'
   avatarHash.value = ''
@@ -498,19 +513,10 @@ function chooseInitialAvatar(): void {
   void autoSaveProfile()
 }
 
-function chooseAvatarEmoji(index: number): void {
-  avatarMode.value = 'animal'
-  avatarHash.value = ''
-  avatar.value = avatarValue(index, selectedAvatarColor.value)
-  void autoSaveProfile()
-}
-
 function chooseAvatarColor(index: number): void {
   avatarHash.value = ''
-  avatar.value =
-    avatarMode.value === 'initial'
-      ? initialAvatarValue(index)
-      : avatarValue(selectedAvatarEmoji.value >= 0 ? selectedAvatarEmoji.value : 0, index)
+  avatarMode.value = 'initial'
+  avatar.value = initialAvatarValue(index)
   void autoSaveProfile()
 }
 
@@ -545,10 +551,6 @@ async function applyCustomAvatar(bytes: ArrayBuffer): Promise<void> {
   } finally {
     avatarSaving.value = false
   }
-}
-
-function avatarOptionStyle(index: number): { backgroundColor: string; color: string } {
-  return avatarStyle(avatarValue(index, selectedAvatarColor.value), nick.value || tr('茶'))
 }
 
 async function pickFileDir(): Promise<void> {
@@ -588,9 +590,9 @@ function openCabinet(): void {
 }
 
 async function changeSound(value: string | number | null): Promise<void> {
-  if (value === 'none' || value === 'drop' || value === 'wood' || value === 'ding') {
-    await saveApp({ sound: value })
-  }
+  if (!isNotificationSound(value)) return
+  await saveApp({ sound: value })
+  if (isPlayableNotificationSound(value)) playNotificationSound(value)
 }
 
 async function changeSendKey(value: 'enter' | 'ctrlEnter'): Promise<void> {
@@ -651,7 +653,7 @@ async function resetAppSettings(): Promise<void> {
       ...DEFAULT_APPEARANCE,
       showMessagePreview: true,
       allowDirectFileSend: true,
-      sound: 'none',
+      sound: DEFAULT_NOTIFICATION_SOUND,
       sendKey: 'enter',
       captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
       showHideShortcut: DEFAULT_SHOWHIDE_SHORTCUT
@@ -1016,7 +1018,7 @@ async function confirmRemove(cidr: string): Promise<void> {
         <template v-else>
           <section v-if="section === 'profile'" class="page-section">
             <div class="panel">
-              <!-- 头像编辑器（决议 #50/#245）：三种模式按需展示动物、色板或上传入口 -->
+              <!-- 头像编辑器（决议 #50/#245）：首字色板或自定义上传 -->
               <div class="avatar-editor">
                 <AvatarMark
                   class="avatar-preview"
@@ -1027,56 +1029,15 @@ async function confirmRemove(cidr: string): Promise<void> {
                   :avatar-hash="avatarHash"
                   :name="nick || tr('茶')"
                 />
-                <div
-                  class="choice-group avatar-mode"
-                  role="radiogroup"
+                <NSelect
+                  class="avatar-mode-select"
+                  size="small"
+                  :value="avatarMode"
+                  :options="avatarModeOptions"
                   :aria-label="tr('头像样式')"
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    :aria-checked="avatarMode === 'animal'"
-                    @click="chooseAvatarEmoji(selectedAvatarEmoji >= 0 ? selectedAvatarEmoji : 0)"
-                  >
-                    {{ tr('动物表情') }}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    :aria-checked="avatarMode === 'initial'"
-                    @click="chooseInitialAvatar"
-                  >
-                    {{ tr('昵称首字') }}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    :aria-checked="avatarMode === 'custom'"
-                    @click="selectCustomAvatarMode"
-                  >
-                    {{ tr('自定义头像') }}
-                  </button>
-                </div>
+                  @update:value="changeAvatarMode"
+                />
                 <template v-if="avatarMode !== 'custom'">
-                  <div
-                    v-if="avatarMode === 'animal'"
-                    class="avatar-grid"
-                    role="group"
-                    :aria-label="tr('精选动物表情')"
-                  >
-                    <button
-                      v-for="(_, idx) in AVATAR_EMOJIS"
-                      :key="idx"
-                      type="button"
-                      class="avatar-choice"
-                      :aria-pressed="selectedAvatarEmoji === idx"
-                      :style="avatarOptionStyle(idx)"
-                      :aria-label="tr('动物表情 {0}', { 0: idx + 1 })"
-                      @click="chooseAvatarEmoji(idx)"
-                    >
-                      <AvatarGlyph :index="idx" />
-                    </button>
-                  </div>
                   <div class="avatar-colors" role="group" :aria-label="tr('头像背景颜色')">
                     <button
                       v-for="(color, idx) in AVATAR_COLORS"
@@ -1240,7 +1201,7 @@ async function confirmRemove(cidr: string): Promise<void> {
               <label class="setting-line">
                 <strong>{{ tr('提示音') }}</strong>
                 <NSelect
-                  class="control-select"
+                  class="control-select sound-select"
                   size="small"
                   :aria-label="tr('提示音')"
                   :value="settings.sound"
@@ -1765,10 +1726,12 @@ async function confirmRemove(cidr: string): Promise<void> {
                         @click="runUpdateAction"
                       >
                         <PantryIcon :name="updateActionIcon" :size="13" />
-                        <span>{{ updateActionLabel }}</span>
+                        <span>{{ updateActionLabelText }}</span>
                       </button>
                     </div>
-                    <small v-if="updateCheckMsg">{{ updateCheckMsg }}</small>
+                    <small v-if="updateProgressHint(updateStore.progress) || updateCheckMsg">{{
+                      updateProgressHint(updateStore.progress) || updateCheckMsg
+                    }}</small>
                   </dd>
                 </div>
               </dl>
@@ -2123,9 +2086,14 @@ async function confirmRemove(cidr: string): Promise<void> {
 }
 
 .language-select,
-.control-select {
+.control-select,
+.avatar-mode-select {
   width: 156px;
   flex: 0 0 auto;
+}
+
+.sound-select {
+  width: 168px;
 }
 
 .settings :deep(.n-base-selection) {
@@ -2242,7 +2210,7 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
   line-height: 1.5;
 }
 
-/* 头像、色板共用十列，两行动物与一行底色对齐。 */
+/* 头像编辑器：预览 + 模式切换 + 色板。 */
 .avatar-editor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2256,10 +2224,6 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
   width: 56px;
   height: 56px;
   font-size: 26px;
-}
-
-.avatar-mode {
-  max-width: 300px;
 }
 
 .avatar-grid,
@@ -2288,8 +2252,30 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
 }
 
 .color-choice {
-  height: 24px;
-  border-radius: 6px;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.avatar-editor .color-choice[aria-pressed='false']:hover:not(:focus-visible) {
+  outline: none;
+  box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.38);
+}
+
+.avatar-editor .color-choice[aria-pressed='true'] {
+  outline: none;
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 2px var(--bg-list),
+    0 0 0 3px rgb(var(--primary-rgb) / 0.52);
+}
+
+.avatar-editor .color-choice[aria-pressed='true']:focus-visible {
+  outline: 2px dashed var(--primary);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 2px var(--bg-list),
+    0 0 0 3px rgb(var(--primary-rgb) / 0.52);
 }
 
 .avatar-editor [aria-pressed='false']:hover:not(:focus-visible) {
@@ -3149,11 +3135,6 @@ html[data-theme='dark'] .port-warning-mask {
 }
 
 @media (max-width: 600px) {
-  .avatar-mode button {
-    height: 36px;
-    white-space: normal;
-    line-height: 1.25;
-  }
   .avatar-grid,
   .avatar-colors {
     gap: 6px;

@@ -1,4 +1,5 @@
 import { initLanguage } from './utils/i18n'
+import { initNotificationSoundPlayback } from './utils/play-notification-sound'
 import { createApp, nextTick, shallowRef, type Component } from 'vue'
 import { createPinia } from 'pinia'
 import type { SettingsView } from '../../shared/ipc'
@@ -11,6 +12,7 @@ import './styles/tailwind.css'
 async function bootstrap(): Promise<void> {
   document.addEventListener('copy', copyEmojiSelection)
   if (navigator.platform.startsWith('Linux')) installLinuxNumpad()
+  if (typeof window.pantry?.onNotificationSound === 'function') initNotificationSoundPlayback()
   const entry = resolveRendererEntry(location.hash)
   if (entry === 'capture') document.documentElement.dataset.window = 'capture'
   if (entry === 'main') {

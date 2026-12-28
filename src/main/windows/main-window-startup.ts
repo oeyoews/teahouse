@@ -11,6 +11,8 @@ interface MainWindowStartup {
   checkpoint: StartupCheckpoint
   onShown: () => void
   onFailure: () => void
+  /** 默认 true；登录项自启等场景为 false，窗口加载完成但不 show */
+  showOnReady?: boolean
 }
 
 /** A hidden window must either become visible, be replaced once, or give the user an error. */
@@ -56,6 +58,12 @@ export function showMainWindowOnLoad(startup: MainWindowStartup): void {
     function show(signal: 'ready-to-show' | 'ui-mounted'): void {
       if (stopped() || contents.isCrashed()) return
       startup.checkpoint(signal, 'ready', attempt)
+      if (startup.showOnReady === false) {
+        detach()
+        startup.checkpoint('window-show', 'ready', attempt)
+        startup.onShown()
+        return
+      }
       startup.checkpoint('window-show', 'starting', attempt)
       try {
         win.show()

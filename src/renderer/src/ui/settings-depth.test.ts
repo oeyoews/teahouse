@@ -28,8 +28,11 @@ describe('窗口边线与设置窗口视觉层级', () => {
     expect(edge).toContain('inset: 0')
     expect(edge).toContain('pointer-events: none')
     expect(edge).toContain('border: 1px solid rgba(45, 63, 88, 0.26)')
-    expect(controlsSource).toContain(
-      "html[data-theme='dark'] .window-edge { border-color: rgba(255, 255, 255, 0.18)"
+    expect(edge).toContain('border-radius: 0')
+    expect(controlsSource).toContain('.window-edge.rounded {')
+    expect(controlsSource).toContain('info.windowsRoundedCorners')
+    expect(controlsSource).toMatch(
+      /html\[data-theme='dark'\] \.window-edge \{\s*border-color: rgba\(255, 255, 255, 0\.18\)/
     )
   })
 
@@ -38,9 +41,9 @@ describe('窗口边线与设置窗口视觉层级', () => {
     expect(controlsSource).toContain("solidEdge.value = info.platform === 'linux'")
     expect(controlsSource).toContain("buttons === 'close' || (solidEdge && !maximized)")
     expect(controlsSource).toContain('solid: solidEdge')
-    expect(controlsSource).toContain('.window-edge.solid { border-color: #9da4ad; }')
-    expect(controlsSource).toContain(
-      "html[data-theme='dark'] .window-edge.solid { border-color: #68717d; }"
+    expect(controlsSource).toMatch(/\.window-edge\.solid \{\s*border-color: #9da4ad;/)
+    expect(controlsSource).toMatch(
+      /html\[data-theme='dark'\] \.window-edge\.solid \{\s*border-color: #68717d;/
     )
   })
 

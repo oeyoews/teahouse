@@ -236,8 +236,10 @@ function platformLabel(platform: PeerView['platform']): string {
 .avatar {
   width: 68px;
   height: 68px;
-  font-size: 24px;
   flex-shrink: 0;
+}
+.avatar :deep(.avatar-face) {
+  font-size: 35.3cqmin;
 }
 .identity {
   min-width: 0;

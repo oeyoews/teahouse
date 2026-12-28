@@ -43,7 +43,7 @@ describe('设置与视图切换', () => {
     expect(appearance.match(/:virtual-scroll="false"/g)).toHaveLength(2)
     expect(
       Array.from(appearance.matchAll(/value: '(\w+)', swatch:/g), (match) => match[1])
-    ).toEqual(['blue', 'tea', 'graphite'])
+    ).toEqual(['graphite', 'blue', 'tea'])
   })
 
   it('外观示例不查聊天数据，直接使用主窗口的主题和消息间距变量', () => {

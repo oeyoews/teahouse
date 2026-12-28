@@ -65,20 +65,10 @@
 }
 
 .inline-titlebar .head {
-  padding-top: 0;
-  padding-right: var(--window-buttons);
+  padding-block: 0;
 }
 .inline-titlebar .head-actions {
   margin-top: 0;
-  padding-right: 12px;
-  position: relative;
-}
-.inline-titlebar .head-actions::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  height: 18px;
-  border-right: 1px solid var(--line);
 }
 .inline-titlebar .chat > .side-panel {
   top: var(--window-bar);

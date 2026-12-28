@@ -39,6 +39,7 @@ import { useDirectoryStore } from './stores/directory'
 import { useChatStore } from './stores/chat'
 import { useAssistantStore } from './stores/assistant'
 import { useUpdateStore } from './stores/update'
+import { updateActionLabel, updateProgressHint } from './utils/update-progress'
 import ListHeading from './components/ListHeading.vue'
 import ConvList from './components/ConvList.vue'
 import ConversationFilterMenu from './components/ConversationFilterMenu.vue'
@@ -313,10 +314,8 @@ function openCabinet(event?: Event): void {
 // 局域网自更新提示（决议 #166/#172）：发现同平台更高版本的在线源时，导航栏出现升级入口；机制说明收进问号提示。
 const updateStore = useUpdateStore()
 const showUpdatePanel = ref(false)
-const updateRequesting = ref(false)
-const updateRequestMsg = ref('')
 const updateHelpText = computed(() =>
-  tr('将从内网同平台节点请求安装包，不访问外网；同步更新只发起索包，不会静默安装。')
+  tr('将从内网同平台节点拉取安装包，校验通过后弹出安装向导并完成升级。Linux 会请求一次系统授权。不访问外网。')
 )
 const updateHintLabel = computed(() =>
   updateStore.available
@@ -326,21 +325,21 @@ const updateHintLabel = computed(() =>
       })
     : ''
 )
+const updateRequestMsg = computed(() => updateProgressHint(updateStore.progress))
+const updateBusy = computed(() => updateStore.busy)
+const updateButtonLabel = computed(() =>
+  updateActionLabel(updateStore.progress, tr('同步更新'))
+)
 function toggleUpdatePanel(event?: Event): void {
   releaseRailFocus(event)
   showUpdatePanel.value = !showUpdatePanel.value
 }
 async function requestUpdatePackage(): Promise<void> {
-  if (updateRequesting.value) return
-  updateRequesting.value = true
-  updateRequestMsg.value = ''
+  if (updateBusy.value) return
   try {
-    const ok = await window.pantry.requestUpdate()
-    updateRequestMsg.value = ok ? tr('请求已发出。') : tr('请求未送达，请稍后重试。')
+    await window.pantry.requestUpdate()
   } catch {
-    updateRequestMsg.value = tr('请求更新失败，请稍后重试。')
-  } finally {
-    updateRequesting.value = false
+    /* 进度事件会给出失败原因 */
   }
 }
 const inlineTitleBar = info.platform === 'win32' || info.platform === 'linux'
@@ -840,52 +839,6 @@ onUnmounted(() => {
     </Transition>
     <div class="shell">
       <nav class="rail" :class="{ mac: info?.platform === 'darwin' }">
-        <div class="avatar-wrap" :aria-label="tr('我的信息')">
-          <AvatarMark
-            class="avatar"
-            :avatar="settings?.avatar ?? -1"
-            :avatar-hash="settings?.avatarHash"
-            :name="settings?.nick ?? tr('茶')"
-          />
-          <div class="self-card" aria-hidden="true">
-            <div class="self-card-head">
-              <AvatarMark
-                class="self-card-avatar"
-                :avatar="settings?.avatar ?? -1"
-                :avatar-hash="settings?.avatarHash"
-                :name="settings?.nick ?? tr('茶')"
-              />
-              <div class="self-card-title">
-                <div class="self-card-name">{{ selfName }}</div>
-                <div class="self-card-subtitle">{{ tr('本机账户') }}</div>
-              </div>
-            </div>
-            <div class="self-card-body">
-              <div class="self-card-network">
-                <span class="self-card-network-label">{{ tr('本机 IP') }}</span>
-                <span class="self-card-ip">{{ selfIpText }}</span>
-              </div>
-              <dl class="self-card-details">
-                <div v-if="selfMac" class="self-card-detail">
-                  <dt>MAC</dt>
-                  <dd>{{ selfMac }}</dd>
-                </div>
-                <div class="self-card-detail">
-                  <dt>{{ tr('组织') }}</dt>
-                  <dd>{{ selfOrgPath }}</dd>
-                </div>
-                <div class="self-card-detail">
-                  <dt>{{ tr('设备') }}</dt>
-                  <dd>{{ selfHostText }}</dd>
-                </div>
-              </dl>
-              <div class="self-card-node">
-                <span>{{ tr('节点 ID') }}</span>
-                <strong>{{ selfNodeShort }}</strong>
-              </div>
-            </div>
-          </div>
-        </div>
         <ChatRailButton
           class="rail-btn rail-hint rail-destination"
           :aria-current="tab === 'chat' ? 'page' : undefined"
@@ -949,7 +902,7 @@ onUnmounted(() => {
           :aria-label="updateHintLabel"
           @click="toggleUpdatePanel($event)"
         >
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
               d="M12 19V7M7 12l5-5 5 5"
               stroke="currentColor"
@@ -961,7 +914,7 @@ onUnmounted(() => {
           <span class="rail-dot" aria-hidden="true"></span>
         </button>
         <button
-          v-if="tab === 'contacts' || hasScanRanges || scanProgressVisible"
+          v-if="tab !== 'contacts' && (hasScanRanges || scanProgressVisible)"
           type="button"
           class="rail-btn rail-hint"
           :class="{
@@ -984,6 +937,52 @@ onUnmounted(() => {
           ></span>
           <RailNavIcon name="refresh" />
         </button>
+        <div class="avatar-wrap" :aria-label="tr('我的信息')">
+          <AvatarMark
+            class="avatar"
+            :avatar="settings?.avatar ?? -1"
+            :avatar-hash="settings?.avatarHash"
+            :name="settings?.nick ?? tr('茶')"
+          />
+          <div class="self-card" aria-hidden="true">
+            <div class="self-card-head">
+              <AvatarMark
+                class="self-card-avatar"
+                :avatar="settings?.avatar ?? -1"
+                :avatar-hash="settings?.avatarHash"
+                :name="settings?.nick ?? tr('茶')"
+              />
+              <div class="self-card-title">
+                <div class="self-card-name">{{ selfName }}</div>
+                <div class="self-card-subtitle">{{ tr('本机账户') }}</div>
+              </div>
+            </div>
+            <div class="self-card-body">
+              <div class="self-card-network">
+                <span class="self-card-network-label">{{ tr('本机 IP') }}</span>
+                <span class="self-card-ip">{{ selfIpText }}</span>
+              </div>
+              <dl class="self-card-details">
+                <div v-if="selfMac" class="self-card-detail">
+                  <dt>MAC</dt>
+                  <dd>{{ selfMac }}</dd>
+                </div>
+                <div class="self-card-detail">
+                  <dt>{{ tr('组织') }}</dt>
+                  <dd>{{ selfOrgPath }}</dd>
+                </div>
+                <div class="self-card-detail">
+                  <dt>{{ tr('设备') }}</dt>
+                  <dd>{{ selfHostText }}</dd>
+                </div>
+              </dl>
+              <div class="self-card-node">
+                <span>{{ tr('节点 ID') }}</span>
+                <strong>{{ selfNodeShort }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
         <button
           type="button"
           class="rail-btn rail-hint"
@@ -1023,16 +1022,26 @@ onUnmounted(() => {
           {{ tr('当前版本 v{0}', { 0: updateStore.available.currentVersion }) }}
         </div>
         <p v-if="updateRequestMsg" class="update-pop-hint">{{ updateRequestMsg }}</p>
+        <div
+          v-if="updateStore.progress.phase === 'downloading'"
+          class="update-pop-bar"
+          role="progressbar"
+          :aria-valuenow="updateStore.progress.percent ?? 0"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span :style="{ width: `${updateStore.progress.percent ?? 0}%` }"></span>
+        </div>
         <NButton
           type="primary"
           size="small"
-          :loading="updateRequesting"
+          :loading="updateBusy"
           class="update-pop-ok"
-          :disabled="updateRequesting"
-          :aria-busy="updateRequesting"
+          :disabled="updateBusy"
+          :aria-busy="updateBusy"
           @click="requestUpdatePackage"
         >
-          {{ updateRequesting ? tr('请求中') : tr('同步更新') }}
+          {{ updateButtonLabel }}
         </NButton>
       </div>
 
@@ -1132,6 +1141,27 @@ onUnmounted(() => {
               >
                 <PantryIcon name="plus" :size="22" />
               </NButton>
+              <button
+                v-if="tab === 'contacts'"
+                type="button"
+                class="contacts-refresh icon-control compact-icon"
+                :class="{
+                  scanning: scanProgress.running,
+                  'is-disabled': !canScanAllRanges
+                }"
+                :aria-disabled="!canScanAllRanges"
+                :title="scanButtonTitle"
+                :aria-label="scanProgress.running ? scanProgressTitle : scanButtonTitle"
+                @click="askRefreshAllUsers($event)"
+              >
+                <span
+                  class="scan-ring"
+                  :class="{ visible: scanProgressVisible }"
+                  :style="{ '--scan-p': scanRingPct }"
+                  aria-hidden="true"
+                ></span>
+                <PantryIcon name="refresh" :size="20" />
+              </button>
               <ConversationFilterMenu
                 v-if="tab === 'chat' && !searchQuery.trim()"
                 ref="filterMenu"
@@ -1437,14 +1467,13 @@ html[data-theme='dark'] .settings-scrim {
   height: 40px;
   display: grid;
   place-items: center;
-  margin-bottom: 9px;
   outline: none;
 }
 .avatar-wrap::after {
   /* 只在头像已悬停后接通到资料卡的 12px 间隙，避免横向移动时提前收起（决议 #238）。 */
   content: '';
   position: absolute;
-  top: -8px;
+  bottom: -8px;
   left: 38px;
   width: 18px;
   height: 56px;
@@ -1464,7 +1493,7 @@ html[data-theme='dark'] .settings-scrim {
 .self-card {
   position: absolute;
   left: 52px;
-  top: -8px;
+  bottom: -8px;
   z-index: 30;
   width: 304px;
   overflow: hidden;
@@ -1480,7 +1509,7 @@ html[data-theme='dark'] .settings-scrim {
   pointer-events: none;
   visibility: hidden;
   transform: translateX(-6px) scale(0.985);
-  transform-origin: left 28px;
+  transform-origin: left bottom;
   transition:
     opacity 160ms ease,
     transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -1603,8 +1632,8 @@ html[data-theme='dark'] .settings-scrim {
 }
 .rail-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: none;
   border-radius: 10px;
   appearance: none;
@@ -1625,10 +1654,7 @@ html[data-theme='dark'] .settings-scrim {
     gap: 6px;
   }
   .rail-btn {
-    height: 38px;
-  }
-  .avatar-wrap {
-    margin-bottom: 4px;
+    height: 36px;
   }
 }
 .rail-btn:focus {
@@ -1674,12 +1700,21 @@ html[data-theme='dark'] .settings-scrim {
   background: var(--rail-hover);
   color: var(--rail-focus);
 }
-.rail-btn.active,
-.rail-btn.active:hover {
+/* 主入口选中态：用 surface-selected，与 rail-bg 对比足够（primary-weak 过淡） */
+.rail-btn.rail-destination.active,
+.rail-btn.rail-destination[aria-current='page'],
+.rail-btn.rail-destination.active:hover,
+.rail-btn.rail-destination[aria-current='page']:hover {
+  background: var(--surface-selected);
   color: var(--rail-active);
 }
 .rail-btn:active:not(.is-disabled) {
   background: var(--surface-pressed);
+}
+.rail-btn.rail-destination.active:active:not(.is-disabled),
+.rail-btn.rail-destination[aria-current='page']:active:not(.is-disabled) {
+  background: var(--surface-pressed);
+  color: var(--rail-active);
 }
 .rail-btn.is-disabled:not(.scanning) {
   cursor: default;
@@ -1822,6 +1857,18 @@ html[data-theme='dark'] .settings-scrim {
   color: var(--text-2);
   line-height: 1.5;
 }
+.update-pop-bar {
+  height: 4px;
+  margin: 0 0 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+.update-pop-bar span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
 .update-pop-ok {
   width: 100%;
   margin-top: 8px;
@@ -1955,6 +2002,23 @@ html[data-theme='dark'] .settings-scrim {
   color: var(--text-2);
 }
 .list-heading :deep(.new-group:hover) {
+  color: var(--primary);
+}
+.list-heading .contacts-refresh {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  color: var(--text-2);
+}
+.list-heading .contacts-refresh:is(:hover, :focus-visible):not(.is-disabled) {
+  color: var(--primary);
+}
+.list-heading .contacts-refresh.is-disabled:not(.scanning) {
+  opacity: 0.45;
+}
+.list-heading .contacts-refresh.scanning,
+.list-heading .contacts-refresh.scanning:hover {
+  opacity: 1;
   color: var(--primary);
 }
 

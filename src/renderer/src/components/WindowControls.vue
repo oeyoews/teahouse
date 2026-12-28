@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{ buttons?: 'all' | 'close'; info?: AppIn
 
 const platform = ref('')
 const solidEdge = ref(false)
+const roundedCorners = ref(false)
 const maximized = ref<boolean>()
 let stopMaximize: (() => void) | null = null
 
@@ -19,6 +20,8 @@ onMounted(async () => {
   const info = props.info ?? (await window.pantry.getAppInfo())
   platform.value = info.platform
   solidEdge.value = info.platform === 'linux'
+  // Windows 仅 Win11 使用系统圆角；Linux 仍沿用既有 8px 自绘边角。
+  roundedCorners.value = info.platform !== 'win32' || info.windowsRoundedCorners
   if (info.platform === 'darwin') return
   stopMaximize = window.pantry.onWinMaximizeChanged((next) => {
     maximized.value = next
@@ -51,10 +54,14 @@ function close(): void {
   <div
     v-if="buttons === 'close' || (solidEdge && !maximized)"
     class="window-edge"
-    :class="{ solid: solidEdge, maximized }"
+    :class="{ solid: solidEdge, maximized, rounded: roundedCorners }"
     aria-hidden="true"
   ></div>
-  <div v-if="platform && platform !== 'darwin'" class="win-controls" :class="{ maximized }">
+  <div
+    v-if="platform && platform !== 'darwin'"
+    class="win-controls"
+    :class="{ maximized, rounded: roundedCorners }"
+  >
     <button
       v-if="buttons === 'all'"
       type="button"
@@ -133,6 +140,9 @@ function close(): void {
   z-index: 1201;
   pointer-events: none;
   border: 1px solid rgba(45, 63, 88, 0.26);
+  border-radius: 0;
+}
+.window-edge.rounded {
   border-radius: 8px;
 }
 .window-edge.maximized {
@@ -175,6 +185,9 @@ html[data-theme='dark'] .window-edge.solid {
   color: var(--text-1);
 }
 .ctrl.close {
+  border-top-right-radius: 0;
+}
+.win-controls.rounded:not(.maximized) .ctrl.close {
   border-top-right-radius: 8px;
 }
 .win-controls.maximized .ctrl.close {

@@ -24,7 +24,7 @@ const props = withDefaults(
     name: 'chat' | 'contacts' | 'cabinet' | 'assistant' | 'refresh' | 'settings'
     size?: number
   }>(),
-  { size: 26 }
+  { size: 24 }
 )
 
 const glyph = computed(() => icons[props.name as keyof typeof icons])

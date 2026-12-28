@@ -288,7 +288,7 @@ An update request is reliable and includes platform plus optional architecture. 
 
 An incoming `purpose:"update"` offer must contain exactly one root file with a positive size at most 512 MiB and an exact platform/architecture package name. A valid offer consumes the grant, downloads into a temporary managed directory, verifies SHA-256, and checks package version. Cross-platform, unsolicited, oversized, portable/AppImage, or mismatched offers are declined by the current installed-package flow.
 
-All traffic stays on the LAN. Applying and restarting through platform installers remains an incomplete product path.
+Windows NSIS setup keeps the installer in `%APPDATA%\茶话间\data\updates\` so a newly installed machine can serve that package (#323). Linux still serves only a matching package already present on disk. All traffic stays on the LAN. After the download, the receiver checks the exact file name and the version inside the package. A Windows installed copy then runs the NSIS setup silently (`/S --updated --force-run`) and relaunches; a Linux deb waits for this process to exit, installs through `pkexec`, and relaunches (#324). Portable, AppImage, macOS and development copies do not replace themselves. The downloaded package stays in the updates directory so the machine can become a source. Linux deb self-repack is still unfinished.
 
 ### 8.2 Shared file cabinet
 
@@ -438,6 +438,8 @@ Measure 100ms between sampling starts. After consuming a frame, wait only the re
 - **2026-09-05, decision #292:** restored `need/info` catch-up when intermediate revisions are missing. Cumulative text changes may accompany a recognized structural operation only with a sufficient revision gap and independent authorization. Adjacent mixed operations, unauthorized text edits, and invalid structure changes remain rejected. No wire fields were added; protocol v0.51 and SQLite v16 remain unchanged. Repository version 0.54.1 → **0.54.2**.
 
 - 2026-09-16, decision #310: v0.58.0 implements view-only remote assistance, independent windows, Auto (10/5/3 fps) and manual Economy/Standard/Smooth modes. Consent, one-frame backpressure, bounded deadlines, lock detection and forced window cleanup are covered by local tests. Physical target-platform permission and performance checks remain pending; this iteration is not a release.
+- 2026-12-28, decision #323: Windows NSIS setup keeps the current installer in the local updates directory. Wire `update` / `upd1` fields are unchanged. Linux still serves only a matching package already on disk.
+- 2026-12-28, decision #324: after download, the receiver verifies the package name and embedded version, then silently installs and relaunches on Windows NSIS or installs through `pkexec` on Linux deb. Wire `update` / `upd1` fields are unchanged. Linux deb self-repack remains unfinished.
 
 ## Assistance interaction refinement (#312)
 

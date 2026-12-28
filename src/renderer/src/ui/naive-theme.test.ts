@@ -19,9 +19,9 @@ function luminance(hex: string): number {
 }
 
 describe('Naive UI 茶话间主题', () => {
-  it('默认雾蓝，保持紧凑控件和简洁圆角标尺', () => {
-    expect(teahouseLightThemeOverrides.common?.primaryColor).toBe('#416d9f')
-    expect(teahouseDarkThemeOverrides.common?.primaryColor).toBe('#86ade0')
+  it('默认石墨灰，保持紧凑控件和简洁圆角标尺', () => {
+    expect(teahouseLightThemeOverrides.common?.primaryColor).toBe('#495768')
+    expect(teahouseDarkThemeOverrides.common?.primaryColor).toBe('#c2cddd')
     expect(teahouseLightThemeOverrides.common?.borderRadius).toBe('12px')
     expect(teahouseLightThemeOverrides.Button?.borderRadiusMedium).toBe('8px')
     expect(teahouseLightThemeOverrides.Button?.heightMedium).toBe('34px')

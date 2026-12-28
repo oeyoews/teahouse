@@ -2031,7 +2031,26 @@ export class FilesService extends EventEmitter {
           count: view.fileCount
         })
       this.emit('transfer', view)
+      return
     }
+    this.emitUpdateTransfer(transferId)
+  }
+
+  private emitUpdateTransfer(transferId: string): void {
+    const row = this.deps.transferRepo.get(transferId)
+    if (!row || row.direction !== 'in') return
+    const blob = this.readFilesBlob(row)
+    if (blob.purpose !== 'update') return
+    const inc = this.incoming.get(transferId)
+    this.emit('update-transfer', {
+      transferId,
+      peerId: row.peer_id,
+      name: blob.name,
+      savedPath: blob.savedPath ?? '',
+      status: row.status,
+      bytesDone: inc?.bytesDone ?? row.bytes_done,
+      totalSize: row.total
+    })
   }
 
   private applyMsgStatus(

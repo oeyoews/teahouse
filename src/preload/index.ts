@@ -46,7 +46,8 @@ import {
   type StickerView,
   type TableTextMeta,
   type TransferView,
-  type UpdateAvailability
+  type UpdateAvailability,
+  type UpdateProgress
 } from '../shared/ipc'
 import type { ShareMode } from '../shared/protocol'
 import type { ShareSort } from '../shared/share-sort'
@@ -165,6 +166,7 @@ const api: PantryApi = {
   checkUpdate: (): Promise<UpdateAvailability | null> =>
     ipcRenderer.invoke(IpcChannels.updateCheck),
   requestUpdate: (): Promise<boolean> => ipcRenderer.invoke(IpcChannels.updateRequest),
+  getUpdateProgress: (): Promise<UpdateProgress> => ipcRenderer.invoke(IpcChannels.updateProgress),
   probePeer: (nodeId: string): Promise<boolean> =>
     ipcRenderer.invoke(IpcChannels.peersProbe, nodeId),
   conversationSnapshot: () => ipcRenderer.invoke(IpcChannels.convSnapshot),
@@ -410,6 +412,7 @@ const api: PantryApi = {
   onPeersUpdated: (listener) => subscribe<PeerView[]>(IpcEvents.peersUpdated, listener),
   onUpdateAvailable: (listener) =>
     subscribe<UpdateAvailability | null>(IpcEvents.updateAvailable, listener),
+  onUpdateProgress: (listener) => subscribe<UpdateProgress>(IpcEvents.updateProgress, listener),
   onMsgNew: (listener) => subscribe<MessageView>(IpcEvents.msgNew, listener),
   onMsgUpdated: (listener) => subscribe<MessageView>(IpcEvents.msgUpdated, listener),
   onMsgStatus: (listener) => subscribe<MsgStatusEvent>(IpcEvents.msgStatus, listener),
@@ -424,6 +427,8 @@ const api: PantryApi = {
   onCaptureFailed: (listener) => subscribe<CaptureFailureNotice>(IpcEvents.captureFailed, listener),
   onOpenConv: (listener) => subscribe<string>(IpcEvents.openConv, listener),
   onSettingsUpdated: (listener) => subscribe<SettingsView>(IpcEvents.settingsUpdated, listener),
+  onNotificationSound: (listener) =>
+    subscribe<Exclude<SettingsView['sound'], 'none'>>(IpcEvents.notificationSound, listener),
   onAvatarReady: (listener) => subscribe<string>(IpcEvents.avatarReady, listener),
   onSettingsWindowState: (listener) => subscribe<boolean>(IpcEvents.settingsWindowState, listener),
   onCabinetFocusPeer: (listener) => subscribe<string>(IpcEvents.cabinetFocusPeer, listener),

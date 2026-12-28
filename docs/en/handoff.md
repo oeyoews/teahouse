@@ -2,6 +2,8 @@
 
 > [简体中文](../handoff.md) · **English**
 
+> Current update, 2026-12-28, decision #324, application **2.2.0**: confirming a LAN update downloads the package, checks the file name and embedded version, then silently installs and relaunches on Windows NSIS or installs through `pkexec` on Linux deb. Linux deb self-repack remains unfinished. Next decision: **#325**.
+> Previous update, 2026-12-28, decision #323, application **2.1.0**: a Windows NSIS install keeps the current setup executable in `%APPDATA%\茶话间\data\updates\`, so an ordinary user becomes a LAN update source after setup.
 > Current release preparation, 2026-10-17: v0.61.4, PR #61 merged (`57a7ecd`). Receivers wait for `.part` handles to close before hash checks, rename and completion; failure/cancellation cleanup also waits for closure, fixing #48 delivery-receipt timing. Network tests bind port 0 directly and services report the actual port; fixed-port behavior is unchanged. See [release notes](../../.github/release-notes/v0.61.4.md). The user approved the release; GitHub Release is authoritative for publication status. Release flow: a main push that passes all platform builds and artifact version checks automatically creates an annotated tag from the package version and publishes; existing remote tags skip publication, and tag-triggered releases remain supported. Next decision: #321.
 > Validation: on Linux with loopback ports allowed, 965 tests across 133 files (8 consecutive runs under full CPU load all passed), both typecheck targets, build, smoke, version consistency and bilingual documentation checks pass; the new regression tests fail before the fix and pass after it. Windows is covered by the CI Win7 ia32/x64 test jobs; macOS hardware and real multi-machine networks remain unverified.
 
@@ -42,7 +44,7 @@ OCR now starts manually on every platform and restores cached results directly a
 | Platforms                 | Windows x64/ia32, Linux x64/arm64, macOS arm64/x64 CI packaging                                                                                                                              |
 | Documentation             | Chinese canonical set plus maintained English current specifications and locale checks                                                                                                       |
 | Neiwangtong compatibility | Opt in during setup or in Settings → Network. Discover peers, exchange messages, pictures and files in private chats, and join native groups. [Interoperability notes](nwt-compat-design.md) |
-| Peer updater              | Discovery/request/hidden package transfer foundation exists; package creation/apply/restart UX remains incomplete                                                                            |
+| Peer updater              | Discovery, request, hidden transfer, package verification, download progress, Windows silent install/relaunch, and Linux `pkexec` install/relaunch (#323/#324); Linux deb self-repack remains unfinished |
 
 Decision #287 resolves Issue #30: the sticker panel imports multiple local images through a dedicated one-time path grant, reuses the existing WebP/GIF collection pipeline, keeps square grid rows non-overlapping with vertical overflow, and enables saved stickers in groups through the existing online-member media path. Protocol v0.50 and SQLite v14 remain unchanged.
 

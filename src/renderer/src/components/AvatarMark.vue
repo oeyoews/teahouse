@@ -69,23 +69,28 @@ watch(imageKey, () => {
 /* 仅裁切头像内容，定位容器保留右下角在线状态点。 */
 .avatar-mark {
   position: relative;
+  display: inline-block;
+  aspect-ratio: 1;
   border-radius: var(--avatar-radius);
+  container-type: size;
 }
 .avatar-face {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   border-radius: inherit;
   font-weight: 600;
+  /* 首字与动物表情图标随头像边长等比缩放，避免外层只设宽高时继承正文小字号。 */
+  font-size: 45cqmin;
 }
 .avatar-initial {
   line-height: 1;
+  text-align: center;
+  /* 行盒默认按基线留白，字形会显得偏下；略上移以对准圆心。 */
+  transform: translateY(-0.06em);
 }
 /* 仅照片铺满头像。AvatarGlyph 的根元素也是 img，尺寸由它自己控制。 */
 .avatar-photo {

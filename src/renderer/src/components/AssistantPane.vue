@@ -1085,22 +1085,21 @@ header {
 main > header {
   justify-content: space-between;
   gap: 12px;
-  padding-inline: 19px calc(var(--window-buttons, 0px) + 14px);
+  padding-inline: 19px 14px;
   border-bottom: 1px solid var(--line);
 }
 main > header .pane-title {
   flex: 1;
   min-width: 0;
 }
-/* 顶栏 32px 留给窗口按钮，标题紧贴其下，避免整块底对齐留白过大。 */
 :global(.inline-titlebar) .assistant :is(main, aside) > header {
   box-sizing: border-box;
   height: var(--window-bar);
   align-items: center;
-  padding-block: 32px 8px;
+  padding-block: 0;
 }
 :global(.inline-titlebar) .assistant main > header {
-  padding-inline-end: calc(var(--window-buttons) + 16px);
+  padding-inline-end: 16px;
 }
 .windows aside > header[data-window-drag] {
   -webkit-app-region: drag;
@@ -1536,7 +1535,7 @@ input:focus-visible {
     display: none;
   }
   main > header {
-    padding-inline: 12px calc(var(--window-buttons, 0px) + 12px);
+    padding-inline: 12px;
   }
 }
 @media (max-width: 650px) {

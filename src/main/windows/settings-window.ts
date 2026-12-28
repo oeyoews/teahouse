@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { IpcChannels, IpcEvents, type SettingsView } from '../../shared/ipc'
 import { resolveDevRendererUrl } from '../util/renderer-url'
 import { applyWindowZoom } from '../util/window-zoom'
+import { windowsFramelessRoundedCornersOption } from './windows-rounded-corners'
 
 // 设置独立小窗（决议 #3 审美轮）：640×480，左分组导航；
 // 复用同一渲染包，经 #/settings 哈希路由挂载 SettingsApp。
@@ -163,7 +164,7 @@ export function openSettingsWindow(
     // 沉浸式无标题栏（决议 #49）：mac 红绿灯内嵌（最小化/最大化自动灰显），Win/Linux 自绘关闭按钮
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 12, y: 10 } }
-      : { frame: false }),
+      : { frame: false, ...windowsFramelessRoundedCornersOption() }),
     ...linuxWindowIcon(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

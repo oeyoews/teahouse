@@ -56,12 +56,12 @@
 .list-heading.compact {
   padding-block: 40px 21px;
 }
-/* Windows / Linux 标题与头像、窗口按钮共用 64px 顶栏的中线。 */
+/* Windows / Linux 独立顶栏之下，聊天搜索行与会话标题行同高。 */
 .inline-titlebar .list-heading {
-  padding-block: 20px 12px;
+  padding-block: 12px;
 }
 .inline-titlebar .list-heading.compact {
-  padding-block: 16px;
+  padding-block: 10px;
 }
 .chat-heading {
   position: absolute;

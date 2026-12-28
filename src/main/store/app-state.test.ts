@@ -59,8 +59,8 @@ describe('本机外观偏好', () => {
     expect(state.config).toMatchObject({
       theme: 'light',
       fontScale: 100,
-      accentColor: 'blue',
-      messageDensity: 'standard'
+      accentColor: 'graphite',
+      messageDensity: 'compact'
     })
     saveAppSettings(state, {
       theme: 'dark',
@@ -84,14 +84,14 @@ describe('本机外观偏好', () => {
     expect(reload()).toMatchObject({
       theme: 'dark',
       fontScale: 125,
-      accentColor: 'blue',
-      messageDensity: 'standard'
+      accentColor: 'graphite',
+      messageDensity: 'compact'
     })
     writeFileSync(state.configPath, JSON.stringify({ ...state.config, accentColor: undefined }))
     expect(reload()).toMatchObject({
       theme: 'dark',
       fontScale: 125,
-      accentColor: 'blue',
+      accentColor: 'graphite',
       messageDensity: 'compact'
     })
   })

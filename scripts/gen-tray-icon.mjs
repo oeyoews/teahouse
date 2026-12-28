@@ -20,7 +20,7 @@ let opaquePixels = 0
 for (let i = 3; i < mono.rgba.length; i += 4) {
   if (mono.rgba[i] >= 48) opaquePixels++
 }
-if (opaquePixels < SIZE * SIZE * 0.02) {
+if (opaquePixels < SIZE * SIZE * 0.08) {
   throw new Error('macOS 托盘图标轮廓过细：缩小后缺少足够的不透明像素')
 }
 const color = renderLayeredMark(SIZE, { mono: false })

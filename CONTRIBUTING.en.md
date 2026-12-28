@@ -35,7 +35,7 @@ npm run lint         # oxlint, configured in .oxlintrc.json
 npm run format       # oxfmt, configured in .oxfmtrc.json
 npm run format:check # Check formatting without writing
 npm run smoke        # Build and check the main window, settings IPC and disk database
-npm run dist:win     # Windows x64 NSIS and portable packages
+npm run dist:win     # Windows x64 NSIS installer
 npm run dist:linux   # Linux x64 deb and AppImage packages
 npm run dist:mac     # macOS arm64 dmg and zip packages
 ```

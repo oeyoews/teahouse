@@ -7,8 +7,8 @@ export const CHAT_FONT_SIZE_MAX = 20
 /** 首次启动、缺失配置和恢复默认外观共用一份初始值。 */
 export const DEFAULT_APPEARANCE = {
   theme: 'light',
-  accentColor: 'blue',
-  messageDensity: 'standard',
+  accentColor: 'graphite',
+  messageDensity: 'compact',
   chatFontSize: 14,
   fontScale: 100
 } as const

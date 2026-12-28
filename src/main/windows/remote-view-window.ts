@@ -25,6 +25,7 @@ import { RemoteViewService, type RemoteViewDeps } from '../services/remote-view'
 import { LinuxScreenLock } from '../util/linux-screen-lock'
 import { resolveDevRendererUrl } from '../util/renderer-url'
 import { isWaylandSession } from './capture-support'
+import { windowsFramelessRoundedCornersOption } from './windows-rounded-corners'
 
 interface Pending<T> {
   sessionId: string
@@ -201,6 +202,7 @@ export class RemoteViewWindows {
       show: false,
       title: tr('屏幕协助'),
       frame: !sharer,
+      ...(sharer ? windowsFramelessRoundedCornersOption() : {}),
       alwaysOnTop: sharer,
       minimizable: !sharer,
       maximizable: !sharer,

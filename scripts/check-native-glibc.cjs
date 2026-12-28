@@ -3,9 +3,9 @@
 const { existsSync } = require('node:fs')
 const { spawnSync } = require('node:child_process')
 
-const nodePath =
-  process.argv[2] ||
-  'release/linux-unpacked/resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node'
+const { version } = require('../package.json')
+const defaultNativePath = `release/${version}/linux-unpacked/resources/app.asar.unpacked/node_modules/better-sqlite3/build/Release/better_sqlite3.node`
+const nodePath = process.argv[2] || defaultNativePath
 const limit = process.argv[3] || 'GLIBC_2.28'
 
 function parseVersion(value) {

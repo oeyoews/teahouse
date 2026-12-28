@@ -39,6 +39,7 @@ watch(imageKey, () => {
 .group-avatar {
   display: inline-grid;
   place-items: center;
+  aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--avatar-radius);
   background: var(--primary-weak);

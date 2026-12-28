@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, watch, type Component, type ShallowRef } from 'vue'
 import type { AppInfo, SettingsView } from '../../shared/ipc'
+import PantryBrandLogo from './components/PantryBrandLogo.vue'
 import WindowControls from './components/WindowControls.vue'
 import WindowDragStrip from './components/WindowDragStrip.vue'
 import { applyAppearance } from './utils/appearance'
+import { tr } from './utils/i18n'
 import { applyPerformanceProfile } from './utils/performance-profile'
 import { useChatStore } from './stores/chat'
 import { useGroupsStore } from './stores/groups'
@@ -39,32 +41,81 @@ void useGroupsStore().init()
     class="main-window"
     :class="{ 'inline-titlebar': inlineTitleBar, windows: info.platform === 'win32' }"
   >
-    <WindowControls :info="info" />
-    <component
-      :is="content.value"
-      v-if="content.value"
-      ref="main"
-      :snapshot="snapshot"
-      :info="info"
-    />
+    <div class="window-shell">
+      <header v-if="inlineTitleBar" class="app-titlebar" data-window-drag>
+        <PantryBrandLogo variant="color" :size="16" />
+        <span class="app-titlebar-name">{{ tr('茶话间') }}</span>
+      </header>
+      <WindowControls :info="info" />
+      <component
+        :is="content.value"
+        v-if="content.value"
+        ref="main"
+        :snapshot="snapshot"
+        :info="info"
+      />
+    </div>
   </WindowDragStrip>
 </template>
 
 <style scoped>
-/* Windows 和 Linux 三栏共用一行。拖动区避开右上角，最大化时仍可顶边点关闭。 */
+/* Windows 和 Linux 顶栏单独占一行。拖动区避开右上角窗口按钮。 */
+.window-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
 .inline-titlebar {
-  --window-bar: 64px;
+  --titlebar: 32px;
+  --window-bar: 52px;
   --window-buttons: 126px; /* 3 个 42px 窗口按钮 */
 }
+.app-titlebar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--titlebar);
+  padding: 0 calc(var(--window-buttons) + 8px) 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-list);
+  position: relative;
+  z-index: 13;
+}
+.app-titlebar > * {
+  pointer-events: none;
+}
+.app-titlebar-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inline-titlebar :deep(.shell) {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
 .inline-titlebar :deep(.drag-strip) {
-  height: 12px;
+  height: var(--titlebar);
   right: var(--window-buttons);
 }
-/* Windows 原生拖动区按矩形命中。只选标题区，避免覆盖搜索、会话操作和窗口按钮。 */
+.inline-titlebar :deep(.content-drag) {
+  display: none;
+}
+.inline-titlebar :deep(.mask) {
+  top: var(--titlebar);
+}
+/* Windows 原生拖动区按矩形命中。顶栏整行可拖，内容区只选标题空白处。 */
 .main-window.windows
   :deep(
     :is(
-      .content-drag,
+      .app-titlebar,
       .directory-heading,
       .history-head h2,
       .head > .title-text,
@@ -82,11 +133,13 @@ void useGroupsStore().init()
 .inline-titlebar :deep(.win-controls) {
   top: 0;
   width: var(--window-buttons);
+  height: calc(var(--titlebar) - 1px);
   align-items: stretch;
   justify-content: flex-end;
 }
 .inline-titlebar :deep(.ctrl) {
   flex: 0 0 42px;
+  height: calc(var(--titlebar) - 1px);
   position: relative;
 }
 /* 最大化时鼠标推到屏幕右上角仍能直接关闭。 */

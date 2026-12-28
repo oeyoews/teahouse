@@ -49,8 +49,8 @@ describe('自定义头像渲染入口', () => {
 
   it('主窗口、独立设置窗口和裁剪弹窗共用头像圆角，在线状态点不受裁切', () => {
     const tokens = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8')
-    expect(tokens).toMatch(/:root\s*\{[^}]*--avatar-corner:\s*25%/)
-    expect(tokens).toContain('--avatar-radius: min(var(--avatar-corner), 9px)')
+    expect(tokens).toMatch(/:root\s*\{[^}]*--avatar-corner:\s*50%/)
+    expect(tokens).toContain('--avatar-radius: var(--avatar-corner)')
     for (const component of [avatarMark, groupAvatar]) {
       expect(component).toContain('border-radius: var(--avatar-radius)')
     }
@@ -58,6 +58,7 @@ describe('自定义头像渲染入口', () => {
     expect(settings).toMatch(/\.avatar-choice[^{]*\{[^}]*border-radius: var\(--avatar-radius\)/)
     expect(crop).toMatch(/\.crop-frame\s*\{[^}]*border-radius: var\(--avatar-corner\)/)
     expect(crop).not.toContain('圆形区域')
+    expect(avatarMark).toMatch(/\.avatar-mark\s*\{[^}]*aspect-ratio:\s*1/)
     expect(avatarMark).toMatch(
       /\.avatar-face\s*\{[^}]*overflow: hidden;[^}]*border-radius: inherit/
     )
@@ -69,7 +70,6 @@ describe('自定义头像渲染入口', () => {
   })
 
   it('动物图标在预览和列表中完整显示，不继承照片的铺满样式', () => {
-    expect(settings).toContain('<AvatarGlyph')
     expect(avatarMark).toContain('<AvatarGlyph')
     // Vue 会把父组件的 scoped 样式也应用到子组件的根 img。
     expect(avatarMark).not.toMatch(/\.avatar-face\s*>?\s*img\s*\{/)
@@ -83,22 +83,26 @@ describe('自定义头像渲染入口', () => {
 
   it('非方形联系人照片固定在头像网格内居中铺满', () => {
     expect(avatarMark).toMatch(/<img\s+[^>]*class="avatar-photo"/)
-    expect(avatarMark).toMatch(/\.avatar-face\s*\{[^}]*grid-template:\s*100% \/ 100%/)
+    expect(avatarMark).toMatch(
+      /\.avatar-face\s*\{[^}]*display:\s*flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center/
+    )
+    expect(avatarMark).toMatch(/\.avatar-mark\s*\{[^}]*container-type:\s*size/)
+    expect(avatarMark).toMatch(/\.avatar-face\s*\{[^}]*font-size:\s*45cqmin/)
+    expect(avatarMark).toMatch(/\.avatar-initial\s*\{[^}]*transform:\s*translateY\(-0\.06em\)/)
     expect(avatarMark).toMatch(/\.avatar-photo\s*\{[^}]*object-fit:\s*cover/)
   })
 
-  it('设置页按动物、首字和自定义模式分别展示对应选项', () => {
-    expect(settings).toContain('动物表情')
-    expect(settings).toContain('昵称首字')
-    expect(settings).toContain('自定义头像')
+  it('设置页按首字和自定义模式分别展示对应选项', () => {
+    expect(settings).not.toContain("{{ tr('动物表情') }}")
+    expect(settings).toContain('avatarModeOptions')
+    expect(settings).toContain('changeAvatarMode')
+    expect(settings).toContain('avatar-mode-select')
     expect(settings).toContain('v-if="avatarMode !== \'custom\'"')
-    expect(settings).toContain('v-if="avatarMode === \'animal\'"')
     expect(settings).toContain('背景颜色')
-    expect(settings).toContain(':aria-pressed="selectedAvatarEmoji === idx"')
     expect(settings).toContain(':aria-pressed="selectedAvatarColor === idx"')
     expect(settings).toContain('上传图片')
     expect(settings).toContain('@click="pickCustomAvatar"')
-    expect(settings).toContain("avatarMode.value === 'initial'")
+    expect(settings).toContain("avatarMode.value = 'initial'")
     expect(settings).toContain('initialAvatarValue(index)')
     expect(settings).toContain('keepPendingCustomMode')
     expect(settings).not.toContain('图标头像')

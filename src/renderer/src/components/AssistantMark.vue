@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Bot } from '@lucide/vue'
 
-withDefaults(defineProps<{ size?: number }>(), { size: 26 })
+withDefaults(defineProps<{ size?: number }>(), { size: 24 })
 </script>
 
 <template>

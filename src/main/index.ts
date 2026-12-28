@@ -7,10 +7,16 @@ import {
   isChatFontSize,
   isMessageDensity
 } from '../shared/appearance'
+import {
+  isNotificationSound,
+  isPlayableNotificationSound,
+  normalizeNotificationSound
+} from '../shared/notification-sound'
 import { accessReceivedFile } from './services/received-file-actions'
 import { sanitizeDirName, sanitizeRelPath } from './util/sanitize'
 import type { ReceivedFileResult } from '../shared/ipc'
 import { truncateUtf8 } from './util/utf8'
+import { hasLoginStartArg, LOGIN_START_ARG } from '../shared/login-start'
 import {
   DiagnosticsService,
   diagnosticEnvironment,
@@ -116,7 +122,8 @@ import {
   type ShareUploadResult,
   type TableTextMeta,
   type TransferView,
-  type UpdateAvailability
+  type UpdateAvailability,
+  type UpdateProgress
 } from '../shared/ipc'
 import {
   DEFAULT_TCP_PORT,
@@ -243,17 +250,29 @@ import type { PeerRecord } from './net/peer-registry'
 import { filterImagePickerPaths, IMAGE_PICKER_EXTENSIONS } from './util/image-picker'
 import { isPathInsideAny, PathGrantStore } from './util/path-policy'
 import { resolveDevRendererUrl } from './util/renderer-url'
-import { canServeUpdates } from './util/release-format'
+import { canApplyUpdates, canServeUpdates, detectReleaseFormat } from './util/release-format'
+import { readUpdatePackageVersion } from './util/package-version'
+import {
+  canApplyReleaseFormat,
+  launchLinuxAuthorizedInstall,
+  launchWindowsUpdateInstall
+} from './util/apply-update'
+import { UpdateSession, type UpdateSessionTarget } from './services/update-session'
 import { measureUploadPaths } from './util/upload-measure'
 import { RemoteViewWindows } from './windows/remote-view-window'
 import { showMainWindowOnLoad } from './windows/main-window-startup'
 import { applyWindowsTaskbarIdentity } from './windows/windows-taskbar'
+import {
+  supportsWindowsRoundedCorners,
+  windowsFramelessRoundedCornersOption
+} from './windows/windows-rounded-corners'
 import type { ScreenPayload } from '../shared/protocol'
 import { attachBlockReloadShortcut } from './util/block-reload-shortcut'
 import { applyWindowZoom } from './util/window-zoom'
 import {
   findLocalUpdatePackage,
   isStableUpdateVersion,
+  matchesUpdatePackageName,
   pickUpdateSource,
   shouldServeUpdateRequest,
   UpdateRequestGate
@@ -401,6 +420,7 @@ if (!gotLock) {
   const rendererPathGrants = new PathGrantStore()
   const stickerImportPathGrants = new PathGrantStore()
   const updateRequestGate = new UpdateRequestGate()
+  let updateSession: UpdateSession | null = null
   const shareDownloadGate = new ShareDownloadGate()
   /** 本机发出的 list / get 在等应答（决议 #275）：reqId → 决议函数，超时由发起方自行清理 */
   const sharePending = new Map<string, (payload: SharePayload | null) => void>()
@@ -1223,6 +1243,19 @@ if (!gotLock) {
       : true
   }
 
+  function startHiddenAtLaunch(): boolean {
+    if (process.env['PANTRY_SMOKE']) return false
+    if (hasLoginStartArg(process.argv)) return true
+    if (process.platform === 'darwin') {
+      try {
+        return app.getLoginItemSettings().wasOpenedAtLogin
+      } catch {
+        return false
+      }
+    }
+    return false
+  }
+
   function applyAutoLaunch(enabled: boolean): boolean {
     if (nwtTestBuild && process.platform !== 'linux') return false
     if (process.env['PANTRY_SMOKE']) return true
@@ -1240,7 +1273,7 @@ if (!gotLock) {
           '[Desktop Entry]',
           'Type=Application',
           nwtTestBuild ? 'Name=茶话间内网通测试版' : 'Name=茶话间',
-          `Exec="${process.execPath}"`,
+          `Exec="${process.execPath}" ${LOGIN_START_ARG}`,
           'Terminal=false',
           'X-GNOME-Autostart-enabled=true',
           ''
@@ -1251,7 +1284,10 @@ if (!gotLock) {
         if (existing !== content) writeFileSync(file, content)
         return true
       }
-      app.setLoginItemSettings({ openAtLogin: enabled })
+      app.setLoginItemSettings({
+        openAtLogin: enabled,
+        ...(enabled && process.platform === 'win32' ? { args: [LOGIN_START_ARG] } : {})
+      })
       return true
     } catch (err) {
       console.warn('[system] 开机自启设置失败：', err)
@@ -1321,24 +1357,30 @@ if (!gotLock) {
     }
   }
 
-  async function requestUpdatePackage(): Promise<boolean> {
+  function currentReleaseProbe(): {
+    platform: NodeJS.Platform
+    isPackaged: boolean
+    env: NodeJS.ProcessEnv
+  } {
+    return { platform: process.platform, isPackaged: app.isPackaged, env: process.env }
+  }
+
+  async function sendUpdateRequest(target: UpdateSessionTarget): Promise<boolean> {
     if (!appState || !messenger) return false
-    const src = currentUpdateSource()
-    if (!src) return false
-    const arch = currentRuntimeArch()
+    mkdirSync(updatesDir(), { recursive: true })
     const token = updateRequestGate.begin({
-      nodeId: src.nodeId,
-      version: src.version,
-      platform: src.platform,
-      arch
+      nodeId: target.nodeId,
+      version: target.version,
+      platform: target.platform,
+      arch: target.arch
     })
     try {
       const ok = await messenger.sendReliable(
-        src.nodeId,
+        target.nodeId,
         makeEnvelope<UpdateReqPayload>(MSG_TYPES.update, appState.nodeId, {
           op: 'req',
           platform: appState.profile.platform,
-          arch
+          arch: target.arch
         })
       )
       if (!ok) updateRequestGate.cancel(token)
@@ -1347,6 +1389,65 @@ if (!gotLock) {
       updateRequestGate.cancel(token)
       return false
     }
+  }
+
+  async function verifyDownloadedUpdatePackage(
+    path: string,
+    target: UpdateSessionTarget
+  ): Promise<boolean> {
+    if (!matchesUpdatePackageName(basename(path), target.version, target.platform, target.arch)) {
+      return false
+    }
+    const version = await readUpdatePackageVersion(path, target.platform, target.arch)
+    return version === target.version
+  }
+
+  async function applyDownloadedUpdatePackage(path: string): Promise<void> {
+    const format = detectReleaseFormat(currentReleaseProbe())
+    if (!canApplyReleaseFormat(format)) throw new Error('unsupported')
+    if (format === 'nsis') {
+      await launchWindowsUpdateInstall(path)
+      return
+    }
+    mkdirSync(updatesDir(), { recursive: true })
+    await launchLinuxAuthorizedInstall({
+      packagePath: path,
+      helperDir: updatesDir(),
+      pid: process.pid,
+      execPath: process.execPath
+    })
+  }
+
+  function ensureUpdateSession(): UpdateSession {
+    if (updateSession) return updateSession
+    updateSession = new UpdateSession({
+      requestPackage: sendUpdateRequest,
+      findLocalPackage: (target) =>
+        updatePackagePath(target.version, target.platform, target.arch),
+      verifyPackage: verifyDownloadedUpdatePackage,
+      applyPackage: applyDownloadedUpdatePackage,
+      canApply: () => canApplyUpdates(currentReleaseProbe()),
+      quit: () => app.quit(),
+      onProgress: (progress) => broadcastEvent(IpcEvents.updateProgress, progress)
+    })
+    return updateSession
+  }
+
+  async function requestUpdatePackage(): Promise<boolean> {
+    if (!appState || !messenger) return false
+    const src = currentUpdateSource()
+    if (!src) return false
+    return ensureUpdateSession().start({
+      nodeId: src.nodeId,
+      version: src.version,
+      fromName: src.fromName,
+      platform: src.platform,
+      arch: currentRuntimeArch()
+    })
+  }
+
+  function currentUpdateProgress(): UpdateProgress {
+    return updateSession?.current() ?? { phase: 'idle' }
   }
 
   function currentProtocolPlatform(): Platform {
@@ -1366,8 +1467,13 @@ if (!gotLock) {
     platform: Platform,
     arch = currentRuntimeArch()
   ): string | null {
+    const appPath = app.getAppPath()
     return findLocalUpdatePackage({
-      dirs: [updatesDir(), join(app.getAppPath(), 'release')],
+      dirs: [
+        updatesDir(),
+        join(appPath, 'release', version),
+        join(appPath, 'release')
+      ],
       version,
       platform,
       arch
@@ -1857,6 +1963,7 @@ if (!gotLock) {
       files.on('status', onStatus)
       files.on('conversation-changed', conversationUpdates.changed)
       files.on('transfer', (view) => broadcastEvent(IpcEvents.transferUpdated, view))
+      files.on('update-transfer', (progress) => ensureUpdateSession().onTransfer(progress))
       files.on('send-blocked', (state) => broadcastEvent(IpcEvents.transferSendBlocked, state))
       try {
         await files.start() // TCP 数据端口
@@ -2157,6 +2264,12 @@ if (!gotLock) {
   // Electron 22 在 Linux 上可能先回收 JS 对象，桌面仍展示通知却无法响应点击。
   // 某些通知服务不回报关闭事件，限制保留的对象数量。
   const activeNotifications = new Set<Notification>()
+  function playIncomingNotificationSound(): void {
+    const sound = appState?.config.sound
+    if (!isPlayableNotificationSound(sound) || !mainWindow || mainWindow.isDestroyed()) return
+    mainWindow.webContents.send(IpcEvents.notificationSound, sound)
+  }
+
   function showIncomingNotification(options: IncomingNotificationOptions, open: () => void): void {
     try {
       const icon = systemNotificationIcon()
@@ -2171,6 +2284,7 @@ if (!gotLock) {
         open()
       })
       notification.show()
+      playIncomingNotificationSound()
       activeNotifications.add(notification)
       if (activeNotifications.size > 64) {
         const oldest = activeNotifications.values().next().value
@@ -2190,7 +2304,7 @@ if (!gotLock) {
         msg,
         contactName: history.findContact(key)?.name,
         hidePreview: appState?.config.showMessagePreview === false,
-        silent: appState?.config.sound === 'none'
+        silent: !isPlayableNotificationSound(appState?.config.sound)
       }),
       () => {
         if (mode === currentNwtMode())
@@ -2214,7 +2328,7 @@ if (!gotLock) {
       senderNick,
       groupName,
       hidePreview,
-      silent: appState?.config.sound === 'none'
+      silent: !isPlayableNotificationSound(appState?.config.sound)
     })
     const { convId } = msg
     showIncomingNotification(options, () =>
@@ -2245,7 +2359,7 @@ if (!gotLock) {
       // 红绿灯置于列表栏顶部留白（决议 #51）：56px 导航栏放不下三钮，不允许横跨分界线。
       ...(process.platform === 'darwin'
         ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 9, y: 7 } }
-        : { frame: false }),
+        : { frame: false, ...windowsFramelessRoundedCornersOption() }),
       ...linuxWindowIcon(),
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
@@ -2347,18 +2461,16 @@ if (!gotLock) {
         localAddress: diagnostics.alias(currentLocalIpv4()),
         knownPeers: registry?.values().length ?? 0,
         peers: includePeers
-          ? (registry?.values() ?? [])
-              .slice(0, 1000)
-              .map((p) => ({
-                peer: diagnostics.alias(p.profile.nodeId),
-                address: diagnostics.alias(p.ip),
-                tcpPort: p.profile.tcpPort,
-                online: p.online,
-                version: /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(p.profile.ver)
-                  ? p.profile.ver
-                  : 'unknown',
-                platform: p.profile.platform
-              }))
+          ? (registry?.values() ?? []).slice(0, 1000).map((p) => ({
+              peer: diagnostics.alias(p.profile.nodeId),
+              address: diagnostics.alias(p.ip),
+              tcpPort: p.profile.tcpPort,
+              online: p.online,
+              version: /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(p.profile.ver)
+                ? p.profile.ver
+                : 'unknown',
+              platform: p.profile.platform
+            }))
           : undefined
       },
       database: databaseMode,
@@ -2375,6 +2487,7 @@ if (!gotLock) {
       node: process.versions.node,
       platform: process.platform,
       softwareRendering: SOFTWARE_RENDERING,
+      windowsRoundedCorners: supportsWindowsRoundedCorners(),
       nodeId: appState?.nodeId ?? '',
       localIp,
       localMac
@@ -2896,6 +3009,8 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.updateRequest, (): Promise<boolean> => requestUpdatePackage())
 
+  ipcMain.handle(IpcChannels.updateProgress, (): UpdateProgress => currentUpdateProgress())
+
   ipcMain.handle(IpcChannels.peersProbe, (_event, nodeId: unknown): boolean => {
     if (typeof nodeId !== 'string' || nodeId.length === 0 || nodeId.length > 64) return false
     return discovery?.probeNode(nodeId) ?? false
@@ -3124,8 +3239,7 @@ if (!gotLock) {
 
   function settingsView(): SettingsView {
     const c = appState?.config
-    const sound =
-      c?.sound === 'drop' || c?.sound === 'wood' || c?.sound === 'ding' ? c.sound : 'none'
+    const sound = normalizeNotificationSound(c?.sound)
     return {
       nick: c?.nick ?? '',
       company: c?.company ?? '',
@@ -4017,9 +4131,7 @@ if (!gotLock) {
         if (typeof p.allowDirectFileSend === 'boolean') {
           clean.allowDirectFileSend = p.allowDirectFileSend
         }
-        if (p.sound === 'none' || p.sound === 'drop' || p.sound === 'wood' || p.sound === 'ding') {
-          clean.sound = p.sound
-        }
+        if (isNotificationSound(p.sound)) clean.sound = p.sound
         if (p.sendKey === 'enter' || p.sendKey === 'ctrlEnter') clean.sendKey = p.sendKey
         const captureShortcut = normalizeShortcut(p.captureShortcut)
         if (captureShortcut !== null) clean.captureShortcut = captureShortcut
@@ -4885,6 +4997,7 @@ if (!gotLock) {
         isQuitting: () => isQuitting || startupFailed,
         checkpoint: diagnostics.checkpoint,
         onFailure: reportStartupFailure,
+        showOnReady: !startHiddenAtLaunch(),
         onShown: () => {
           mainWindowReady = true
           setImmediate(startDesktopServices)

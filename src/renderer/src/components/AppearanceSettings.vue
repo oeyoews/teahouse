@@ -28,9 +28,9 @@ watch(
 const accents = computed(
   () =>
     [
+      { label: tr('石墨灰'), value: 'graphite', swatch: '#495768' },
       { label: tr('雾蓝'), value: 'blue', swatch: '#416d9f' },
-      { label: tr('茶青'), value: 'tea', swatch: '#08745e' },
-      { label: tr('石墨灰'), value: 'graphite', swatch: '#495768' }
+      { label: tr('茶青'), value: 'tea', swatch: '#08745e' }
     ] as const
 )
 const densityOptions = computed(() => [

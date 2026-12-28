@@ -594,7 +594,6 @@ onUnmounted(() => {
   --avatar-heading: 38px;
   height: var(--window-bar);
   margin-top: 0;
-  padding-right: calc(var(--window-buttons) + 12px);
   line-height: 1.25;
 }
 @media (max-width: 900px) {

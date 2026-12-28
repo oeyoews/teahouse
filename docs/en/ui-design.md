@@ -255,7 +255,7 @@ Sending to an offline peer creates a waiting state. Automatic retry preserves or
 
 ### 7.6 Peer update
 
-About shows a compact LAN Update row with status, help tooltip, and action. It searches online peers only, requests a package only after explicit action, and does not claim installation completion. Explanatory text stays in the accessible custom tooltip to keep the card compact.
+About shows a compact LAN Update row with status, help tooltip, and action. It searches online peers only and starts a download only after explicit confirmation. Progress covers requesting, downloading, verification and the upcoming restart. Windows installed copies then install silently and relaunch; Linux asks once for system authorization. Portable copies do not replace themselves. Failures stay in the row and can be retried. Explanatory text stays in the accessible custom tooltip.
 
 ### 7.7 Shared file cabinet
 

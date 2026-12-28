@@ -56,6 +56,18 @@ vi.mock('electron', () => ({
   screen: electronMock.screen
 }))
 
+const osMock = vi.hoisted(() => ({
+  release: '10.0.26300'
+}))
+
+vi.mock('node:os', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:os')>()
+  return {
+    ...actual,
+    release: () => osMock.release
+  }
+})
+
 const originalPlatform = process.platform
 
 function setPlatform(platform: NodeJS.Platform): void {
@@ -87,6 +99,7 @@ describe('设置窗口模态层级', () => {
     electronMock.instances.length = 0
     electronMock.BrowserWindow.mockClear()
     electronMock.loadFile.mockClear()
+    osMock.release = '10.0.26300'
   })
 
   afterEach(() => vi.useRealTimers())
@@ -119,6 +132,7 @@ describe('设置窗口模态层级', () => {
     expect(instance.options.modal).toBe(true)
     expect(instance.options.hasShadow).toBe(true)
     expect(instance.options.frame).toBe(false)
+    expect(instance.options.roundedCorners).toBe(true)
     expect(instance.webContents.setZoomFactor).toHaveBeenCalledWith(1.25)
     instance.webContents.setZoomFactor.mockClear()
     instance.webContents.handlers.get('did-finish-load')?.()
@@ -162,7 +176,15 @@ describe('设置窗口模态层级', () => {
     expect(instance.options.modal).toBeUndefined()
     expect(instance.options.hasShadow).toBe(true)
     expect(instance.options.titleBarStyle).toBe('hiddenInset')
+    expect(instance.options.roundedCorners).toBeUndefined()
     expect(parent.webContents.send).not.toHaveBeenCalled()
+  })
+
+  it('Windows 10 设置窗关闭系统圆角', async () => {
+    osMock.release = '10.0.19045'
+    const { openSettingsWindow } = await loadSettingsWindow('win32')
+    openSettingsWindow(makeParent() as never, 100, 'light')
+    expect(electronMock.instances[0].options.roundedCorners).toBe(false)
   })
 
   it.each(['light', 'dark'] as const)('使用 %s 背景并等待主题绘制后显示', async (theme) => {

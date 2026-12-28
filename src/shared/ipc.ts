@@ -12,6 +12,7 @@ import type {
 import type { Language, SystemMessage } from './i18n'
 import type { AccentColor, MessageDensity } from './appearance'
 import type { ScanRangeImportOutcome } from './cidr'
+import type { NotificationSound } from './notification-sound'
 // IPC 契约：main 与 renderer 之间唯一的对话词汇表（tech-design §4）。
 // 通道名、请求/响应类型、preload 暴露的 API 形状都只在这里定义。
 
@@ -209,7 +210,9 @@ export const IpcChannels = {
   /** 局域网自更新：查询当前可用更新源（决议 #166） */
   updateCheck: 'update:check',
   /** 局域网自更新：向当前最佳更新源请求安装包（决议 #170） */
-  updateRequest: 'update:request'
+  updateRequest: 'update:request',
+  /** 局域网自更新：查询当前安装进度（决议 #324） */
+  updateProgress: 'update:progress'
 } as const
 
 /** main → renderer 的事件推送 */
@@ -258,8 +261,12 @@ export const IpcEvents = {
   winMaximizeChanged: 'win:maximized-changed',
   /** 局域网自更新：可用更新源变化（决议 #166） */
   updateAvailable: 'update:available',
+  /** 局域网自更新：索包 / 下载 / 校验 / 安装进度（决议 #324） */
+  updateProgress: 'update:progress',
   /** 文件柜窗口已开着时再次请求打开某位同事的柜子（决议 #283） */
-  cabinetFocusPeer: 'cabinet:focus-peer'
+  cabinetFocusPeer: 'cabinet:focus-peer',
+  /** 新消息提示音（自定义音效，与系统通知分轨播放） */
+  notificationSound: 'notification-sound:play'
 } as const
 
 /** 全局快捷键出厂默认（决议 #57）：设置页"恢复默认"与主进程默认值的唯一来源 */
@@ -278,6 +285,8 @@ export interface AppInfo {
   platform: string
   /** Linux 默认禁用硬件加速时为 true，renderer 据此收敛高开销效果。 */
   softwareRendering: boolean
+  /** Windows 11 及以上为 true，renderer 据此绘制窗口圆角。 */
+  windowsRoundedCorners: boolean
   /** 本机节点 ID（群成员面板等需区分"我"） */
   nodeId: string
   /** 当前用于局域网身份展示的本机 IPv4。 */
@@ -328,6 +337,32 @@ export interface UpdateAvailability {
   version: string
   /** 本机当前版本 */
   currentVersion: string
+}
+
+export type UpdatePhase =
+  | 'idle'
+  | 'requesting'
+  | 'waiting'
+  | 'downloading'
+  | 'verifying'
+  | 'applying'
+  | 'failed'
+
+export type UpdateFailReason =
+  | 'unavailable'
+  | 'timeout'
+  | 'download'
+  | 'verify'
+  | 'unsupported'
+  | 'apply'
+
+/** 局域网自更新进度（决议 #324）。 */
+export interface UpdateProgress {
+  phase: UpdatePhase
+  version?: string
+  fromName?: string
+  percent?: number
+  reason?: UpdateFailReason
 }
 
 export interface NetState {
@@ -731,7 +766,7 @@ export interface SettingsView {
   allowDirectFileSend: boolean
   /** 我的文件柜（决议 #271）：共享根与默认权限档，按人例外走 share:grant-list。 */
   fileCabinet: FileCabinetView
-  sound: 'none' | 'drop' | 'wood' | 'ding'
+  sound: NotificationSound
   sendKey: 'enter' | 'ctrlEnter'
   /** Electron accelerator；空串 = 禁用 */
   captureShortcut: string
@@ -1043,8 +1078,12 @@ export interface PantryApi extends AssistantApi {
   checkUpdate(): Promise<UpdateAvailability | null>
   /** 局域网自更新：向当前最佳更新源请求安装包，返回请求是否已送达 */
   requestUpdate(): Promise<boolean>
+  /** 局域网自更新：当前索包 / 安装进度 */
+  getUpdateProgress(): Promise<UpdateProgress>
   /** 局域网自更新：可用更新源变化推送（决议 #166） */
   onUpdateAvailable(listener: (info: UpdateAvailability | null) => void): () => void
+  /** 局域网自更新：进度变化推送（决议 #324） */
+  onUpdateProgress(listener: (progress: UpdateProgress) => void): () => void
   /** 按需探活（F-DISC-8）；返回是否已发出 */
   probePeer(nodeId: string): Promise<boolean>
   listConversations(): Promise<ConversationView[]>
@@ -1286,6 +1325,7 @@ export interface PantryApi extends AssistantApi {
   onOpenConv(listener: (convId: string) => void): () => void
   /** 设置变更后同步主窗/设置窗外观 */
   onSettingsUpdated(listener: (settings: SettingsView) => void): () => void
+  onNotificationSound(listener: (sound: Exclude<SettingsView['sound'], 'none'>) => void): () => void
   onAvatarReady(listener: (hash: string) => void): () => void
   /** Windows / Linux 设置模态窗开关状态；主窗用来控制遮罩与交互层级 */
   onSettingsWindowState(listener: (open: boolean) => void): () => void

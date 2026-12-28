@@ -136,7 +136,7 @@ function openNetworkSettings(): void {
   padding: 40px clamp(12px, 3vw, 32px) 24px;
 }
 .inline-titlebar .nwt-pane {
-  padding-top: 56px;
+  padding-top: 24px;
 }
 .panel-body {
   max-width: 620px;

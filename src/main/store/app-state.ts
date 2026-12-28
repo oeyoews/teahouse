@@ -9,6 +9,11 @@ import {
 } from '../../shared/appearance'
 import { initialLanguage, isLanguage } from '../../i18n'
 import type { Language } from '../../shared/i18n'
+import {
+  DEFAULT_NOTIFICATION_SOUND,
+  normalizeNotificationSound,
+  type NotificationSound
+} from '../../shared/notification-sound'
 import { previewCidrImport, type ScanRangeImportOutcome } from '../../shared/cidr'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -91,8 +96,8 @@ export interface ConfigFile {
   allowDirectFileSend: boolean
   /** 共享文件柜（决议 #271/#277）：共享根 + 默认权限档；按人例外在 SQLite share_grants */
   fileCabinet: FileCabinetConfig
-  /** 提示音：none 默认静音，其余交给系统通知播放 */
-  sound: 'none' | 'drop' | 'wood' | 'ding'
+  /** 提示音：none 关闭；其余在通知时播放对应自定义音效 */
+  sound: NotificationSound
   /** 发送键行为 */
   sendKey: 'enter' | 'ctrlEnter'
   /** 截图全局快捷键；空串=禁用 */
@@ -475,7 +480,7 @@ export function loadAppState(
       showMessagePreview: true,
       allowDirectFileSend: true,
       fileCabinet: { root: '', mode: 'off' },
-      sound: 'none',
+      sound: DEFAULT_NOTIFICATION_SOUND,
       sendKey: 'enter',
       captureShortcut: 'CommandOrControl+Alt+A',
       showHideShortcut: 'CommandOrControl+Alt+P'
@@ -580,10 +585,7 @@ export function loadAppState(
           mode: isShareMode(config.fileCabinet.mode) ? config.fileCabinet.mode : 'off'
         }
       : { root: '', mode: 'off' }
-  config.sound =
-    config.sound === 'drop' || config.sound === 'wood' || config.sound === 'ding'
-      ? config.sound
-      : 'none'
+  config.sound = normalizeNotificationSound(config.sound)
   config.sendKey = config.sendKey === 'ctrlEnter' ? 'ctrlEnter' : 'enter'
   config.captureShortcut =
     typeof config.captureShortcut === 'string' ? config.captureShortcut : 'CommandOrControl+Alt+A'

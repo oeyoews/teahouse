@@ -87,6 +87,7 @@ export function openCaptureWindow(
   const captureWin = new BrowserWindow({
     ...bounds,
     frame: false,
+    roundedCorners: false,
     transparent: false,
     resizable: false,
     movable: false,

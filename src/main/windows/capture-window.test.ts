@@ -153,6 +153,7 @@ describe('capture window 导航安全', () => {
     openCaptureWindow({ x: 0, y: 0, width: 800, height: 600 }, globalCapture, vi.fn())
 
     expect(electronMock.instances[0].options.backgroundColor).toBe('#000000')
+    expect(electronMock.instances[0].options.roundedCorners).toBe(false)
   })
 
   it('隐藏窗口完成位图首帧后才显示，并关闭后台节流', async () => {

@@ -2,9 +2,11 @@
 set -euo pipefail
 
 arch=${1:?expected x64 or arm64}
+version=$(node -p "require('./package.json').version")
+out="release/$version"
 case "$arch" in
-  arm64) filesystem=APFS; app=release/mac-arm64/Teahouse.app ;;
-  x64) filesystem=HFS+; app=release/mac/Teahouse.app ;;
+  arm64) filesystem=APFS; app="$out/mac-arm64/Teahouse.app" ;;
+  x64) filesystem=HFS+; app="$out/mac/Teahouse.app" ;;
   *) exit 2 ;;
 esac
 if [[ $# -gt 2 || ( $# -eq 2 && ${2-} != --test-ui ) ]]; then
@@ -15,9 +17,8 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 builder=(npx --no-install electron-builder --publish never)
-version=$(node -p "require('./package.json').version")
-image="release/Teahouse-$version-mac-$arch.dmg"
-archive="release/Teahouse-$version-mac-$arch.zip"
+image="$out/Teahouse-$version-mac-$arch.dmg"
+archive="$out/Teahouse-$version-mac-$arch.zip"
 
 # Build once, including afterPack's native runtime checks and any signing.
 build=("${builder[@]}" --mac dir "--$arch")

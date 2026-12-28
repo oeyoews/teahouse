@@ -31,7 +31,8 @@ else
 fi
 USE_SYSTEM_FPM=true USE_HARD_LINKS=false npx --no-install electron-builder --config.electronDist=node_modules/electron/dist --linux deb:arm64 AppImage:arm64 --publish never
 
-deb=$(ls release/Teahouse-*-linux-arm64.deb)
+release_out="release/$(node -p "require('./package.json').version")"
+deb=$(ls "$release_out"/Teahouse-*-linux-arm64.deb)
 verify=$(mktemp -d)
 trap 'rm -rf "$verify"' EXIT
 dpkg-deb -x "$deb" "$verify"
@@ -49,7 +50,7 @@ if grep -P '[\x{4e00}-\x{9fff}]' <<< "$listing"; then
 fi
 echo "deb 校验通过：无硬链接、无中文路径"
 
-cd release
+cd "$release_out"
 shopt -s nullglob
 files=(Teahouse-*-linux-arm64.deb Teahouse-*-linux-arm64.AppImage)
 if [ "${#files[@]}" -lt 2 ]; then

@@ -322,14 +322,16 @@ async function run() {
     const profile = await settings.webContents.executeJavaScript(`(() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect()
       const face = document.querySelector('.avatar-preview .avatar-face')
+      const size = face.getBoundingClientRect().width
+      const radius = parseFloat(getComputedStyle(face).borderTopLeftRadius)
       return {
-        radius: getComputedStyle(face).borderTopLeftRadius,
+        circular: Math.abs(radius - size / 2) < 1,
         titleOffset: rect('.sidebar-heading h2').top - rect('.page-head h1').top,
         panelOffset: rect('.nav button').top - rect('.body .panel').top,
         right: rect('.body .panel').right
       }
     })()`)
-    assert.equal(profile.radius, '25%', '独立设置窗口也使用与列表等比的圆角头像')
+    assert.ok(profile.circular, '独立设置窗口也使用与列表等比的圆形头像')
     assert.equal(profile.titleOffset, 0, '两栏标题应对齐')
     assert.equal(profile.panelOffset, 0, '导航首项和右侧面板应对齐')
     await clickText(settings, '.nav button', 'Notifications')

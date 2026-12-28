@@ -21,7 +21,7 @@
 | 图片处理 | **渲染进程 canvas**（缩略图、表情包压缩 WebP） | Chromium 108 原生支持 `toBlob('image/webp')`；**不引 sharp** 等 native 库，避开老 glibc 等编译雷区 |
 | 日志 | 自写轻量 logger（分级、按天分文件、保留 7 天、可打包导出） | 几十行的事，不引依赖 |
 | 配置 | 自写 `config.json` 原子写（临时文件 + rename） | 同上；electron-store 新版本对 Node16 不友好 |
-| 打包 | **electron-builder 24.x** | 兼容 Electron 22；NSIS+portable（Windows x64/ia32）/ deb+AppImage / dmg+zip 一站式 |
+| 打包 | **electron-builder 26.18.1** | NSIS+portable（Windows x64/ia32）/ deb+AppImage / dmg+zip 一站式 |
 | 单测 | **vitest**（跑在开发机 Node，测纯逻辑） | 协议编解码、补发队列、路径清洗、身份映射都是纯函数，最值得测 |
 | E2E | Playwright `_electron`（**实测验证**与 Electron 22 的配对版本；不通则退 WebdriverIO） | 三平台冒烟仍以手测清单为主 |
 | 开发机要求 | Node ≥ 22.12（仅工具链；产物运行时是 Electron 45 内置 Node 24.x，与开发机无关） | Vite 8 / Vitest 5 要求 |
@@ -128,11 +128,12 @@ src/
 │  │  ├─ capture.ts        # desktopCapturer 抓屏 → 截图窗 → 裁剪落剪贴板
 │  │  ├─ porter.ts         # 导出（HTML/TXT/备份包）与导入（身份映射+去重）
 │  │  ├─ settings.ts       # config.json、数据目录迁移、自启（linux 写 autostart desktop 文件）
-│  │  ├─ updater.ts        # 局域网自更新编排（决议 #166/#170）：同平台版本比对择源、索包请求复核、本地包查找、后续 SHA-256+版本核对、触发安装重启
+│  │  ├─ updater.ts        # 局域网自更新编排（决议 #166/#170）：同平台版本比对择源、索包请求复核、本地包查找
+│  │  ├─ update-session.ts # 用户确认后的索包 / 下载进度 / 包内版本核对 / 安装重启（决议 #324）
 │  │  ├─ share.ts          # 共享文件柜编排（决议 #271–#277）：权限判定（默认档 + 按人例外）、目录列举与分页快照、路径校验与 realpath 越界复核、下载 offer 生成、上传落点计算与系统提示
 │  │  └─ nwt-compat.ts     # 内网通兼容节点发现、普通文本收发、ACK、附件 offer 与能力投影
 │  ├─ ipc/                 # handle 注册（只做参数校验+转发 services）、事件推送
-│  └─ util/                # logger / paths / sanitize（文件名清洗）/ atomic-write / upload-measure（文件柜上传体量异步测算）/ self-package（deb 自重打包·nsis 定位自留包）/ apply-update（替换重启）
+│  └─ util/                # logger / paths / sanitize / apply-update（nsis 静默装·deb pkexec）/ package-version / pe-version
 ├─ preload/index.ts        # contextBridge 暴露 window.pantry（按 shared/ipc.ts 类型）
 └─ renderer/
    ├─ main.ts              # 公共轻量 bootstrap：解析 hash 后异步加载根组件
@@ -595,6 +596,8 @@ Chromium 108 的 [GTK 事件转换](https://raw.githubusercontent.com/chromium/c
 - 2026-06-26 v0.80 决议 #166：设计局域网 P2P 自更新（分三步，本轮交付第一步·发现与提示）。新增 `services/updater.ts`（运行形态自检 / 同平台 semver 比对择源 / 请求拉包 / SHA-256 + 版本核对 / 触发安装重启）与 `util/self-package`（Linux deb 运行态 `dpkg-deb` 自重打包、Windows 定位安装时自留的 nsis 安装器）、`util/apply-update`（替换自身 + 接力重启：nsis per-user 静默装、deb pkexec 授权装）；复用 `net/transfer`（拉包 + SHA-256）与 discovery 已携带的 `caps/ver/platform`；`profile.ver` 投影到 `PeerView` 供 UI 比对提示。第一步仅做发现与提示（caps 能力位 `upd1` / 形态自检 / `ver` 投影 / 版本比对择源 / 主界面「内网有新版」提示），不含拉包与安装。安全见 §9 风险表新增行；纯内网零外网、不违反红线 #5，mac 暂缓。详见 §12 v0.27 里程碑、protocol §3/§5/§8.1、requirements F-SYS-5 / 决议 #166。
 - 2026-06-27 v0.81 决议 #169：自更新拉包入口接入文件传输通道：`file-ctl offer` 的 `purpose:"update"` 进入 shared 类型与 codec 白名单，要求单文件、非群聊、正大小；`FilesService` 收到后不建聊天消息 / 不 bump 会话 / 不加未读 / 不进普通传输记录，登记隐藏 transfer 并自动 accept 到 `userData/data/updates` 临时目录。该步只解决“更新包如何安全进入本机临时落点”，包格式 / 版本核对与安装重启仍留后续。
 - 2026-06-27 v0.82 决议 #170：自更新拉包请求闭环推进：`update{op:"req"}` 纳入 Messenger 可靠控制报文集合（UDP ACK / TCP 控制帧），新增 `update:request` IPC，主界面弹层与设置-关于检测区发现新版后可发起索包；`services/updater.ts` 补请求方复核与本地安装包查找，主进程仅在本地已有匹配本机版本的 nsis/deb 包时声明 `upd1` 并响应请求；`FilesService.offerUpdatePackage` 以隐藏 `purpose:"update"` transfer 发包，不建聊天消息也不进普通传输列表。nsis 自留包、deb 自重打包、包内版本核对、安装重启与失败重试 UI 仍留后续。
+- 2026-12-28 v1.87 决议 #323：Windows NSIS `customInstall` 把当前安装器按规范名复制到 `%APPDATA%\茶话间\data\updates\`，启动后沿用既有本地包查找声明 `upd1`。复制失败不阻断安装；卸载删除本版本自留包。Linux deb 自重打包仍留后续。
+- 2026-12-28 v1.88 决议 #324：自更新第三步闭环。新增 `services/update-session.ts` 编排索包后的进度、`util/package-version` + `pe-version` 读包内版本、`util/apply-update` 触发 Windows `/S --updated --force-run` 或 Linux `pkexec dpkg -i`；`FilesService` 对 `purpose:"update"` 发射 `update-transfer` 事件；IPC `update:progress` 推送主界面与设置关于。绿色版不替换。Linux deb 自重打包仍留后续。版本 **2.1.1 → 2.2.0**。
 - 2026-06-28 v0.84 决议 #174：私聊文件直接发送实现。新增 caps `fd1` 与 `file-ctl {op:"direct"}`；新增 `file:direct` IPC，由发送方已有文件卡片触发，只允许单聊在线且对端支持时使用。接收侧以 `config.allowDirectFileSend` 控制是否自动 accept，缺省 true；自动保存目录为 `getSaveDir()/sanitizeFileName(发送人显示名)`，显示名优先本地备注、其次昵称。群聊 direct 控制帧在服务层忽略，群文件仍手动接收。版本 0.27.8 → 0.28.0。
 - 2026-06-28 v0.85 决议 #175：修复拖拽 / 粘贴文件路径没有选择器授权导致发送失败。新增 `file:grant-paths` IPC，`ChatPane` 在 drop / paste 读取 Electron `File.path` 后先向主进程登记一次性授权，再调用既有文件或图片发送 IPC；`file:offer`、`group-file:offer` 与 `img:offer-path` 继续要求消耗授权。版本 0.28.0 → 0.28.1。
 - 2026-06-28 v0.86 决议 #176：文件卡片直接发送 UI 收紧。`FileCard` 将发送等待态并入 meta 行，双动作时右侧改为「直接发送」主按钮 + `x` 取消图标同排；接收方直接发送完成态从「已保存到 发送人 文件夹」改为「已保存本地」。纯渲染层 UI / 文案微调，不改传输协议、IPC、保存目录或服务层状态机。版本 0.28.1 → 0.28.2。

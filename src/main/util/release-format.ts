@@ -33,3 +33,8 @@ export function canServeUpdates(probe: FormatProbe): boolean {
   const fmt = detectReleaseFormat(probe)
   return fmt === 'nsis' || fmt === 'deb'
 }
+
+/** 安装版才能在确认后拉起安装/授权安装；绿色版与开发态只下载不替换自身。 */
+export function canApplyUpdates(probe: FormatProbe): boolean {
+  return canServeUpdates(probe)
+}

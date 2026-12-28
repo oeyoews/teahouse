@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="茶话间">
   <g transform="translate(56 56) scale(45.6)">
-    <rect x="2.5" y="6" width="12" height="12" rx="2.5" fill="#fafaf9" stroke="#d6d3d1" stroke-width="1.25"/>
-    <rect x="5.5" y="3" width="12" height="12" rx="2.5" fill="#e5f5ef" stroke="#08745e" stroke-width="1.35"/>
+    <rect x="2.5" y="6" width="12" height="12" rx="2.5" fill="#fafaf9" stroke="#d6d3d1" stroke-width="2"/>
+    <rect x="5.5" y="3" width="12" height="12" rx="2.5" fill="#e5f5ef" stroke="#08745e" stroke-width="2.2"/>
     <circle cx="14.5" cy="6.5" r="2" fill="#08745e"/>
   </g>
 </svg>

@@ -28,9 +28,9 @@ head {
   --control-square-sm: 28px;
   --avatar-list: 36px;
   --avatar-heading: 40px;
-  /* 预览和裁剪框按列表头像等比放大，实际头像的圆角最多为 9px。 */
-  --avatar-corner: 25%;
-  --avatar-radius: min(var(--avatar-corner), 9px);
+  /* 预览和裁剪框与列表头像同为 1:1 正圆（50% 圆角）。 */
+  --avatar-corner: 50%;
+  --avatar-radius: var(--avatar-corner);
   /* 截图和看图工具条始终覆盖在不确定明暗的图像上。 */
   --media-toolbar: #202a38;
   --media-ink: #e6edf6;

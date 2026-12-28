@@ -106,7 +106,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          deb=$(ls release/Teahouse-*-linux-amd64.deb)
+          release_out=$(node scripts/release-output-dir.mjs)
+          deb=$(ls "$release_out"/Teahouse-*-linux-amd64.deb)
           mkdir -p /tmp/deb-verify
           data=$(ar t "$deb" | grep '^data\.tar')
           ar p "$deb" "$data" > "/tmp/deb-verify/$data"
@@ -125,7 +126,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd release
+          cd "$(node scripts/release-output-dir.mjs)"
           shopt -s nullglob
           files=(Teahouse-*-linux-amd64.deb Teahouse-*-linux-x86_64.AppImage)
           if [ "${#files[@]}" -lt 2 ]; then
@@ -143,9 +144,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            release/Teahouse-*-linux-amd64.deb
-            release/Teahouse-*-linux-x86_64.AppImage
-            release/SHA256SUMS-debian10-uos20-x64.txt
+            release/*/Teahouse-*-linux-amd64.deb
+            release/*/Teahouse-*-linux-x86_64.AppImage
+            release/*/SHA256SUMS-debian10-uos20-x64.txt
 
       - name: 提供本平台测试包
         shell: bash
@@ -213,7 +214,7 @@ jobs:
           bash scripts/ci-linux-arm64.sh
 
           echo "=== release files ==="
-          find release -maxdepth 1 -type f -print | sort
+          find "$(node scripts/release-output-dir.mjs)" -maxdepth 1 -type f -print | sort
 
       - name: 上传 Linux arm64 产物
         id: packages
@@ -223,9 +224,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            release/Teahouse-*-linux-arm64.deb
-            release/Teahouse-*-linux-arm64.AppImage
-            release/SHA256SUMS-debian10-uos20-arm64.txt
+            release/*/Teahouse-*-linux-arm64.deb
+            release/*/Teahouse-*-linux-arm64.AppImage
+            release/*/SHA256SUMS-debian10-uos20-arm64.txt
 
       - name: 提供本平台测试包
         shell: bash
@@ -264,18 +265,19 @@ jobs:
       - name: 生成 SHA-256 清单
         shell: pwsh
         run: |
-          $files = Get-ChildItem release -File | Where-Object {
-            $_.Name -like 'Teahouse-*-win-x64-setup.exe' -or $_.Name -like 'Teahouse-*-win-x64-portable.exe'
+          $release = (& node scripts/release-output-dir.mjs).Trim()
+          $files = Get-ChildItem $release -File | Where-Object {
+            $_.Name -like 'Teahouse-*-win-x64-setup.exe'
           }
-          if ($files.Count -lt 2) {
-            Get-ChildItem release -File | Format-Table Name, Length
-            throw "Windows 产物数量不足，期望 setup 与 portable 两个 exe。"
+          if ($files.Count -lt 1) {
+            Get-ChildItem $release -File | Format-Table Name, Length
+            throw "Windows 产物数量不足，期望 win-x64-setup.exe。"
           }
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($file.Name)"
           }
-          $lines | Set-Content release/SHA256SUMS-win7-x64.txt -Encoding ascii
+          $lines | Set-Content (Join-Path $release 'SHA256SUMS-win7-x64.txt') -Encoding ascii
 
       - name: 上传 Windows 产物
         id: packages
@@ -285,9 +287,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            release/Teahouse-*-win-x64-setup.exe
-            release/Teahouse-*-win-x64-portable.exe
-            release/SHA256SUMS-win7-x64.txt
+            release/*/Teahouse-*-win-x64-setup.exe
+            release/*/SHA256SUMS-win7-x64.txt
 
       - name: 提供本平台测试包
         shell: bash
@@ -337,18 +338,19 @@ jobs:
       - name: 生成 SHA-256 清单
         shell: pwsh
         run: |
-          $files = Get-ChildItem release -File | Where-Object {
-            $_.Name -like 'Teahouse-*-win-ia32-setup.exe' -or $_.Name -like 'Teahouse-*-win-ia32-portable.exe'
+          $release = (& node scripts/release-output-dir.mjs).Trim()
+          $files = Get-ChildItem $release -File | Where-Object {
+            $_.Name -like 'Teahouse-*-win-ia32-setup.exe'
           }
-          if ($files.Count -lt 2) {
-            Get-ChildItem release -File | Format-Table Name, Length
-            throw "Windows ia32 产物数量不足，期望 setup 与 portable 两个 exe。"
+          if ($files.Count -lt 1) {
+            Get-ChildItem $release -File | Format-Table Name, Length
+            throw "Windows ia32 产物数量不足，期望 win-ia32-setup.exe。"
           }
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($file.Name)"
           }
-          $lines | Set-Content release/SHA256SUMS-win7-ia32.txt -Encoding ascii
+          $lines | Set-Content (Join-Path $release 'SHA256SUMS-win7-ia32.txt') -Encoding ascii
 
       - name: 上传 Windows ia32 产物
         id: packages
@@ -358,9 +360,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            release/Teahouse-*-win-ia32-setup.exe
-            release/Teahouse-*-win-ia32-portable.exe
-            release/SHA256SUMS-win7-ia32.txt
+            release/*/Teahouse-*-win-ia32-setup.exe
+            release/*/SHA256SUMS-win7-ia32.txt
 
       - name: 提供本平台测试包
         shell: bash
@@ -416,7 +417,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd release
+          cd "$(node scripts/release-output-dir.mjs)"
           shopt -s nullglob
           files=(Teahouse-*-mac-${{ matrix.arch }}.dmg Teahouse-*-mac-${{ matrix.arch }}.zip)
           if [ "${#files[@]}" -lt 2 ]; then
@@ -434,9 +435,9 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           path: |
-            release/Teahouse-*-mac-${{ matrix.arch }}.dmg
-            release/Teahouse-*-mac-${{ matrix.arch }}.zip
-            release/SHA256SUMS-mac-${{ matrix.arch }}.txt
+            release/*/Teahouse-*-mac-${{ matrix.arch }}.dmg
+            release/*/Teahouse-*-mac-${{ matrix.arch }}.zip
+            release/*/SHA256SUMS-mac-${{ matrix.arch }}.txt
 
       - name: 提供本平台测试包
         shell: bash
@@ -659,9 +660,7 @@ jobs:
             echo "| 平台 / Platform | 文件 / File | 说明 / Description |"
             echo "|---|---|---|"
             echo "| Windows 7 SP1+ x64 | \`Teahouse-${VERSION}-win-x64-setup.exe\` | NSIS 安装包 / installer |"
-            echo "| Windows 7 SP1+ x64 | \`Teahouse-${VERSION}-win-x64-portable.exe\` | 便携版 / portable |"
             echo "| Windows 7 SP1+ 32 位 / 32-bit | \`Teahouse-${VERSION}-win-ia32-setup.exe\` | NSIS 安装包 / installer |"
-            echo "| Windows 7 SP1+ 32 位 / 32-bit | \`Teahouse-${VERSION}-win-ia32-portable.exe\` | 便携版 / portable |"
             echo "| Debian 10 / UOS 20 x64 | \`Teahouse-${VERSION}-linux-amd64.deb\` | dpkg 安装包 / package |"
             echo "| Debian 10 / UOS 20 x64 | \`Teahouse-${VERSION}-linux-x86_64.AppImage\` | 通用 AppImage / portable AppImage |"
             echo "| Debian 10 / UOS 20 arm64 | \`Teahouse-${VERSION}-linux-arm64.deb\` | dpkg 安装包 / package |"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { detectReleaseFormat, canServeUpdates } from './release-format'
+import { detectReleaseFormat, canApplyUpdates, canServeUpdates } from './release-format'
 
 describe('detectReleaseFormat', () => {
   it('未打包 = dev', () => {
@@ -49,5 +49,20 @@ describe('canServeUpdates', () => {
     )
     expect(canServeUpdates({ platform: 'darwin', isPackaged: true, env: {} })).toBe(false)
     expect(canServeUpdates({ platform: 'win32', isPackaged: false, env: {} })).toBe(false)
+  })
+})
+
+describe('canApplyUpdates', () => {
+  it('只有 nsis / deb 安装版会在确认后自动安装', () => {
+    expect(canApplyUpdates({ platform: 'win32', isPackaged: true, env: {} })).toBe(true)
+    expect(canApplyUpdates({ platform: 'linux', isPackaged: true, env: {} })).toBe(true)
+    expect(
+      canApplyUpdates({
+        platform: 'win32',
+        isPackaged: true,
+        env: { PORTABLE_EXECUTABLE_FILE: 'x' }
+      })
+    ).toBe(false)
+    expect(canApplyUpdates({ platform: 'win32', isPackaged: false, env: {} })).toBe(false)
   })
 })

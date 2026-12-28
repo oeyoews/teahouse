@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkNativeWinArch } from './check-native-win-arch.cjs'
+import { releaseOutputAbs } from './release-output-dir.mjs'
 
 const arch = process.argv[2]
 if (process.argv.length !== 3 || !['x64', 'ia32'].includes(arch)) {
@@ -14,7 +15,10 @@ if (process.argv.length !== 3 || !['x64', 'ia32'].includes(arch)) {
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const builder = createRequire(import.meta.url).resolve('electron-builder/cli.js')
-const bundle = join(root, 'release', arch === 'x64' ? 'win-unpacked' : 'win-ia32-unpacked')
+const bundle = join(
+  releaseOutputAbs(root),
+  arch === 'x64' ? 'win-unpacked' : 'win-ia32-unpacked'
+)
 
 function run(script, ...args) {
   return new Promise((resolve, reject) => {
@@ -48,7 +52,6 @@ try {
       builder,
       '--win',
       `nsis:${arch}`,
-      `portable:${arch}`,
       '--prepackaged',
       bundle,
       '--publish',

@@ -43,7 +43,7 @@ interface PendingUpdateRequest extends UpdateRequestAuthorization {
   expiresAt: number
 }
 
-const UPDATE_REQUEST_TTL_MS = 120_000
+export const UPDATE_REQUEST_TTL_MS = 120_000
 
 // 版本比较只看三段数字。预发布安装包只供手动下载，不在局域网内分发。
 export function isStableUpdateVersion(version: string): boolean {

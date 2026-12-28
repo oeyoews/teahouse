@@ -68,7 +68,7 @@ P0 is required for a usable product, P1 is expected for a complete release, and 
 | Files                  | Files, folders, queue, resume, records                     | P0/P1          | v0.2+                                                           |
 | File cabinet           | Permissioned browse, download, upload, and first-class tab | P1             | v0.47–v0.51                                                     |
 | Desktop                | Tray, notifications, startup, shortcuts                    | P0/P1          | v0.1+                                                           |
-| Updates                | Peer-to-peer update discovery and package transfer         | P1             | v0.27+, incomplete end-to-end                                   |
+| Updates                | Peer-to-peer update discovery and package transfer         | P1             | v0.27+; Windows installer keeps the setup package (#323)        |
 | Settings               | Profile, avatar, ports, destinations, theme, shortcuts     | P0/P1          | v0.1+                                                           |
 | Application language   | Simplified Chinese / English, immediate switching          | P1             | v0.57.0                                                         |
 | Screen assistance      | One-to-one, per-session consent, Auto/manual 3/5/10 fps    | v0.58.0 (#310) | Implemented; physical permission/performance acceptance pending |
@@ -219,7 +219,7 @@ The complete append-only ledger is maintained in [requirements.md §9](../requir
 
 - Remote viewing #308/#309: the 10 fps target is agreed. Confirm separate-window versus in-chat presentation, measure quality defaults/actual fps and low-end performance, validate Linux lock signals, and establish the support matrix. Implementation has not started.
 - New proposal: Auto/Economy/Standard/Smooth, with Auto as default and no cross-session memory, awaits product confirmation; automatic thresholds need performance trials.
-- Complete peer-to-peer update package retention, validation, apply/restart, progress, and recovery.
+- Windows NSIS installs now keep the setup package in the local updates directory (#323). After the user confirms, receivers verify the downloaded package and apply it on Windows NSIS or Linux deb (#324). Linux deb self-repack remains unfinished.
 - Target-platform smoke testing on Win7 x64/ia32, UOS/Debian x64/arm64, and macOS.
 - macOS universal/Intel packaging evaluation.
 - Neiwangtong compatibility remains paused and must not enter implementation without a new product decision.
@@ -306,3 +306,11 @@ Official repository, download, issue and source links remain skyjt/teahouse; for
 ## Decision #322: Vite 8 toolchain (2026-12-27)
 
 Upgrade to **electron-vite 6**, **Vite 8.4.6** (Rolldown / Oxc), **@vitejs/plugin-vue 6**, and **vitest 5**; add an explicit **esbuild** devDependency for selftest scripts. Renderer manual chunking in `electron.vite.config.ts` uses Rolldown `codeSplitting` with `includeDependenciesRecursively: false`. Development hosts require **Node ≥22.12**; Linux CI keeps the Debian 10 container and installs the official Node 22 tarball (glibc 2.28 baseline unchanged). `check-renderer-bundles` budgets were re-baselined after Oxc / lightningcss output. Wire protocol, IPC, SQLite and shipped runtime binaries are unchanged. Application version **2.0.0 → 2.0.1**.
+
+## Decision #323: Windows installer keeps the update package (2026-12-28)
+
+A Windows NSIS install copies the current setup executable to `%APPDATA%\茶话间\data\updates\Teahouse-<version>-win-<arch>-setup.exe`. Re-running the kept installer does not overwrite the file in use. Uninstall removes that kept package. Copy failure does not abort setup. After launch, the existing local-package lookup can advertise `upd1`, so ordinary users do not place files by hand. Protocol, IPC, package request, and apply/restart are unchanged. Linux deb self-repack remains later work. Application version **2.0.1 → 2.1.0**.
+
+## Decision #324: Apply LAN update after download (2026-12-28)
+
+After the user confirms, Teahouse requests the package, shows download progress, checks the exact file name and embedded version (Windows PE ProductVersion or Linux `dpkg-deb` Version), then silently installs and relaunches on Windows NSIS (`/S --updated --force-run`) or installs through `pkexec` on Linux deb. Portable, AppImage, macOS and development copies do not replace themselves. Failures are retryable. Wire protocol unchanged. Linux deb self-repack remains later work. Application version **2.1.1 → 2.2.0**.

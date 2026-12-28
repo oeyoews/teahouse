@@ -30,9 +30,9 @@ PY
 }
 case "$(basename "$0")" in
   npx)
-    archive="release/Teahouse-test-mac-$ARCH.zip"
-    app=release/mac/Teahouse.app
-    if [[ "$ARCH" == arm64 ]]; then app=release/mac-arm64/Teahouse.app; fi
+    archive="release/test/Teahouse-test-mac-$ARCH.zip"
+    app=release/test/mac/Teahouse.app
+    if [[ "$ARCH" == arm64 ]]; then app=release/test/mac-arm64/Teahouse.app; fi
     case "$*" in
       *"--mac dir --$ARCH --config.electronDist=node_modules/electron/dist")
         step build

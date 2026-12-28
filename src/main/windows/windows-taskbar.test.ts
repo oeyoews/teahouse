@@ -81,17 +81,11 @@ describe('windows taskbar identity', () => {
   })
 
   it('打包配置保持 ASCII 产物名，同时把 Windows 显示名写成茶话间', () => {
-    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
-      build: {
-        productName: string
-        afterSign: string
-        nsis: { shortcutName: string; uninstallDisplayName: string; include: string }
-      }
-    }
-    expect(pkg.build.productName).toBe('Teahouse')
-    expect(pkg.build.nsis.shortcutName).toBe('茶话间')
-    expect(pkg.build.nsis.uninstallDisplayName).toBe('茶话间 ${version}')
-    expect(pkg.build.nsis.include).toBe('build/installer.nsh')
-    expect(pkg.build.afterSign).toBe('scripts/set-win-display-name.cjs')
+    const config = readFileSync(join(process.cwd(), 'electron-builder.ts'), 'utf8')
+    expect(config).toMatch(/productName:\s*'Teahouse'/)
+    expect(config).toMatch(/shortcutName:\s*'茶话间'/)
+    expect(config).toMatch(/uninstallDisplayName:\s*'茶话间 \$\{version\}'/)
+    expect(config).toMatch(/include:\s*'build\/installer\.nsh'/)
+    expect(config).toMatch(/afterSign:\s*'scripts\/set-win-display-name\.cjs'/)
   })
 })

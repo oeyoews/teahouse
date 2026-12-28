@@ -110,6 +110,25 @@ it.each(['timeout', 'rejection'])('连续两次 %s 只报告一次错误并移�
   expect(vi.getTimerCount()).toBe(0)
 })
 
+it('登录项自启时不 show，但仍触发 onShown', () => {
+  vi.useFakeTimers()
+  const win = windowFixture()
+  const onShown = vi.fn()
+  showMainWindowOnLoad({
+    create: vi.fn(() => win as unknown as BrowserWindow),
+    load: vi.fn().mockResolvedValue(undefined),
+    isQuitting: vi.fn(() => false),
+    onFailure: vi.fn(),
+    onShown,
+    checkpoint: vi.fn(),
+    showOnReady: false
+  })
+  win.emit('ready-to-show')
+  expect(win.show).not.toHaveBeenCalled()
+  expect(onShown).toHaveBeenCalledOnce()
+  vi.useRealTimers()
+})
+
 it.each(['close', 'quit'])('%s 发生在重试前时不会重新打开窗口', async (mode) => {
   const { first, create, isQuitting, onFailure } = start()
   first.webContents.emit('render-process-gone', {}, { reason: 'crashed' })

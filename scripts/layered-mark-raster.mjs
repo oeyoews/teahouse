@@ -30,15 +30,20 @@ function pixelToMark(px, py, size, inset) {
   }
 }
 
-const AA = 1.25
+/** 抗锯齿带宽（输出像素）。SDF 在 20×20 viewBox 中计算，覆盖前先乘到像素。 */
+const AA_PX = 1.25
 const PNG_SIGNATURE = '89504e470d0a1a0a'
 
 function clamp(v, min = 0, max = 1) {
   return Math.max(min, Math.min(max, v))
 }
 
-function fillAlpha(distance) {
-  return clamp(0.5 - distance / AA)
+function fillAlpha(distancePx) {
+  return clamp(0.5 - distancePx / AA_PX)
+}
+
+function markScale(size, inset) {
+  return (size - inset * 2) / MARK_VIEW
 }
 
 function roundedRectSdf(px, py, x, y, w, h, r) {
@@ -64,19 +69,21 @@ function paintOver(rgba, size, x, y, color, alpha) {
   rgba[o + 3] = Math.round(outA * 255)
 }
 
-function stampRoundedRect(rgba, size, inset, rect, fill, stroke, strokeWidth, fillOnly = false) {
+function stampRoundedRect(rgba, size, inset, rect, fill, stroke, strokeWidth) {
+  const scale = markScale(size, inset)
+  const strokePx = strokeWidth * scale
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const { vx, vy } = pixelToMark(px, py, size, inset)
-      const sdf = roundedRectSdf(vx, vy, rect.x, rect.y, rect.w, rect.h, rect.r)
-      if (!fillOnly) {
-        const strokeA = fillAlpha(Math.abs(sdf) - strokeWidth / 2)
+      const sdfPx = roundedRectSdf(vx, vy, rect.x, rect.y, rect.w, rect.h, rect.r) * scale
+      if (stroke) {
+        const strokeA = fillAlpha(Math.abs(sdfPx) - strokePx / 2)
         if (strokeA > 0) {
           paintOver(rgba, size, px, py, stroke, Math.round(strokeA * 255))
         }
       }
       if (fill) {
-        const fillA = fillAlpha(sdf)
+        const fillA = fillAlpha(sdfPx)
         if (fillA > 0) {
           paintOver(rgba, size, px, py, fill, Math.round(fillA * 255))
         }
@@ -86,11 +93,12 @@ function stampRoundedRect(rgba, size, inset, rect, fill, stroke, strokeWidth, fi
 }
 
 function stampDot(rgba, size, inset, fill) {
+  const scale = markScale(size, inset)
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
       const { vx, vy } = pixelToMark(px, py, size, inset)
-      const sdf = circleSdf(vx, vy, MARK_DOT.cx, MARK_DOT.cy, MARK_DOT.r)
-      const fillA = fillAlpha(sdf)
+      const sdfPx = circleSdf(vx, vy, MARK_DOT.cx, MARK_DOT.cy, MARK_DOT.r) * scale
+      const fillA = fillAlpha(sdfPx)
       if (fillA > 0) {
         paintOver(rgba, size, px, py, fill, Math.round(fillA * 255))
       }
@@ -140,8 +148,8 @@ export function renderLayeredMark(size, { mono = false, insetPx } = {}) {
   const black = [0, 0, 0]
 
   if (mono) {
-    stampRoundedRect(rgba, size, inset, MARK_BACK, null, black, 2, true)
-    stampRoundedRect(rgba, size, inset, MARK_FRONT, null, black, 2.2, true)
+    stampRoundedRect(rgba, size, inset, MARK_BACK, null, black, 2)
+    stampRoundedRect(rgba, size, inset, MARK_FRONT, null, black, 2.2)
     stampDot(rgba, size, inset, black)
   } else {
     stampRoundedRect(
@@ -151,7 +159,7 @@ export function renderLayeredMark(size, { mono = false, insetPx } = {}) {
       MARK_BACK,
       [0xfa, 0xfa, 0xf9],
       [0xd6, 0xd3, 0xd1],
-      1.25
+      2
     )
     stampRoundedRect(
       rgba,
@@ -160,7 +168,7 @@ export function renderLayeredMark(size, { mono = false, insetPx } = {}) {
       MARK_FRONT,
       [0xe5, 0xf5, 0xef],
       [0x08, 0x74, 0x5e],
-      1.35
+      2.2
     )
     stampDot(rgba, size, inset, [0x08, 0x74, 0x5e])
   }

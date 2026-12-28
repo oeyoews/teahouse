@@ -22,7 +22,7 @@
 | 样式     | **tokens.css** / **appearance.css**；新 UI 可选用 **Tailwind CSS 4** | 设计 token 仍在 `styles/tokens.css`；`styles/tailwind.css` 桥接到同名 CSS 变量，供新代码写工具类 |
 | 测试     | **vitest 5**                                                         | 网络/存储/纯函数单测 + 回环集成                                                                  |
 | 静态检查 | **oxlint** / **oxfmt**                                               | 配置见 `.oxlintrc.json` / `.oxfmtrc.json`                                                        |
-| 打包     | **electron-builder 24**                                              | NSIS / 便携版 / deb / AppImage / dmg / zip                                                       |
+| 打包     | **electron-builder 26.18.1**                                         | NSIS / 便携版 / deb / AppImage / dmg / zip                                                       |
 | 本地 OCR | **PaddleOCR PP-OCRv6 tiny** + **onnxruntime-web 1.20.1**             | 模型与 WASM 本地打包，运行时不联网                                                               |
 
 ## 运行时基线（写代码前必懂）
