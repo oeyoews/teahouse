@@ -247,6 +247,7 @@ import { canServeUpdates } from './util/release-format'
 import { measureUploadPaths } from './util/upload-measure'
 import { RemoteViewWindows } from './windows/remote-view-window'
 import { showMainWindowOnLoad } from './windows/main-window-startup'
+import { applyWindowsTaskbarIdentity } from './windows/windows-taskbar'
 import type { ScreenPayload } from '../shared/protocol'
 import { attachBlockReloadShortcut } from './util/block-reload-shortcut'
 import { applyWindowZoom } from './util/window-zoom'
@@ -2254,6 +2255,14 @@ if (!gotLock) {
       }
     })
     mainWindow = win
+    applyWindowsTaskbarIdentity(win, {
+      appId: nwtTestBuild ? 'com.pantry.nwt-test' : 'com.pantry.app'
+    })
+    win.on('page-title-updated', () =>
+      applyWindowsTaskbarIdentity(win, {
+        appId: nwtTestBuild ? 'com.pantry.nwt-test' : 'com.pantry.app'
+      })
+    )
     syncMainWindowZoom()
     win.webContents.on('did-finish-load', syncMainWindowZoom)
 
@@ -4029,6 +4038,10 @@ if (!gotLock) {
           refreshTrayLanguage(tray, mainWindow)
           syncSettingsWindowLanguage()
           mainWindow?.setTitle(mainWindowTitle())
+          if (mainWindow)
+            applyWindowsTaskbarIdentity(mainWindow, {
+              appId: nwtTestBuild ? 'com.pantry.nwt-test' : 'com.pantry.app'
+            })
         }
         if (
           clean.scanRanges !== undefined ||

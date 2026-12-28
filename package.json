@@ -91,7 +91,9 @@
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "artifactName": "Teahouse-${version}-win-${arch}-setup.${ext}",
-      "shortcutName": "茶话间"
+      "shortcutName": "茶话间",
+      "uninstallDisplayName": "茶话间 ${version}",
+      "include": "build/installer.nsh"
     },
     "portable": {
       "artifactName": "Teahouse-${version}-win-${arch}-portable.${ext}"
@@ -167,7 +169,8 @@
     "extraMetadata": {
       "homepage": "https://github.com/skyjt/teahouse"
     },
-    "afterPack": "scripts/pack-nwt-runtime.cjs"
+    "afterPack": "scripts/pack-nwt-runtime.cjs",
+    "afterSign": "scripts/set-win-display-name.cjs"
   },
   "devDependencies": {
     "@comark/vue": "^0.11.0",
