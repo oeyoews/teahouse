@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, type Rectangle, type WebContents } from 'electron'
+import { app, BrowserWindow, type Rectangle, type WebContents } from 'electron'
 import type { CaptureInit, CaptureSaveResult } from '../../shared/ipc'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tr } from '../../i18n'
 import { inspectImageMetadata } from '../../shared/image-metadata'
 import { atomicWriteFile } from '../util/atomic-write'
+import { showSaveDialog } from '../util/dialog-paths'
 import { resolveDevRendererUrl } from '../util/renderer-url'
 
 // 截图框选窗（F-CAP-1）：覆盖主屏的无边框置顶窗，经 #/capture 挂 CaptureApp。
@@ -49,7 +50,7 @@ export async function saveCaptureImage(
     owner.setAlwaysOnTop(false)
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const pictures = app.getPath('pictures')
-    const result = await dialog.showSaveDialog(owner, {
+    const result = await showSaveDialog(owner, {
       title: tr('保存截图'),
       defaultPath: join(
         existsSync(pictures) ? pictures : app.getPath('home'),

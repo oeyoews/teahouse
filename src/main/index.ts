@@ -58,7 +58,6 @@ import {
   nwtKey,
   nwtMessageKey,
   isNwtViewerId,
-  parseNwtAvatarUrl,
   type NwtControlState,
   type NwtEnableIssue,
   type NwtMessage,
@@ -67,6 +66,8 @@ import {
 } from '../shared/nwt'
 import { readGnomeCopiedFiles, readMacCopiedFiles } from './net/compat/clipboard-files'
 import { atomicWriteJson } from './util/atomic-write'
+import { showOpenDialog, showSaveDialog } from './util/dialog-paths'
+import { pantryProtocolSchemes, registerPantryProtocols } from './pantry-protocols'
 import { isIPv4 } from 'node:net'
 import {
   accessSync,
@@ -153,7 +154,6 @@ import {
   type UpdateReqPayload
 } from '../shared/protocol'
 import { isAvatarHash } from '../shared/protocol'
-import { avatarHashFromUrl } from '../shared/avatar-url'
 import { parseChatUrl } from '../shared/chat-url'
 import { inspectImageMetadata } from '../shared/image-metadata'
 import { DEFAULT_IMAGE_EXTENSION, IMAGE_FILE_EXTENSIONS } from '../shared/media'
@@ -295,13 +295,8 @@ if (WAYLAND_SESSION) {
   app.commandLine.appendSwitch('enable-features', features)
 }
 
-// 受管头像使用固定 authority + 哈希路径；提前登记为标准安全 scheme，确保 Chrome 108
-// 在 Windows / Linux / macOS 上按同一规则解析后再交给受限文件协议处理器。
-protocol.registerSchemesAsPrivileged([
-  { scheme: 'pantry-avatar', privileges: { standard: true, secure: true } },
-  { scheme: 'pantry-nwt-image', privileges: { standard: true, secure: true } },
-  { scheme: 'pantry-nwt-avatar', privileges: { standard: true, secure: true } }
-])
+// 受管图片协议使用固定 authority；提前登记为标准安全 scheme，供 protocol.handle 解析。
+protocol.registerSchemesAsPrivileged(pantryProtocolSchemes())
 
 // 纯内网 IP 工具：全局禁用代理、强制直连（决议 #78）。不走系统/环境代理，
 // 也不开放任何代理配置——代理对内网通信无意义，只会增加连接失败与信息泄漏面。
@@ -2586,7 +2581,7 @@ if (!gotLock) {
       if (kind !== undefined && kind !== 'image') return 'file-unavailable'
       let path: string | undefined
       if (grantedPath === undefined) {
-        const selected = await dialog.showOpenDialog(mainWindow, {
+        const selected = await showOpenDialog(mainWindow, {
           properties: ['openFile'],
           ...(kind === 'image'
             ? { filters: [{ name: tr('图片'), extensions: IMAGE_PICKER_EXTENSIONS }] }
@@ -2682,7 +2677,7 @@ if (!gotLock) {
         id,
         async (name) => {
           if (useDefault !== true) {
-            const selected = await dialog.showSaveDialog(owner, { defaultPath: join(base, name) })
+            const selected = await showSaveDialog(owner, { defaultPath: join(base, name) })
             return selected.canceled ? null : selected.filePath || null
           }
           const message = history?.get(id)
@@ -3348,12 +3343,12 @@ if (!gotLock) {
   ipcMain.handle(IpcChannels.avatarPickSource, async (event): Promise<AvatarSourcePick | null> => {
     const owner = BrowserWindow.fromWebContents(event.sender)
     const result = owner
-      ? await dialog.showOpenDialog(owner, {
+      ? await showOpenDialog(owner, {
           title: tr('选择头像图片'),
           properties: ['openFile'],
           filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
         })
-      : await dialog.showOpenDialog({
+      : await showOpenDialog({
           title: tr('选择头像图片'),
           properties: ['openFile'],
           filters: [{ name: tr('图片'), extensions: AVATAR_PICKER_EXTENSIONS }]
@@ -3445,7 +3440,7 @@ if (!gotLock) {
 
   ipcMain.handle(IpcChannels.settingsPickDir, async (): Promise<string | null> => {
     if (!mainWindow) return null
-    const result = await dialog.showOpenDialog(mainWindow, {
+    const result = await showOpenDialog(mainWindow, {
       title: tr('选择文件保存位置'),
       properties: ['openDirectory', 'createDirectory']
     })
@@ -3481,7 +3476,7 @@ if (!gotLock) {
       }
       const owner = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
       if (!owner) return { ok: true, canceled: true }
-      const result = await dialog.showOpenDialog(owner, {
+      const result = await showOpenDialog(owner, {
         title: tr('选择共享给同事的目录'),
         properties: ['openDirectory', 'createDirectory']
       })
@@ -3665,7 +3660,7 @@ if (!gotLock) {
       if (saveAs === true) {
         const owner = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
         if (!owner) return { ok: true, canceled: true }
-        const picked = await dialog.showOpenDialog(owner, {
+        const picked = await showOpenDialog(owner, {
           title: tr('选择下载到哪个目录'),
           properties: ['openDirectory', 'createDirectory']
         })
@@ -3710,7 +3705,7 @@ if (!gotLock) {
       if (localPaths === null || localPaths === undefined) {
         const owner = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
         if (!owner) return { ok: true, canceled: true }
-        const picked = await dialog.showOpenDialog(owner, {
+        const picked = await showOpenDialog(owner, {
           title: directory === true ? tr('选择要上传的文件夹') : tr('选择要上传的文件'),
           properties: directory === true ? ['openDirectory'] : ['openFile', 'multiSelections']
         })
@@ -3768,7 +3763,7 @@ if (!gotLock) {
     IpcChannels.filePick,
     async (event, directory: unknown, recipient: unknown): Promise<string[] | null> => {
       if (!mainWindow) return null
-      const result = await dialog.showOpenDialog(mainWindow, {
+      const result = await showOpenDialog(mainWindow, {
         title: directory === true ? tr('选择要发送的文件夹') : tr('选择要发送的文件'),
         buttonLabel:
           typeof recipient === 'string' ? tr('立即发送给 {0}', { 0: recipient }) : tr('发送'),
@@ -3785,7 +3780,7 @@ if (!gotLock) {
     async (event, purpose: unknown, recipient: unknown): Promise<string[] | null> => {
       if (!mainWindow) return null
       if (purpose !== undefined && purpose !== 'sticker') return null
-      const result = await dialog.showOpenDialog(mainWindow, {
+      const result = await showOpenDialog(mainWindow, {
         title: purpose === 'sticker' ? tr('选择要导入的表情') : tr('选择要发送的图片'),
         ...(purpose !== 'sticker' && typeof recipient === 'string'
           ? { buttonLabel: tr('立即发送给 {0}', { 0: recipient }) }
@@ -3841,7 +3836,7 @@ if (!gotLock) {
     if (typeof transferId !== 'string' || transferId.length > 64 || !files) return false
     let dir: string | undefined
     if (saveAs === true && mainWindow) {
-      const result = await dialog.showOpenDialog(mainWindow, {
+      const result = await showOpenDialog(mainWindow, {
         title: tr('保存到…'),
         properties: ['openDirectory', 'createDirectory']
       })
@@ -3893,7 +3888,7 @@ if (!gotLock) {
       if (result !== 'missing') return result
       // Older releases did not record a destination. Only the user's native picker can rebind a file.
       const name = sanitizeRelPath(win32.basename(file.name)) ?? ''
-      const selected = await dialog.showOpenDialog(owner, {
+      const selected = await showOpenDialog(owner, {
         title: tr('定位已保存的文件'),
         defaultPath: file.path ?? join(appState?.config.fileDir || app.getPath('downloads'), name),
         properties: ['openFile']
@@ -3954,7 +3949,7 @@ if (!gotLock) {
         })
         if (response !== 1) return null
       }
-      const result = await dialog.showSaveDialog(owner, {
+      const result = await showSaveDialog(owner, {
         title: tr('导出聊天记录'),
         defaultPath: tr('茶话间导出-{0}.{1}', { 0: new Date().toISOString().slice(0, 10), 1: ext }),
         filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
@@ -3985,7 +3980,7 @@ if (!gotLock) {
   ipcMain.handle(IpcChannels.dataImport, async (event): Promise<DataImportResult | null> => {
     if (!mainWindow || !porter) throw new Error('backup-storage-unavailable')
     const owner = BrowserWindow.fromWebContents(event.sender) ?? mainWindow
-    const result = await dialog.showOpenDialog(owner, {
+    const result = await showOpenDialog(owner, {
       title: tr('导入聊天记录备份'),
       properties: ['openFile'],
       filters: [{ name: 'Teahouse Backup', extensions: ['pantry-bak', 'zip'] }]
@@ -4764,9 +4759,7 @@ if (!gotLock) {
       title: tr('图片另存为'),
       defaultPath: compat?.name ?? basename(view!.savedPath)
     }
-    const result = owner
-      ? await dialog.showSaveDialog(owner, options)
-      : await dialog.showSaveDialog(options)
+    const result = owner ? await showSaveDialog(owner, options) : await showSaveDialog(options)
     if (result.canceled || !result.filePath) return false
     try {
       if (compat) await writeFile(result.filePath, compat.bytes)
@@ -4894,91 +4887,26 @@ if (!gotLock) {
       beginStage('protocols')
       // pantry-img://<transferId> —— 渲染层取图的唯一通道（绕开 file:// 的 CSP/安全限制，
       // 且只放行 transfers 表里登记过的路径，不开任意文件读取口子）
-      protocol.registerFileProtocol('pantry-img', (request, callback) => {
-        try {
-          const transferId = new URL(request.url).hostname
-          void managedInlineImageView(transferId)
-            .then((media) => {
-              callback(media ? { path: media.view.savedPath } : { error: -6 })
-            })
-            .catch(() => callback({ error: -6 }))
-          return
-        } catch {
-          // fallthrough
-        }
-        callback({ error: -6 }) // net::ERR_FILE_NOT_FOUND
-      })
-
-      // pantry-thumb://<transferId> —— 仅服务可重建的受限派生缩略图；未命中安全回退原图。
-      protocol.registerFileProtocol('pantry-thumb', (request, callback) => {
-        try {
-          const transferId = new URL(request.url).hostname
-          void managedInlineImageView(transferId)
-            .then(async (media) => {
-              if (!media) {
-                callback({ error: -6 })
-                return
-              }
-              const path = await imagePreview.resolvePreviewPath(transferId, media.view.savedPath)
-              callback(path ? { path } : { error: -6 })
-            })
-            .catch(() => callback({ error: -6 }))
-          return
-        } catch {
-          // fallthrough
-        }
-        callback({ error: -6 })
-      })
-
-      // pantry-sticker://<id> —— 同理，只放行表情库登记过的路径
-      protocol.registerFileProtocol('pantry-sticker', (request, callback) => {
-        try {
-          const id = new URL(request.url).hostname
+      registerPantryProtocols({
+        resolveInlineImage: async (transferId) => {
+          const media = await managedInlineImageView(transferId)
+          return media?.view.savedPath ?? null
+        },
+        resolveThumb: async (transferId) => {
+          const media = await managedInlineImageView(transferId)
+          if (!media) return null
+          return imagePreview.resolvePreviewPath(transferId, media.view.savedPath)
+        },
+        resolveSticker: (id) => {
           const row = stickerRepo?.get(id)
-          if (row && isPathInsideAny(row.path, managedStickerRoots())) {
-            callback({ path: row.path })
-            return
-          }
-        } catch {
-          // fallthrough
+          return row && isPathInsideAny(row.path, managedStickerRoots()) ? row.path : null
+        },
+        resolveAvatar: (hash) => avatarStore.resolvePath(hash),
+        resolveNwtImage: (id) => nwtViewerMedia(id),
+        resolveNwtAvatar: async (uid, digest) => {
+          if (nwt !== nativeNwt) return null
+          return nativeNwt.readAvatar(uid, digest)
         }
-        callback({ error: -6 })
-      })
-
-      // pantry-avatar://asset/<sha256> —— 只映射受管目录中的已校验 WebP，不暴露任意本地路径。
-      protocol.registerFileProtocol('pantry-avatar', (request, callback) => {
-        try {
-          const hash = avatarHashFromUrl(request.url)
-          if (!hash) {
-            callback({ error: -6 })
-            return
-          }
-          void avatarStore
-            .resolvePath(hash)
-            .then((path) => callback(path ? { path } : { error: -6 }))
-            .catch(() => callback({ error: -6 }))
-          return
-        } catch {
-          // fallthrough
-        }
-        callback({ error: -6 })
-      })
-
-      protocol.registerBufferProtocol('pantry-nwt-image', (request, callback) => {
-        const media = nwtViewerMedia(new URL(request.url).hostname)
-        callback(media ? { mimeType: media.mime, data: media.bytes } : { error: -6 })
-      })
-
-      protocol.registerBufferProtocol('pantry-nwt-avatar', (request, callback) => {
-        const photo = parseNwtAvatarUrl(request.url)
-        if (!photo || nwt !== nativeNwt) {
-          callback({ error: -6 })
-          return
-        }
-        void nativeNwt
-          .readAvatar(photo.uid, photo.digest)
-          .then((result) => callback(result ?? { error: -6 }))
-          .catch(() => callback({ error: -6 }))
       })
 
       diagnostics.checkpoint('protocols', 'ready')

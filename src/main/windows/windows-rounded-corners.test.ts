@@ -42,9 +42,9 @@ describe('Windows 窗口圆角', () => {
     expect(supportsWindowsRoundedCorners('linux', '10.0.26300')).toBe(false)
   })
 
-  it('非 Windows 不改写 roundedCorners 选项', () => {
+  it('Linux 关闭系统圆角，macOS 不改写 roundedCorners 选项', () => {
     setPlatform('linux')
-    expect(windowsFramelessRoundedCornersOption()).toEqual({})
+    expect(windowsFramelessRoundedCornersOption()).toEqual({ roundedCorners: false })
     setPlatform('darwin')
     expect(windowsFramelessRoundedCornersOption()).toEqual({})
   })

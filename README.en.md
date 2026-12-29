@@ -16,7 +16,7 @@
 | -------------------------------- | ----------------------------------------------- | ----------------------------------------------- |
 | **Windows 10 or later (64-bit)** | [Installer][win64]                              | —                                               |
 | **UOS 20 / Debian 10 or later**  | DEB [x64][deb64] · [ARM64][debarm]              | AppImage [x64][app64] · [ARM64][apparm]         |
-| **macOS 12 or later**            | DMG [Apple silicon][macarm] · [Intel][macintel] | ZIP [Apple silicon][ziparm] · [Intel][zipintel] |
+| **macOS 13 or later**            | DMG [Apple silicon][macarm] · [Intel][macintel] | ZIP [Apple silicon][ziparm] · [Intel][zipintel] |
 
 **Upgrading from a 1.2.0 beta?** Back up important chats, quit Teahouse and install the stable release manually. The LAN updater skips this upgrade.
 
@@ -31,7 +31,7 @@ For an isolated network, download the package in advance, check its [SHA-256 che
 
 Open the Apple menu and choose **About This Mac**. Choose Apple silicon for an M-series chip or Intel for an Intel processor. Open the DMG and drag Teahouse into Applications.
 
-The Mac builds are unsigned. If macOS blocks the first launch, verify the download source and checksum before choosing **Open Anyway** in **System Settings → Privacy & Security**. On macOS 12, look under **System Preferences → Security & Privacy → General**.
+The Mac builds are unsigned. If macOS blocks the first launch, verify the download source and checksum before choosing **Open Anyway** in **System Settings → Privacy & Security**.
 
 </details>
 

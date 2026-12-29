@@ -58,7 +58,7 @@ Terminate the launcher with `Ctrl+C`.
 
 ## Hard constraints
 
-Teahouse targets Windows 10 and later, current Linux desktops, and macOS 12 and later. Preserve these constraints:
+Teahouse targets Windows 10 and later, current Linux desktops, and macOS 13 and later. Preserve these constraints:
 
 1. **Electron stays at the current npm `latest`, currently `45.8.2`.** When upgrading, pin the same exact version in `package.json`, `build.electronVersion`, and the `.npmrc` `target`; never add a semver range.
 2. **Main and preload code target Node 24** (build target `node22`), matching Electron 45's embedded runtime.

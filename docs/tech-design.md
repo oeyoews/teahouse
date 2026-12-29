@@ -192,14 +192,14 @@ src/
 #### 3.1.2 采集与主进程授权
 
 1. 请求到达仅展示身份与同意/拒绝；用户进入选屏后才枚举 `screen` 源与本地缩略图。禁止把源 ID、缩略图、屏幕名称发给远端。选屏和系统权限等待均受请求期限控制。
-2. 主进程将「当前会话 + 受限窗口 webContents + 本地选择的 source」绑定。使用 Electron 22 的 `setDisplayMediaRequestHandler` 配合 `getDisplayMedia({audio:false,video:...})`；仅向已获本次本地确认的窗口授予已选择的屏幕。独立内存 session 的 permission check 默认拒绝；实测 Electron 22 的显示媒体 permission request 为 `media` 且 `mediaTypes=[]`，仅为当前 preparing 角色、已选源、当前主 frame 放行一次，随后 display handler 消费选屏授权。摄像头/麦克风有非空类型并拒绝，无关窗口也拒绝。
+2. 主进程将「当前会话 + 受限窗口 webContents + 本地选择的 source」绑定。使用 `setDisplayMediaRequestHandler` 配合 `getDisplayMedia({audio:false,video:...})`；仅向已获本次本地确认的窗口授予已选择的屏幕。独立内存 session 的 permission check 默认拒绝；Electron 45 的显示媒体 permission request 为 `display-capture` 且 `mediaTypes=['video']`，仅为当前 preparing 角色、已选源、当前主 frame 放行一次，随后 display handler 消费选屏授权。摄像头/麦克风仍走 `media` 并拒绝，无关窗口也拒绝。
 3. 一个会话只创建一个桌面流，width/height 均设 1600 的最大约束，避免 4K 帧进入本地编码前继续维持高分辨率。在本地 renderer 中把视频采样到一个有界 Canvas，用 `toBlob('image/jpeg', quality)` 异步压缩，交由 main 校验再发送。**不循环调用 `desktopCapturer.getSources` 制作全屏缩略图，不在主进程逐帧编码，不把 MediaStream 通过 IPC 克隆。**
 4. 每次有效 next 才采样；前一编码/写出未结束时不启动下一次。迟到编码回调检查会话代次后丢弃。源分辨率/缩放变化时重新计算等比目标尺寸；原屏幕移除或 track ended 就结束，禁止自动切到另一块屏幕。
 5. viewer 主进程在分配、IPC 发送与解码前完成 protocol §8.3 校验；renderer 仅处理本地 JPEG 字节，用 createImageBitmap 解码并核对尺寸，通过 bitmaprenderer 交接位图所有权；该上下文不可用时回退 Canvas 2D，finally 显式 close 位图。只保留当前画布和一个在途位图，不产生逐帧 Blob URL/HTML 图片缓存。放大只能放大收到的像素，不能恢复压缩丢失的文字细节。
 
 保持 sandbox/contextIsolation、无 Node integration、导航拦截和严格 CSP。远端只提供有界 JPEG 字节，不作为页面、脚本或 URL 加载；接收画面使用本地 Blob 解码和 Canvas 显示，禁止添加 `http:`、`https:` 或通配来源。位图交接遵循 [transferFromImageBitmap 的所有权规则](https://developer.mozilla.org/en-US/docs/Web/API/ImageBitmapRenderingContext/transferFromImageBitmap)。`video.srcObject` 已在真实 Electron 合成源验证，无须扩大现有 CSP。
 
-官方依据：[Electron 22 桌面采集](https://github.com/electron/electron/blob/v22.3.27/docs/api/desktop-capturer.md)、[显示媒体请求处理](https://github.com/electron/electron/blob/v22.3.27/docs/api/session.md#sessetdisplaymediarequesthandlerhandler)。接口存在不等于目标桌面持续采集已通过。
+官方依据：[Electron 桌面采集](https://www.electronjs.org/docs/latest/api/desktop-capturer)、[显示媒体请求处理](https://www.electronjs.org/docs/latest/api/session#sessetdisplaymediarequesthandlerhandler)。接口存在不等于目标桌面持续采集已通过。
 
 #### 3.1.3 当前参数与负载
 
