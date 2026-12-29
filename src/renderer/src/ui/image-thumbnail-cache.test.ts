@@ -47,8 +47,9 @@ describe('聊天图片近视口缩略图', () => {
     expect(mainSource).toContain(
       "(await imagePreview.inspectInlinePath(staged)) ? 'image' : 'file'"
     )
-    expect(mainSource).toContain("protocol.registerFileProtocol('pantry-img'")
-    expect(mainSource).toContain("protocol.registerFileProtocol('pantry-thumb'")
+    expect(mainSource).toContain('registerPantryProtocols(')
+    expect(mainSource).toContain('resolveInlineImage:')
+    expect(mainSource).toContain('resolveThumb:')
     expect(
       mainSource.match(/managedInlineImageView\(transferId\)/g)?.length ?? 0
     ).toBeGreaterThanOrEqual(6)

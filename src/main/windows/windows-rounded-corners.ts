@@ -16,10 +16,11 @@ export function supportsWindowsRoundedCorners(
   return platform === 'win32' && windowsBuildNumber(osRelease) >= WINDOWS_11_BUILD
 }
 
-/** 无边框窗口在 Windows 上显式开关圆角；其它平台沿用系统默认。 */
+/** 无边框窗口显式开关圆角：Windows 跟系统版本，Linux 保持自绘 8px 边角。 */
 export function windowsFramelessRoundedCornersOption():
   | { roundedCorners: boolean }
   | Record<string, never> {
+  if (process.platform === 'linux') return { roundedCorners: false }
   if (process.platform !== 'win32') return {}
   return { roundedCorners: supportsWindowsRoundedCorners() }
 }

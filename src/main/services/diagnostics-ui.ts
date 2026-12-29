@@ -1,11 +1,12 @@
 /// <reference types="electron-vite/node" />
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, shell } from 'electron'
 import { rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import createWorker from './diagnostics-worker?nodeWorker'
 import { IpcChannels, type DiagnosticExportResult } from '../../shared/ipc'
 import { tr } from '../../i18n'
 import { diagnosticSummary, type DiagnosticBundleJob, type DiagnosticsService } from './diagnostics'
+import { showSaveDialog } from '../util/dialog-paths'
 
 async function runWorker(job: DiagnosticBundleJob): Promise<void> {
   const worker = createWorker({ workerData: job })
@@ -49,7 +50,7 @@ export function setupDiagnosticsUi(
     if (busy) return { status: 'busy' }
     busy = true
     try {
-      const pick = await dialog.showSaveDialog(parent, {
+      const pick = await showSaveDialog(parent, {
         title: tr('导出诊断包'),
         defaultPath: join(
           app.getPath('documents'),

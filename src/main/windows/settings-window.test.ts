@@ -152,6 +152,7 @@ describe('设置窗口模态层级', () => {
     openSettingsWindow(parent as never, 100, 'dark')
 
     const instance = electronMock.instances[0]
+    expect(instance.options.roundedCorners).toBe(false)
     instance.handlers.get('ready-to-show')?.()
     instance.webContents.handlers.get('ipc-message')?.({}, 'ui:settings-ready')
     instance.show.mockClear()

@@ -61,7 +61,9 @@ const config: Configuration = {
       CFBundleDisplayName: 'Teahouse',
       CFBundleName: 'Teahouse',
       NSLocalNetworkUsageDescription:
-        'Teahouse uses your local network to find contacts and receive their messages, images and files.'
+        'Teahouse uses your local network to find contacts and receive their messages, images and files.',
+      NSAudioCaptureUsageDescription:
+        'Teahouse uses screen capture for screenshots and local screen sharing.'
     },
     extraResources: [
       { from: 'build/mac/zh_CN.lproj', to: 'zh_CN.lproj' },

@@ -25,6 +25,7 @@ import { RemoteViewService, type RemoteViewDeps } from '../services/remote-view'
 import { LinuxScreenLock } from '../util/linux-screen-lock'
 import { resolveDevRendererUrl } from '../util/renderer-url'
 import { isWaylandSession } from './capture-support'
+import { isDisplayCaptureVideoRequest } from './display-capture-permission'
 import { windowsFramelessRoundedCornersOption } from './windows-rounded-corners'
 
 interface Pending<T> {
@@ -216,7 +217,7 @@ export class RemoteViewWindows {
       }
     })
     this.win = win
-    // Electron 22 将显示媒体上报为 media + 空 mediaTypes；摄像头/麦克风含对应类型。
+    // Electron 45 将屏幕采集上报为 display-capture + mediaTypes=['video']。
     // 权限只给当前已同意的主 frame 一次，随后显示媒体 handler 再绑定具体屏幕。
     mediaSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       const current = this.service?.getState()
@@ -225,9 +226,10 @@ export class RemoteViewWindows {
         contents === win.webContents &&
         details.isMainFrame &&
         details.requestingUrl === win.webContents.getURL() &&
-        permission === 'media' &&
-        Array.isArray((details as Electron.MediaAccessPermissionRequest).mediaTypes) &&
-        (details as Electron.MediaAccessPermissionRequest).mediaTypes!.length === 0 &&
+        isDisplayCaptureVideoRequest(
+          permission,
+          (details as Electron.MediaAccessPermissionRequest).mediaTypes
+        ) &&
         this.grant !== null &&
         !this.mediaPermitUsed &&
         current?.sessionId === state.sessionId &&
