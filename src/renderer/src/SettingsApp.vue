@@ -42,6 +42,11 @@ import { useUpdateStore } from './stores/update'
 import { updateActionLabel, updateProgressHint } from './utils/update-progress'
 import { LANGUAGE_OPTIONS } from '../../shared/i18n'
 import { DEFAULT_TCP_PORT, DEFAULT_UDP_PORT } from '../../shared/protocol'
+import {
+  isLanUpdateMode,
+  normalizeLanUpdateMode,
+  type LanUpdateMode
+} from '../../shared/lan-update'
 import { applyAppearance } from './utils/appearance'
 import { adapterLabelParts, adapterOptions } from './utils/adapter-options'
 import { DEFAULT_APPEARANCE } from '../../shared/appearance'
@@ -207,10 +212,51 @@ const checkingUpdate = ref(false)
 const updateCheckKind = ref<UpdateCheckKind>('idle')
 const updateCheckMsg = ref('')
 const updateHelpText = computed(() =>
-  tr('只从已发现的在线同事中查找同平台更新源，不访问外网；确认后拉取安装包，校验通过后自动安装并重启。')
+  tr(
+    '只从已发现的在线同事中查找同平台更新源，不访问外网；确认后拉取安装包，校验通过后自动安装并重启。'
+  )
 )
 const updateActionBusy = computed(() => checkingUpdate.value || updateStore.busy)
+const lanUpdateMode = computed(() =>
+  settings.value ? normalizeLanUpdateMode(settings.value.lanUpdateMode) : 'auto'
+)
+const LAN_UPDATE_MODE_ICON: Record<LanUpdateMode, string> = {
+  auto: 'refresh',
+  manual: 'search',
+  off: 'x'
+}
+const lanUpdateModeOptions = computed(() =>
+  (['auto', 'manual', 'off'] as const).map((value) => ({
+    value,
+    label:
+      value === 'auto'
+        ? tr('自动发现')
+        : value === 'manual'
+          ? tr('仅手动检测')
+          : tr('关闭内网更新'),
+    icon: LAN_UPDATE_MODE_ICON[value]
+  }))
+)
+function LanUpdateModeLabel(option: { label?: string; icon?: string }) {
+  return h('span', { class: 'lan-update-mode-option' }, [
+    h(PantryIcon, { name: option.icon ?? 'refresh', size: 14 }),
+    h('span', { class: 'lan-update-mode-option-label' }, option.label ?? '')
+  ])
+}
+const lanUpdateCheckDisabled = computed(() => lanUpdateMode.value === 'off')
+async function changeLanUpdateMode(value: LanUpdateMode | null): Promise<void> {
+  if (!isLanUpdateMode(value)) return
+  const mode = value
+  if (normalizeLanUpdateMode(settings.value?.lanUpdateMode) === mode) return
+  await saveApp({ lanUpdateMode: mode })
+  await updateStore.applyLanUpdateMode(mode)
+  if (mode === 'off') {
+    updateCheckKind.value = 'idle'
+    updateCheckMsg.value = ''
+  }
+}
 const updateCheckSummary = computed(() => {
+  if (lanUpdateMode.value === 'off') return tr('已关闭')
   if (checkingUpdate.value) return tr('正在检测')
   if (updateStore.progress.phase === 'requesting' || updateStore.progress.phase === 'waiting') {
     return tr('正在请求')
@@ -222,10 +268,11 @@ const updateCheckSummary = computed(() => {
   if (updateCheckKind.value === 'found') return tr('有新版')
   if (updateCheckKind.value === 'none') return tr('未发现可用的内网更新源')
   if (updateCheckKind.value === 'error') return tr('检测失败')
+  if (lanUpdateMode.value === 'manual') return tr('仅手动检测')
   return tr('未检查')
 })
 async function checkForUpdate(): Promise<void> {
-  if (updateActionBusy.value) return
+  if (lanUpdateCheckDisabled.value || updateActionBusy.value) return
   checkingUpdate.value = true
   updateCheckKind.value = 'checking'
   updateCheckMsg.value = ''
@@ -343,6 +390,24 @@ const avatarModeOptions = computed(() => [
   { label: tr('昵称首字'), value: 'initial' as const },
   { label: tr('自定义头像'), value: 'custom' as const }
 ])
+// 头像背景色改为下拉：选项带色块 + 颜色名称
+const avatarColorOptions = computed(() =>
+  AVATAR_COLORS.map((color, index) => ({
+    label: tr(color.name),
+    value: index,
+    bg: color.bg,
+    fg: color.fg
+  }))
+)
+function AvatarColorLabel(option: { label?: string; bg?: string; fg?: string }) {
+  return h('span', { class: 'avatar-color-option' }, [
+    h('span', {
+      class: 'avatar-color-dot',
+      style: { backgroundColor: option.bg, color: option.fg }
+    }),
+    h('span', { class: 'avatar-color-name' }, option.label ?? '')
+  ])
+}
 const currentSection = computed(
   () => sections.value.find((item) => item.id === section.value) ?? sections.value[0]
 )
@@ -393,6 +458,10 @@ watch(
   },
   { immediate: true }
 )
+watch(lanUpdateMode, (mode, prev) => {
+  if (prev === undefined) return
+  void updateStore.applyLanUpdateMode(mode)
+})
 
 onMounted(async () => {
   stopOpenNetworkSettings = window.pantry.onOpenNetworkSettings(
@@ -653,6 +722,7 @@ async function resetAppSettings(): Promise<void> {
       ...DEFAULT_APPEARANCE,
       showMessagePreview: true,
       allowDirectFileSend: true,
+      lanUpdateMode: 'auto',
       sound: DEFAULT_NOTIFICATION_SOUND,
       sendKey: 'enter',
       captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
@@ -1029,32 +1099,27 @@ async function confirmRemove(cidr: string): Promise<void> {
                   :avatar-hash="avatarHash"
                   :name="nick || tr('茶')"
                 />
-                <NSelect
-                  class="avatar-mode-select"
-                  size="small"
-                  :value="avatarMode"
-                  :options="avatarModeOptions"
-                  :aria-label="tr('头像样式')"
-                  @update:value="changeAvatarMode"
-                />
-                <template v-if="avatarMode !== 'custom'">
-                  <div class="avatar-colors" role="group" :aria-label="tr('头像背景颜色')">
-                    <button
-                      v-for="(color, idx) in AVATAR_COLORS"
-                      :key="color.name"
-                      type="button"
-                      class="color-choice"
-                      :aria-pressed="selectedAvatarColor === idx"
-                      :style="{ backgroundColor: color.bg, color: color.fg }"
-                      :title="tr(color.name)"
-                      :aria-label="tr('头像背景颜色：{0}', { 0: tr(color.name) })"
-                      @click="chooseAvatarColor(idx)"
-                    >
-                      <PantryIcon v-if="selectedAvatarColor === idx" name="check" :size="16" />
-                    </button>
-                  </div>
-                </template>
-                <div v-else class="avatar-picture-actions">
+                <div class="avatar-selects">
+                  <NSelect
+                    class="avatar-mode-select"
+                    size="small"
+                    :value="avatarMode"
+                    :options="avatarModeOptions"
+                    :aria-label="tr('头像样式')"
+                    @update:value="changeAvatarMode"
+                  />
+                  <NSelect
+                    v-if="avatarMode !== 'custom'"
+                    class="avatar-color-select"
+                    size="small"
+                    :value="selectedAvatarColor"
+                    :options="avatarColorOptions"
+                    :render-label="AvatarColorLabel"
+                    :aria-label="tr('头像背景颜色')"
+                    @update:value="chooseAvatarColor"
+                  />
+                </div>
+                <div v-if="avatarMode === 'custom'" class="avatar-picture-actions">
                   <button type="button" :disabled="avatarSaving" @click="pickCustomAvatar">
                     {{ tr('上传图片') }}
                   </button>
@@ -1688,15 +1753,25 @@ async function confirmRemove(cidr: string): Promise<void> {
                 </div>
               </div>
 
-              <!-- 默认只露版本 / 许可 / 内网更新（决议 #90/#171/#225）：面向普通用户的核心信息 -->
+              <!-- 默认只露版本 / 内网更新（决议 #90/#171/#225）：面向普通用户的核心信息 -->
               <dl class="about-rows">
                 <div class="about-row">
                   <dt>{{ tr('版本') }}</dt>
                   <dd class="mono">{{ info?.version ?? '-' }}</dd>
                 </div>
                 <div class="about-row">
-                  <dt>{{ tr('许可') }}</dt>
-                  <dd>GPL-3.0-only</dd>
+                  <dt>{{ tr('更新方式') }}</dt>
+                  <dd>
+                    <NSelect
+                      class="lan-update-mode-select"
+                      size="small"
+                      :value="lanUpdateMode"
+                      :options="lanUpdateModeOptions"
+                      :render-label="LanUpdateModeLabel"
+                      :aria-label="tr('更新方式')"
+                      @update:value="changeLanUpdateMode"
+                    />
+                  </dd>
                 </div>
                 <div class="about-row about-update-row" :class="'is-' + updateCheckKind">
                   <dt>{{ tr('内网更新') }}</dt>
@@ -1721,7 +1796,7 @@ async function confirmRemove(cidr: string): Promise<void> {
                       <button
                         class="ghost compact about-update-action"
                         :class="{ 'is-primary': updateCheckKind === 'found' }"
-                        :disabled="updateActionBusy"
+                        :disabled="updateActionBusy || lanUpdateCheckDisabled"
                         :aria-busy="updateActionBusy"
                         @click="runUpdateAction"
                       >
@@ -1729,7 +1804,10 @@ async function confirmRemove(cidr: string): Promise<void> {
                         <span>{{ updateActionLabelText }}</span>
                       </button>
                     </div>
-                    <small v-if="updateProgressHint(updateStore.progress) || updateCheckMsg">{{
+                    <small v-if="lanUpdateCheckDisabled">{{
+                      tr('内网更新已关闭，请在上方改回自动或手动。')
+                    }}</small>
+                    <small v-else-if="updateProgressHint(updateStore.progress) || updateCheckMsg">{{
                       updateProgressHint(updateStore.progress) || updateCheckMsg
                     }}</small>
                   </dd>
@@ -2092,6 +2170,11 @@ async function confirmRemove(cidr: string): Promise<void> {
   flex: 0 0 auto;
 }
 
+.lan-update-mode-select {
+  width: 176px;
+  flex: 0 0 auto;
+}
+
 .sound-select {
   width: 168px;
 }
@@ -2210,7 +2293,7 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
   line-height: 1.5;
 }
 
-/* 头像编辑器：预览 + 模式切换 + 色板。 */
+/* 头像编辑器：预览 + 模式/颜色下拉同一行。 */
 .avatar-editor {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -2226,56 +2309,80 @@ html[data-theme='dark'] .settings :deep(.n-base-selection__border) {
   font-size: 26px;
 }
 
-.avatar-grid,
-.avatar-colors {
+/* 模式与背景色下拉并排一行，空间不足时换行 */
+.avatar-selects {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.avatar-grid {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: var(--sp-2);
 }
 
-.avatar-choice,
-.color-choice {
+.avatar-color-select {
+  width: 156px;
+  flex: 0 0 auto;
+}
+
+/* 下拉菜单挂到 body，取不到 .settings 的间距变量，这里用固定像素。 */
+:global(.avatar-color-option) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:global(.avatar-color-dot) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+:global(.lan-update-mode-option) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+:global(.lan-update-mode-option .pantry-icon) {
+  flex: none;
+  opacity: 0.82;
+}
+
+:global(.lan-update-mode-option-label) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:global(.avatar-color-name) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar-choice {
   display: grid;
   place-items: center;
   border: none;
   border-radius: var(--avatar-radius);
   padding: 0;
   cursor: pointer;
-}
-
-.avatar-choice {
   grid-template: 100% / 100%;
   width: 100%;
   aspect-ratio: 1;
   font-size: var(--font-lg);
-}
-
-.color-choice {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-
-.avatar-editor .color-choice[aria-pressed='false']:hover:not(:focus-visible) {
-  outline: none;
-  box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.38);
-}
-
-.avatar-editor .color-choice[aria-pressed='true'] {
-  outline: none;
-  outline-offset: 0;
-  box-shadow:
-    0 0 0 2px var(--bg-list),
-    0 0 0 3px rgb(var(--primary-rgb) / 0.52);
-}
-
-.avatar-editor .color-choice[aria-pressed='true']:focus-visible {
-  outline: 2px dashed var(--primary);
-  outline-offset: 3px;
-  box-shadow:
-    0 0 0 2px var(--bg-list),
-    0 0 0 3px rgb(var(--primary-rgb) / 0.52);
 }
 
 .avatar-editor [aria-pressed='false']:hover:not(:focus-visible) {
@@ -3135,9 +3242,17 @@ html[data-theme='dark'] .port-warning-mask {
 }
 
 @media (max-width: 600px) {
-  .avatar-grid,
-  .avatar-colors {
+  .avatar-grid {
     gap: 6px;
+  }
+
+  .avatar-selects {
+    flex-wrap: wrap;
+  }
+
+  .avatar-mode-select,
+  .avatar-color-select {
+    width: 100%;
   }
 }
 

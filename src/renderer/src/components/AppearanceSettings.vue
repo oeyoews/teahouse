@@ -5,6 +5,7 @@ import {
   CHAT_FONT_SIZE_MAX,
   CHAT_FONT_SIZE_MIN,
   DEFAULT_APPEARANCE,
+  isEmptyQuoteStyle,
   isMessageDensity
 } from '../../../shared/appearance'
 import type { SettingsView } from '../../../shared/ipc'
@@ -39,12 +40,24 @@ const densityOptions = computed(() => [
   { label: tr('舒适'), value: 'relaxed' }
 ])
 const fontScaleOptions = [100, 110, 125].map((value) => ({ label: value + '%', value }))
+// 空态摘录（决议 #82 扩展）：关闭 / 混合全部 / 按题材。
+const quoteOptions = computed(() => [
+  { label: tr('不显示'), value: 'none' },
+  { label: tr('全部混合'), value: 'all' },
+  { label: tr('中国古典'), value: 'chineseClassic' },
+  { label: tr('中国近现代'), value: 'chineseModern' },
+  { label: tr('西方'), value: 'western' },
+  { label: tr('东方其他'), value: 'eastern' }
+])
 
 function changeMessageDensity(value: unknown): void {
   if (isMessageDensity(value)) emit('save', { messageDensity: value })
 }
 function changeFontScale(value: unknown): void {
   if (value === 100 || value === 110 || value === 125) emit('save', { fontScale: value })
+}
+function changeQuoteStyle(value: unknown): void {
+  if (isEmptyQuoteStyle(value)) emit('save', { emptyQuoteStyle: value })
 }
 
 function switchTheme(event: KeyboardEvent): void {
@@ -169,6 +182,18 @@ function switchTheme(event: KeyboardEvent): void {
         :virtual-scroll="false"
         :aria-label="tr('界面缩放')"
         @update:value="changeFontScale"
+      />
+    </label>
+    <label class="setting-line">
+      <strong>{{ tr('空态摘录') }}</strong>
+      <NSelect
+        class="control-select"
+        size="small"
+        :value="settings.emptyQuoteStyle ?? DEFAULT_APPEARANCE.emptyQuoteStyle"
+        :options="quoteOptions"
+        :virtual-scroll="false"
+        :aria-label="tr('空态摘录')"
+        @update:value="changeQuoteStyle"
       />
     </label>
   </section>

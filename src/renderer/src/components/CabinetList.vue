@@ -55,7 +55,13 @@ onMounted(() => {
       :aria-current="cabinet.target.kind === 'mine' ? 'page' : undefined"
       @click="cabinet.selectMine()"
     >
-      <span class="mine-icon"><PantryIcon name="cabinet" size="action" /></span>
+      <span class="mine-icon">
+        <PantryIcon
+          name="cabinet"
+          size="action"
+          :open="cabinet.target.kind === 'mine'"
+        />
+      </span>
       <span class="mine-label truncate">{{ tr('我的文件柜') }}</span>
     </button>
 

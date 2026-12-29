@@ -7,8 +7,10 @@ const props = withDefaults(
   defineProps<{
     name: string
     size?: number | keyof typeof iconSizes
+    /** 仅 name="cabinet"：浏览/选中时用 folder-open */
+    open?: boolean
   }>(),
-  { size: 'compact' }
+  { size: 'compact', open: false }
 )
 const pixels = computed(() => (typeof props.size === 'number' ? props.size : iconSizes[props.size]))
 const strokeWidth = computed(() => (pixels.value <= 16 ? 2 : 1.8))
@@ -20,6 +22,7 @@ const strokeWidth = computed(() => (pixels.value <= 16 ? 2 : 1.8))
     :name="name"
     :size="pixels"
     :stroke-width="strokeWidth"
+    :open="name === 'cabinet' ? open : undefined"
   />
   <svg
     v-else

@@ -3,8 +3,10 @@ import {
   DEFAULT_APPEARANCE,
   isAccentColor,
   isChatFontSize,
+  isEmptyQuoteStyle,
   isMessageDensity,
   type AccentColor,
+  type EmptyQuoteStyle,
   type MessageDensity
 } from '../../shared/appearance'
 import { initialLanguage, isLanguage } from '../../i18n'
@@ -15,6 +17,12 @@ import {
   type NotificationSound
 } from '../../shared/notification-sound'
 import { previewCidrImport, type ScanRangeImportOutcome } from '../../shared/cidr'
+import {
+  DEFAULT_LAN_UPDATE_MODE,
+  isLanUpdateMode,
+  normalizeLanUpdateMode,
+  type LanUpdateMode
+} from '../../shared/lan-update'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { isIPv4 } from 'node:net'
@@ -80,6 +88,8 @@ export interface ConfigFile {
   autoLaunch: boolean
   /** 关闭主窗口行为：true=最小化到托盘，false=退出 */
   closeToTray: boolean
+  /** 局域网内网更新策略 */
+  lanUpdateMode: LanUpdateMode
   /** 本机界面语言（决议 #307） */
   language: Language
   /** 深色主题手动切换（决议 #24） */
@@ -90,6 +100,8 @@ export interface ConfigFile {
   chatFontSize: number
   /** 整体界面缩放（百分比） */
   fontScale: 100 | 110 | 125
+  /** 主界面空态摘录风格（决议 #82 扩展）：none 关闭，all 混合全部，其余按题材 */
+  emptyQuoteStyle: EmptyQuoteStyle
   /** 通知横幅是否显示消息正文摘要 */
   showMessagePreview: boolean
   /** 允许私聊直接发送；默认接收目录统一为“保存位置/联系人名称”（群聊不适用直接发送） */
@@ -309,12 +321,14 @@ export function saveAppSettings(
       | 'hideOnCapture'
       | 'autoLaunch'
       | 'closeToTray'
+      | 'lanUpdateMode'
       | 'language'
       | 'theme'
       | 'accentColor'
       | 'messageDensity'
       | 'chatFontSize'
       | 'fontScale'
+      | 'emptyQuoteStyle'
       | 'showMessagePreview'
       | 'allowDirectFileSend'
       | 'fileCabinet'
@@ -353,12 +367,16 @@ export function saveAppSettings(
   if (patch.hideOnCapture !== undefined) state.config.hideOnCapture = patch.hideOnCapture
   if (patch.autoLaunch !== undefined) state.config.autoLaunch = patch.autoLaunch
   if (patch.closeToTray !== undefined) state.config.closeToTray = patch.closeToTray
+  if (isLanUpdateMode(patch.lanUpdateMode)) state.config.lanUpdateMode = patch.lanUpdateMode
   if (isLanguage(patch.language)) state.config.language = patch.language
   if (patch.theme !== undefined) state.config.theme = patch.theme
   if (isAccentColor(patch.accentColor)) state.config.accentColor = patch.accentColor
   if (isMessageDensity(patch.messageDensity)) state.config.messageDensity = patch.messageDensity
   if (isChatFontSize(patch.chatFontSize)) state.config.chatFontSize = patch.chatFontSize
   if (patch.fontScale !== undefined) state.config.fontScale = patch.fontScale
+  if (isEmptyQuoteStyle(patch.emptyQuoteStyle)) {
+    state.config.emptyQuoteStyle = patch.emptyQuoteStyle
+  }
   if (patch.showMessagePreview !== undefined) {
     state.config.showMessagePreview = patch.showMessagePreview
   }
@@ -475,6 +493,7 @@ export function loadAppState(
       hideOnCapture: true,
       autoLaunch: !appVersion.includes('-nwt.'),
       closeToTray: true,
+      lanUpdateMode: DEFAULT_LAN_UPDATE_MODE,
       language: initialLanguage(false, undefined, systemLanguage),
       ...DEFAULT_APPEARANCE,
       showMessagePreview: true,
@@ -565,6 +584,7 @@ export function loadAppState(
   config.hideOnCapture = config.hideOnCapture !== false
   config.autoLaunch = config.autoLaunch !== false
   config.closeToTray = config.closeToTray !== false
+  config.lanUpdateMode = normalizeLanUpdateMode(config.lanUpdateMode)
   config.language = initialLanguage(true, config.language, systemLanguage)
   config.theme = config.theme === 'dark' ? 'dark' : DEFAULT_APPEARANCE.theme
   if (!isAccentColor(config.accentColor)) config.accentColor = DEFAULT_APPEARANCE.accentColor
@@ -575,6 +595,8 @@ export function loadAppState(
     config.fontScale === 110 || config.fontScale === 125
       ? config.fontScale
       : DEFAULT_APPEARANCE.fontScale
+  if (!isEmptyQuoteStyle(config.emptyQuoteStyle))
+    config.emptyQuoteStyle = DEFAULT_APPEARANCE.emptyQuoteStyle
   config.showMessagePreview = config.showMessagePreview !== false
   config.allowDirectFileSend = config.allowDirectFileSend !== false
   // 共享文件柜默认关闭（决议 #271）：老配置缺字段或字段损坏时不得凭空开放任何目录

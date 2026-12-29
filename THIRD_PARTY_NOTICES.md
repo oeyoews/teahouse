@@ -28,7 +28,7 @@
 
 ## 左侧导航图标
 
-左侧导航与文件柜/刷新工具图标通过 npm 依赖 `@lucide/vue@1.96.0` 按需引用 `message-circle`、`users`、`archive`、`refresh-cw`、`settings`，统一显示尺寸与描边。
+左侧导航与文件柜/刷新工具图标通过 npm 依赖 `@lucide/vue@1.96.0` 按需引用 `message-circle`、`users`、`folder`、`folder-open`、`refresh-cw`、`settings`，统一显示尺寸与描边。
 
 - Lucide：<https://github.com/lucide-icons/lucide/tree/1.96.0>，ISC License（部分图形源自 Feather / MIT）
 - 完整版权与许可：[navigation-icons.txt](build/licenses/navigation-icons.txt)，随应用打包到 `licenses/navigation-icons.txt`。

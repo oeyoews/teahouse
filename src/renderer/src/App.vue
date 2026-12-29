@@ -39,6 +39,7 @@ import { useDirectoryStore } from './stores/directory'
 import { useChatStore } from './stores/chat'
 import { useAssistantStore } from './stores/assistant'
 import { useUpdateStore } from './stores/update'
+import { normalizeLanUpdateMode } from '../../shared/lan-update'
 import { updateActionLabel, updateProgressHint } from './utils/update-progress'
 import ListHeading from './components/ListHeading.vue'
 import ConvList from './components/ConvList.vue'
@@ -58,7 +59,7 @@ import type { NetState, PeerView } from '../../shared/ipc'
 import { isPlainEscape } from './utils/escape'
 import AvatarMark from './components/AvatarMark.vue'
 import { useCabinetStore } from './stores/cabinet'
-import { randomQuote } from './utils/quotes'
+import { randomQuote, type Quote } from './utils/quotes'
 import { themeOverrides } from './ui/naive-theme'
 import type { ConversationFilter } from './utils/conversation-list'
 
@@ -315,7 +316,9 @@ function openCabinet(event?: Event): void {
 const updateStore = useUpdateStore()
 const showUpdatePanel = ref(false)
 const updateHelpText = computed(() =>
-  tr('将从内网同平台节点拉取安装包，校验通过后弹出安装向导并完成升级。Linux 会请求一次系统授权。不访问外网。')
+  tr(
+    '将从内网同平台节点拉取安装包，校验通过后弹出安装向导并完成升级。Linux 会请求一次系统授权。不访问外网。'
+  )
 )
 const updateHintLabel = computed(() =>
   updateStore.available
@@ -327,9 +330,7 @@ const updateHintLabel = computed(() =>
 )
 const updateRequestMsg = computed(() => updateProgressHint(updateStore.progress))
 const updateBusy = computed(() => updateStore.busy)
-const updateButtonLabel = computed(() =>
-  updateActionLabel(updateStore.progress, tr('同步更新'))
-)
+const updateButtonLabel = computed(() => updateActionLabel(updateStore.progress, tr('同步更新')))
 function toggleUpdatePanel(event?: Event): void {
   releaseRailFocus(event)
   showUpdatePanel.value = !showUpdatePanel.value
@@ -342,9 +343,39 @@ async function requestUpdatePackage(): Promise<void> {
     /* 进度事件会给出失败原因 */
   }
 }
+const lastAutoPromptVersion = ref<string | null>(null)
+watch(
+  () => normalizeLanUpdateMode(settings.value?.lanUpdateMode),
+  (mode, prev) => {
+    if (prev !== undefined && mode === prev) return
+    void updateStore.applyLanUpdateMode(mode)
+    if (mode !== 'auto') lastAutoPromptVersion.value = null
+  }
+)
+watch(
+  () => updateStore.available,
+  (avail) => {
+    if (normalizeLanUpdateMode(settings.value?.lanUpdateMode) !== 'auto' || !avail) return
+    if (updateBusy.value) return
+    if (lastAutoPromptVersion.value === avail.version) return
+    lastAutoPromptVersion.value = avail.version
+    showUpdatePanel.value = true
+  }
+)
 const inlineTitleBar = info.platform === 'win32' || info.platform === 'linux'
-// 主界面空态随机名言（决议 #82）：组件创建（每次打开软件）时随机一条，纯本地内置
-const quote = ref(randomQuote())
+// 主界面空态随机哲学/文学摘录（决议 #82）：每次打开软件随机一条，纯本地内置；
+// 用户可在「设置 → 外观」关闭或按风格筛选（决议 #82 扩展）。
+const quote = ref<Quote | null>(null)
+function pickQuote(): void {
+  quote.value = randomQuote(settings.value?.emptyQuoteStyle ?? 'all')
+}
+pickQuote()
+watch(
+  () => settings.value?.emptyQuoteStyle,
+  (style, prev) => {
+    if (style !== prev) pickQuote()
+  }
+)
 const naiveTheme = computed(() => (settings.value?.theme === 'dark' ? darkTheme : null))
 const naiveThemeOverrides = computed(() =>
   themeOverrides(settings.value?.theme, settings.value?.accentColor)
@@ -875,7 +906,7 @@ onUnmounted(() => {
           @pointerleave="hideRailHint('cabinet')"
           @click="openCabinet($event)"
         >
-          <RailNavIcon name="cabinet" />
+          <RailNavIcon name="cabinet" :open="tab === 'cabinet'" />
         </button>
         <button
           v-if="assistant.settings.enabled"
@@ -1304,8 +1335,10 @@ onUnmounted(() => {
         </section>
         <div v-else class="empty">
           <PantryBrandLogo :size="60" />
-          <p class="quote">{{ tr(quote.text) }}</p>
-          <p class="quote-author">{{ tr(quote.author) }}</p>
+          <template v-if="quote">
+            <p class="quote">{{ tr(quote.text) }}</p>
+            <p class="quote-author">{{ tr(quote.author) }}</p>
+          </template>
           <div v-if="tab === 'chat' && !history && !searchQuery.trim()" class="empty-actions">
             <NButton secondary @click="findColleague">
               <template #icon><PantryIcon name="contacts" :size="17" /></template>{{ tr('找同事') }}

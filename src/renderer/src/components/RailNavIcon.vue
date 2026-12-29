@@ -2,7 +2,8 @@
 import type { FunctionalComponent } from 'vue'
 import { computed } from 'vue'
 import {
-  Archive,
+  Folder,
+  FolderOpen,
   MessageCircle,
   RefreshCw,
   Settings,
@@ -14,7 +15,6 @@ import AssistantMark from './AssistantMark.vue'
 const icons = {
   chat: MessageCircle,
   contacts: Users,
-  cabinet: Archive,
   refresh: RefreshCw,
   settings: Settings
 } satisfies Record<string, FunctionalComponent<LucideProps>>
@@ -23,8 +23,10 @@ const props = withDefaults(
   defineProps<{
     name: 'chat' | 'contacts' | 'cabinet' | 'assistant' | 'refresh' | 'settings'
     size?: number
+    /** 仅 name="cabinet"：当前页签选中时用 folder-open */
+    open?: boolean
   }>(),
-  { size: 24 }
+  { size: 24, open: false }
 )
 
 const glyph = computed(() => icons[props.name as keyof typeof icons])
@@ -32,6 +34,22 @@ const glyph = computed(() => icons[props.name as keyof typeof icons])
 
 <template>
   <AssistantMark v-if="name === 'assistant'" class="rail-icon" :data-icon="name" :size="size" />
+  <FolderOpen
+    v-else-if="name === 'cabinet' && open"
+    class="rail-icon"
+    data-icon="cabinet"
+    :size="size"
+    :stroke-width="1.5"
+    aria-hidden="true"
+  />
+  <Folder
+    v-else-if="name === 'cabinet'"
+    class="rail-icon"
+    data-icon="cabinet"
+    :size="size"
+    :stroke-width="1.5"
+    aria-hidden="true"
+  />
   <component
     :is="glyph"
     v-else

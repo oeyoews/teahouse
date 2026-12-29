@@ -158,6 +158,26 @@ describe('网卡选择与本机地址公开', () => {
   })
 })
 
+describe('内网更新策略', () => {
+  it('缺省 auto，非法配置回退 auto，合法档位持久化', () => {
+    const state = makeState()
+    const reload = () => loadAppState(directories[0], '0.0.0-test').config
+    expect(reload().lanUpdateMode).toBe('auto')
+    writeFileSync(
+      state.configPath,
+      JSON.stringify({ ...JSON.parse(readFileSync(state.configPath, 'utf8')), lanUpdateMode: 'manual' })
+    )
+    expect(reload().lanUpdateMode).toBe('manual')
+    writeFileSync(
+      state.configPath,
+      JSON.stringify({ ...JSON.parse(readFileSync(state.configPath, 'utf8')), lanUpdateMode: 'nope' })
+    )
+    expect(reload().lanUpdateMode).toBe('auto')
+    saveAppSettings(state, { lanUpdateMode: 'off' })
+    expect(reload().lanUpdateMode).toBe('off')
+  })
+})
+
 describe('内网通兼容选择持久化', () => {
   it('新配置保持未选择；非法值按未选择迁移，显式 false/true 原样保留', () => {
     const state = makeState()

@@ -556,6 +556,13 @@ const english: Record<string, string> = {
   屏幕协助的使用条件: 'Screen assistance requirements',
   已发送: 'Sent',
   恢复默认外观: 'Reset appearance',
+  空态摘录: 'Empty-state quote',
+  不显示: 'Hidden',
+  全部混合: 'All mixed',
+  中国古典: 'Chinese classics',
+  中国近现代: 'Modern Chinese',
+  西方: 'Western',
+  东方其他: 'Other Eastern',
   主题色: 'Accent color',
   雾蓝: 'Mist blue',
   石墨灰: 'Graphite',
@@ -916,14 +923,21 @@ const english: Record<string, string> = {
   '检测失败，请稍后重试。': 'Could not check for updates. Please try again later.',
   检测中: 'Checking…',
   检测内网更新: 'Check network updates',
+  更新方式: 'Update policy',
+  自动发现: 'Automatic',
+  仅手动检测: 'Manual check only',
+  关闭内网更新: 'Off',
+  已关闭: 'Off',
+  '内网更新已关闭，请在上方改回自动或手动。':
+    'LAN updates are off. Switch to automatic or manual above to check again.',
   自定义头像: 'Custom',
   '昵称首字 · {0}': 'Initial · {0}',
   '动物表情 · {0}': 'Animal emoji · {0}',
   'Command + Enter 发送': 'Command + Enter to send',
   'Control + Enter 发送': 'Control + Enter to send',
   关闭: 'Close',
-  '提示音·就绪': 'Ready',
-  '提示音·提醒': 'Attention',
+  提示音·就绪: 'Ready',
+  提示音·提醒: 'Attention',
   全部会话: 'All conversations',
   设置已保存: 'Settings saved',
   已保存: 'Saved',
@@ -1308,7 +1322,6 @@ const english: Record<string, string> = {
   '检测中…': 'Checking…',
   '设置保存失败，请重试。': 'Could not save the setting. Try again.',
   已开启: 'On',
-  已关闭: 'Off',
   开启内网通兼容: 'Enable NeiWangTong compatibility',
   '无法读取剪贴板图片，请重新复制后粘贴。':
     'Could not read the clipboard image. Copy it again before pasting.',
@@ -1761,72 +1774,989 @@ const english: Record<string, string> = {
   打开茶话间: 'Open Teahouse',
   退出: 'Quit',
   '{0} 条未读消息': 'Unread messages: {0}',
+  竹露青: 'Bamboo dew',
+  烟波蓝: 'Misty lake blue',
+  远山靛: 'Distant indigo',
+  藤萝紫: 'Wisteria purple',
+  绛莓红: 'Berry rose',
+  霜叶红: 'Frosted maple',
+  杏子黄: 'Apricot gold',
+  橄榄绿: 'Olive green',
+  云母灰: 'Mica grey',
+  墨池青: 'Ink pool teal',
   茶青: 'Tea green',
-  湖蓝: 'Lake blue',
-  靛蓝: 'Indigo',
-  紫藤: 'Wisteria',
-  莓红: 'Berry',
-  枫红: 'Maple red',
-  杏黄: 'Apricot',
-  橄榄: 'Olive',
-  石墨: 'Graphite',
-  墨青: 'Dark teal',
-  '三人行，必有我师焉。':
-    'When I walk with others, there is always something I can learn from them.',
-  孔子: 'Confucius',
+  '道可道，非常道。': 'The Tao that can be told is not the eternal Tao.',
+  '上善若水，水善利万物而不争。':
+    'The highest good is like water: it benefits all things and does not contend.',
+  '知人者智，自知者明。': 'Knowing others is wisdom; knowing yourself is clarity.',
+  '大巧若拙，大辩若讷。': 'Great skill seems clumsy; great eloquence seems halting.',
+  '祸兮福之所倚，福兮祸之所伏。':
+    'Misfortune is what fortune leans on; fortune is where misfortune hides.',
+  '千里之行，始于足下。': 'A journey of a thousand miles begins with a single step.',
+  '天下难事，必作于易；天下大事，必作于细。':
+    'Hard tasks begin with what is easy; great works begin with small details.',
+  '知足者富，强行者有志。': 'One who is content is rich; one who perseveres has will.',
+  '大方无隅，大器晚成，大音希声，大象无形。':
+    'The great square has no corners; the great vessel is finished late; the great sound is barely heard; the great image has no form.',
+  '为学日益，为道日损。':
+    'In pursuit of learning one gains daily; in pursuit of the Tao one loses daily.',
+  '治大国若烹小鲜。': 'Governing a great state is like cooking a small fish.',
+  '天下莫柔弱于水，而攻坚强者莫之能胜。':
+    'Nothing is softer than water, yet nothing surpasses it in overcoming the hard.',
+  '曲则全，枉则直，洼则盈，敝则新。':
+    'To yield is to be whole; to bend is to be straight; to be hollow is to be filled; to be worn is to be renewed.',
+  '夫唯不争，故天下莫能与之争。':
+    'Because one does not contend, no one in the world can contend with one.',
+  '见素抱朴，少私寡欲。': 'Embrace plainness, hold to simplicity, lessen selfishness and desire.',
+  '甚爱必大费，多藏必厚亡。': 'Excessive love costs dearly; excessive hoarding loses greatly.',
+  '反者道之动，弱者道之用。': 'Return is the movement of the Tao; yielding is its function.',
+  '明道若昧，进道若退。': 'The bright way seems dim; advancing in the way seems to retreat.',
+  '圣人无常心，以百姓心为心。': 'The sage has no fixed mind; the people’s mind is his mind.',
+  '道生一，一生二，二生三，三生万物。':
+    'The Tao gives birth to one, one to two, two to three, and three to the ten thousand things.',
+  '知者不言，言者不知。': 'Those who know do not speak; those who speak do not know.',
+  '天下皆知美之为美，斯恶已。':
+    'When all the world knows beauty as beauty, ugliness has already appeared.',
+  '五色令人目盲，五音令人耳聋。': 'Five colors blind the eye; five tones deafen the ear.',
+  '宠辱若惊，贵大患若身。':
+    'Favor and disgrace are equally startling; treat great trouble as you treat your own body.',
+  '图难于其易，为大于其细。':
+    'Plan for the difficult while it is easy; accomplish the great in its small beginnings.',
+  '江海所以能为百谷王者，以其善下之。':
+    'Rivers and seas rule the valleys because they lie below them.',
+  '信言不美，美言不信。': 'True words are not pretty; pretty words are not true.',
+  '以正治国，以奇用兵，以无事取天下。':
+    'Govern with uprightness, wage war with surprise, win the world by not interfering.',
+  '其安易持，其未兆易谋。':
+    'What is at rest is easy to hold; what has not yet appeared is easy to plan for.',
+  '生而不有，为而不恃，功成而弗居。':
+    'Give birth and do not possess; act and do not claim; succeed and do not dwell on it.',
+  '学而时习之，不亦说乎。': 'To learn and practice what is learned—is that not a joy?',
+  '三人行，必有我师焉。': 'When I walk with others, there is always something to learn from them.',
+  '君子和而不同，小人同而不和。':
+    'The noble person harmonizes without conforming; the petty one conforms without harmonizing.',
+  '己所不欲，勿施于人。': 'Do not impose on others what you do not want for yourself.',
+  '知之者不如好之者，好之者不如乐之者。':
+    'Those who know are not equal to those who love; those who love are not equal to those who delight in it.',
+  '不患人之不己知，患不知人也。':
+    'Do not worry that others do not know you; worry that you do not know others.',
+  '岁寒，然后知松柏之后凋也。':
+    'Only in winter’s cold do we learn that pine and cypress are the last to fade.',
+  '朝闻道，夕死可矣。': 'Hear the way in the morning and one may die content that evening.',
+  '知之为知之，不知为不知，是知也。':
+    'To know what you know and to know what you do not—that is knowledge.',
+  '君子坦荡荡，小人长戚戚。':
+    'The noble person is calm and open; the petty person is always anxious.',
+  '敏而好学，不耻下问。': 'Be quick to learn and not ashamed to ask those below you.',
+  '见贤思齐焉，见不贤而内自省也。':
+    'Seeing the worthy, strive to equal them; seeing the unworthy, look within.',
   '学而不思则罔，思而不学则殆。':
     'Learning without thought is wasted; thought without learning is dangerous.',
-  '千里之行，始于足下。': 'A journey of a thousand miles begins with a single step.',
-  老子: 'Laozi',
+  '温故而知新，可以为师矣。': 'Review the old to learn the new, and you may be a teacher.',
+  '三军可夺帅也，匹夫不可夺志也。':
+    'An army may lose its general; no one can take away a common person’s will.',
+  '不义而富且贵，于我如浮云。': 'Wealth and rank won unjustly are to me as drifting clouds.',
+  '逝者如斯夫，不舍昼夜。': 'Thus it flows on, day and night, never resting.',
+  '君子欲讷于言而敏于行。': 'The noble person is slow to speak and quick to act.',
+  '德不孤，必有邻。': 'Virtue is never alone; it always has neighbors.',
+  '过而不改，是谓过矣。': 'To err and not correct it—that is the real error.',
+  '君子求诸己，小人求诸人。':
+    'The noble person seeks it in themselves; the petty person seeks it in others.',
+  '不患寡而患不均，不患贫而患不安。':
+    'Do not worry about scarcity but about inequality; not about poverty but about instability.',
+  '听其言而观其行。': 'Hear their words and observe their deeds.',
+  '工欲善其事，必先利其器。': 'To do a good job, one must first sharpen one’s tools.',
+  '人无远虑，必有近忧。': 'Without long-range concerns, troubles will soon arrive.',
+  '君子不以言举人，不以人废言。':
+    'Do not promote people for their words, nor dismiss words for the person.',
+  '学如不及，犹恐失之。':
+    'Study as if you could never catch up, as if you feared losing what you have.',
+  '老者安之，朋友信之，少者怀之。':
+    'Bring comfort to the old, trust to friends, and warmth to the young.',
+  '毋意，毋必，毋固，毋我。': 'Avoid conjecture, insistence, rigidity, and self-centeredness.',
+  '君子喻于义，小人喻于利。':
+    'The noble person understands what is right; the petty person understands what is profitable.',
+  '知者不惑，仁者不忧，勇者不惧。':
+    'The wise are not perplexed, the good are not anxious, the brave are not afraid.',
+  '富贵不能淫，贫贱不能移，威武不能屈。':
+    'Neither wealth, poverty nor force can shake an upright person’s resolve.',
+  '得道者多助，失道者寡助。':
+    'One who holds to the way finds many allies; one who abandons it finds few.',
+  '民为贵，社稷次之，君为轻。': 'The people are most important, the state next, the ruler least.',
+  '老吾老，以及人之老；幼吾幼，以及人之幼。':
+    'Treat the elders as your own elders, the young as your own young.',
+  '生于忧患，死于安乐。': 'Life comes from hardship; death from ease.',
+  '天时不如地利，地利不如人和。':
+    'Favorable timing is less than favorable terrain; favorable terrain is less than harmony among people.',
+  '穷则独善其身，达则兼善天下。': 'In hardship, perfect yourself; in success, better the world.',
+  '尽信书，则不如无书。': 'To trust books entirely is worse than having none.',
+  '人皆可以为尧舜。': 'Anyone can become a Yao or a Shun.',
+  '大人者，不失其赤子之心者也。': 'The great person never loses the heart of a child.',
+  '天将降大任于是人也，必先苦其心志。':
+    'When heaven is about to lay a great charge on someone, it first torments their will.',
+  '爱人者，人恒爱之；敬人者，人恒敬之。':
+    'Those who love are always loved; those who respect are always respected.',
+  '吾生也有涯，而知也无涯。': 'Our life has limits, but knowledge has none.',
+  '天地与我并生，而万物与我为一。':
+    'Heaven and earth were born with me; the ten thousand things and I are one.',
+  '相濡以沫，不如相忘于江湖。':
+    'Better to forget each other in the rivers and lakes than to moisten each other in a drying puddle.',
+  '井蛙不可以语于海者，拘于虚也。':
+    'You cannot speak of the sea to a well-frog; it is bound by its hollow.',
+  '人生天地之间，若白驹之过隙。':
+    'Life between heaven and earth is like a white colt glimpsed through a crack.',
+  '至人无己，神人无功，圣人无名。':
+    'The perfected person has no self, the spirit-person no merit, the sage no name.',
+  '天地有大美而不言。': 'Heaven and earth have great beauty and say nothing.',
+  '以无厚入有间，恢恢乎其于游刃必有余地矣。':
+    'Insert what has no thickness into what has space, and the blade moves with ample room.',
+  '大知闲闲，小知间间。':
+    'Great knowledge is broad and at ease; small knowledge is cramped and busy.',
+  '且夫水之积也不厚，则其负大舟也无力。':
+    'If water is not deep, it has no strength to carry a great ship.',
+  '乘物以游心，托不得已以养中。':
+    'Ride on things to let the mind wander; entrust yourself to the inevitable to nourish what is within.',
+  '昔者庄周梦为蝴蝶。': 'Once Zhuang Zhou dreamed he was a butterfly.',
+  '夏虫不可以语于冰者，笃于时也。':
+    'You cannot speak of ice to a summer insect; it is bound by its season.',
+  '举世誉之而不加劝，举世非之而不加沮。':
+    'Praise from all the world does not make one strive harder; blame does not make one falter.',
+  '小知不及大知，小年不及大年。':
+    'Small knowledge cannot reach great knowledge; a short life cannot reach a long one.',
+  '君子之交淡若水，小人之交甘若醴。':
+    'The friendship of noble people is plain as water; that of petty people is sweet as wine.',
+  '相视而笑，莫逆于心。': 'They looked at each other and smiled, understanding without a word.',
+  '至乐无乐，至誉无誉。': 'The highest joy is no joy; the highest honor is no honor.',
+  '不积跬步，无以至千里。': 'Without small steps, there is no journey of a thousand miles.',
+  '青，取之于蓝，而青于蓝。': 'Blue is drawn from the indigo plant, yet is bluer than indigo.',
+  '天行有常，不为尧存，不为桀亡。':
+    'Heaven moves with constancy; it does not persist for a Yao nor perish for a Jie.',
+  '君子博学而日参省乎己。': 'The noble person learns widely and examines themselves daily.',
+  '锲而舍之，朽木不折；锲而不舍，金石可镂。':
+    'Carve and give up, and even rotten wood will not break; carve without giving up, and metal and stone can be engraved.',
+  '蓬生麻中，不扶而直。': 'Fleabane growing among hemp stands straight without support.',
+  '学莫便乎近其人。': 'Nothing makes learning easier than drawing near good people.',
+  '兼相爱，交相利。': 'Love one another universally and benefit one another.',
+  '志不强者智不达。': 'Where the will is not strong, wisdom does not reach.',
+  '法不阿贵，绳不挠曲。':
+    'Law does not flatter the noble; the plumb line does not bend for the crooked.',
+  '千里之堤，溃于蚁穴。': 'A dike of a thousand miles may collapse from an ant hole.',
+  '世异则事异，事异则备变。':
+    'When times change, affairs change; when affairs change, preparations must change.',
+  '兵者，国之大事，死生之地，存亡之道。':
+    'War is a grave affair of the state, the ground of life and death.',
+  '上兵伐谋，其次伐交。': 'The best strategy attacks plans; the next best attacks alliances.',
+  '知己知彼，百战不殆。':
+    'Know the enemy and know yourself, and you need not fear a hundred battles.',
+  '不战而屈人之兵，善之善者也。': 'To subdue the enemy without fighting is the highest excellence.',
+  '兵无常势，水无常形。': 'Troops have no fixed form, as water has no constant shape.',
   '天行健，君子以自强不息。':
     'As heaven moves tirelessly, so should we strive to improve ourselves.',
-  '《周易》': 'I Ching',
-  '不积跬步，无以至千里。': 'Without small steps, there is no journey of a thousand miles.',
-  荀子: 'Xunzi',
-  '海内存知己，天涯若比邻。': 'A true friend makes even the farthest horizon feel close.',
-  王勃: 'Wang Bo',
-  '长风破浪会有时，直挂云帆济沧海。':
-    'One day I will ride the wind and waves, and sail across the vast sea.',
-  李白: 'Li Bai',
-  '会当凌绝顶，一览众山小。': 'From the highest peak, all other mountains will seem small.',
-  杜甫: 'Du Fu',
-  '读书破万卷，下笔如有神。': 'Read ten thousand books, and your words will flow as if inspired.',
-  '纸上得来终觉浅，绝知此事要躬行。':
-    'What is learned from books remains incomplete until put into practice.',
-  陆游: 'Lu You',
-  '业精于勤，荒于嬉；行成于思，毁于随。': 'Diligence brings mastery; thought guides action.',
-  韩愈: 'Han Yu',
-  '宝剑锋从磨砺出，梅花香自苦寒来。':
-    'A sword is sharpened by grinding; plum blossoms gain their fragrance from bitter cold.',
-  '《警世贤文》': 'Words of Wisdom',
-  '谁言寸草心，报得三春晖。': 'How can a blade of grass repay the warmth of spring?',
-  孟郊: 'Meng Jiao',
-  '路漫漫其修远兮，吾将上下而求索。': 'The road ahead is long; I will keep searching far and wide.',
-  屈原: 'Qu Yuan',
-  '富贵不能淫，贫贱不能移，威武不能屈。':
-    "Neither wealth, poverty nor force can shake an upright person's resolve.",
-  孟子: 'Mencius',
-  '人生自古谁无死，留取丹心照汗青。':
-    'All lives must end; let a loyal heart be remembered in history.',
-  文天祥: 'Wen Tianxiang',
-  '落红不是无情物，化作春泥更护花。': 'Fallen blossoms become soil that nourishes new flowers.',
-  龚自珍: 'Gong Zizhen',
-  '千淘万漉虽辛苦，吹尽狂沙始到金。': 'Only after countless siftings is the gold revealed.',
-  刘禹锡: 'Liu Yuxi',
+  '地势坤，君子以厚德载物。':
+    'As the earth is receptive, so should we carry the world with generous virtue.',
+  '穷则变，变则通，通则久。': 'When exhausted, change; changed, it flows; flowing, it endures.',
+  '二人同心，其利断金。': 'When two hearts are one, their strength can cut metal.',
+  '君子以独立不惧，遁世无闷。':
+    'The noble person stands alone without fear and withdraws without resentment.',
+  '大道之行也，天下为公。': 'When the great way prevails, the world is shared by all.',
+  '玉不琢，不成器；人不学，不知道。':
+    'Uncut jade does not become a vessel; untaught people do not know the way.',
+  '礼尚往来。往而不来，非礼也。':
+    'Propriety favors reciprocity; to give and receive nothing back is not propriety.',
+  '学然后知不足，教然后知困。':
+    'Learn, and you know your lack; teach, and you know your difficulty.',
+  '独学而无友，则孤陋而寡闻。': 'To study alone without friends is to be narrow and uninformed.',
+  '博学之，审问之，慎思之，明辨之，笃行之。':
+    'Learn broadly, inquire carefully, think deeply, discern clearly, and practice earnestly.',
+  '凡事预则立，不预则废。': 'With preparation things succeed; without it they fail.',
+  '行远自迩，登高自卑。': 'To go far, start near; to climb high, start low.',
+  '苟日新，日日新，又日新。': 'If you can renew yourself one day, renew daily, and renew again.',
+  '修身、齐家、治国、平天下。':
+    'Cultivate yourself, order your family, govern the state, and bring peace to the world.',
+  '物格而后知至，知至而后意诚。':
+    'Things investigated, knowledge reaches its end; knowledge complete, the will becomes sincere.',
+  '知行合一。': 'Knowing and acting are one.',
+  '心即理也。': 'The mind itself is principle.',
+  '破山中贼易，破心中贼难。':
+    'It is easy to defeat bandits in the mountains, hard to defeat the bandit in the heart.',
+  '此心光明，亦复何言。': 'This heart is bright—what more is there to say?',
+  '你未看此花时，此花与汝心同归于寂。':
+    'Before you looked at this flower, it and your mind were both at rest.',
+  '读书之法，在循序而渐进，熟读而精思。':
+    'Read in order and by degrees, read until familiar, and think with care.',
+  '为学之道，莫先于穷理；穷理之要，必在于读书。':
+    'Learning begins with exhausting principle, and that begins with reading.',
+  '应无所住而生其心。': 'Let the mind arise without dwelling anywhere.',
+  '一切有为法，如梦幻泡影。':
+    'All conditioned things are like a dream, an illusion, a bubble, a shadow.',
+  '一花一世界，一叶一如来。': 'One flower, one world; one leaf, one Buddha.',
+  '色即是空，空即是色。': 'Form is emptiness; emptiness is form.',
+  '心无挂碍，无有恐怖。': 'With no hindrance in the mind, there is no fear.',
+  '为天地立心，为生民立命，为往圣继绝学，为万世开太平。':
+    'Set a heart for heaven and earth, a purpose for the people, continue the lost learning of the sages, and open peace for all ages.',
+  '学贵心悟，守旧无功。': 'Learning values inner awakening; clinging to the old achieves nothing.',
+  '人固有一死，或重于泰山，或轻于鸿毛。':
+    'All people must die: some deaths weigh as Mount Tai, others as a feather.',
+  '桃李不言，下自成蹊。': 'Peach and plum trees say nothing, yet a path forms beneath them.',
+  '究天人之际，通古今之变，成一家之言。':
+    'Explore the boundary of heaven and humanity, trace change from past to present, and found a school of thought.',
+  '静以修身，俭以养德。': 'Cultivate yourself in stillness; nourish virtue through thrift.',
+  '非淡泊无以明志，非宁静无以致远。':
+    'Without simplicity no purpose is clear; without stillness no distance is reached.',
+  '鞠躬尽瘁，死而后已。': 'Bend to the task with all your strength until death.',
+  '非学无以广才，非志无以成学。':
+    'Without learning, talent cannot broaden; without resolve, learning cannot succeed.',
+  '志当存高远。': 'Let your aims be high and far.',
+  '人谁无过？过而能改，善莫大焉。': 'Who has no faults? To err and amend is the greatest good.',
+  '居安思危，思则有备，有备无患。':
+    'In safety, think of danger; thinking brings preparation, and preparation brings freedom from harm.',
+  '太上有立德，其次有立功，其次有立言。':
+    'Highest is to establish virtue, next to establish merit, next to establish words.',
+  '多行不义必自毙。': 'Whoever multiplies injustice will bring ruin on themselves.',
+  '前事不忘，后事之师。': 'The past remembered is the teacher of what follows.',
+  '我与我周旋久，宁作我。': 'I have wrestled with myself long enough; I would rather be myself.',
+  '会心处不必在远。': 'Where the heart finds understanding, it need not be far away.',
+  '宠辱不惊，闲看庭前花开花落。':
+    'Undisturbed by favor or disgrace, watch the flowers bloom and fall before the courtyard.',
+  '径路窄处，留一步与人行。': 'Where the path is narrow, leave a step for others to pass.',
+  '心体光明，暗室中有青天。': 'With a bright heart, even a dark room holds blue sky.',
+  '势利纷华，不近者为洁，近之而不染者尤洁。':
+    'To stay away from worldly glitter is clean; to touch it and stay unstained is cleaner still.',
+  '大事难事看担当，逆境顺境看襟度。':
+    'Great and hard tasks reveal responsibility; adversity and ease reveal breadth of heart.',
+  '静坐常思己过，闲谈莫论人非。':
+    'Sitting quietly, think of your own faults; talking idly, do not discuss others’ errors.',
+  '大着肚皮容物，立定脚跟做人。':
+    'Be broad enough to hold things; plant your feet firmly to be a person.',
+  '仓廪实而知礼节，衣食足而知荣辱。':
+    'When granaries are full, people learn propriety; when food and clothes suffice, they learn honor.',
+  '一年之计，莫如树谷；十年之计，莫如树木。':
+    'Plan one year ahead, plant grain; plan ten years ahead, plant trees.',
+  '礼义廉耻，国之四维。':
+    'Propriety, righteousness, integrity and shame are the four pillars of a state.',
+  '疑今者察之古，不知来者视之往。':
+    'Doubt the present and examine the past; not knowing what comes, look at what has gone.',
+  '塞翁失马，焉知非福。': 'When the old man lost his horse, who could say it was not a blessing?',
+  '临河而羡鱼，不如归家织网。': 'Rather than envy the fish in the river, go home and weave a net.',
+  '流水不腐，户枢不蠹。': 'Running water does not rot; a door hinge is never worm-eaten.',
+  '察己则可以知人，察今则可以知古。':
+    'Examine yourself and you understand others; examine today and you understand the past.',
+  '天地无全功，圣人无全能。':
+    'Heaven and earth have no perfect work; sages have no perfect ability.',
+  '生非贵之所能存，身非爱之所能厚。':
+    'Life is not preserved by prizing it; the body is not enriched by doting on it.',
+  '欲多则心散，心散则志衰。':
+    'Too many desires scatter the mind; a scattered mind weakens the will.',
+  '读书百遍，其义自见。': 'Read a hundred times, and its meaning shows itself.',
+  '勿以恶小而为之，勿以善小而不为。':
+    'Do not do evil because it is small; do not skip good because it is small.',
+  '良药苦口利于病，忠言逆耳利于行。': 'Bitter medicine cures; unwelcome advice improves conduct.',
+  '智者千虑，必有一失；愚者千虑，必有一得。':
+    'A thousand thoughts of the wise may miss once; a thousand of the foolish may hit once.',
+  '不患位之不尊，而患德之不崇。':
+    'Do not worry that your rank is low; worry that your virtue is not high.',
+  '涉浅水者见虾，其颇深者察鱼鳖。':
+    'Wade shallow and you see shrimp; go deeper and you see fish and turtles.',
+  '登山则情满于山，观海则意溢于海。':
+    'Climb a mountain and feeling fills it; gaze at the sea and thought overflows it.',
+  '仰观宇宙之大，俯察品类之盛。':
+    'Look up at the vastness of the cosmos, look down at the abundance of living things.',
+  '天下兴亡，匹夫有责。': 'The rise and fall of the world is the concern of every common person.',
+  '君子之为学，以明道也，以救世也。':
+    'The noble person studies to clarify the way and to save the world.',
+  '有亡国，有亡天下。': 'There is the fall of a dynasty, and there is the fall of a civilization.',
+  '物来顺应，未来不迎，当时不杂，既过不恋。':
+    'Meet things as they come, do not chase the future, do not scatter in the present, do not cling to the past.',
+  '天下古今之庸人，皆以一惰字致败。':
+    'All the mediocre, in every age, fail through one word: sloth.',
+  '家俭则兴，人勤则健。': 'A thrifty house prospers; a diligent person stays strong.',
+  '海纳百川，有容乃大；壁立千仞，无欲则刚。':
+    'The sea admits a hundred rivers; breadth makes it great. A cliff stands a thousand fathoms; freedom from desire makes it firm.',
+  '身无半亩，心忧天下；读破万卷，神交古人。':
+    'Without half an acre, still worry for the world; read ten thousand books and commune with the ancients.',
+  '人无癖不可与交，以其无深情也。':
+    'One who has no passion is not worth befriending, for they lack deep feeling.',
+  '情之所钟，虽丑不嫌。': 'Where affection settles, even ugliness is not disliked.',
+  '人生碌碌，竞短论长，却不道荣枯有数，得失难量。':
+    'We bustle and compare, forgetting that flourishing and withering are fated, and gain and loss cannot be measured.',
+  '观今宜鉴古，无古不成今。':
+    'To read the present, take the past as mirror; without the past there is no present.',
+  '责人之心责己，恕己之心恕人。':
+    'Judge yourself with the severity you use on others, and others with the mercy you grant yourself.',
+  '相识满天下，知心能几人。': 'You may know all the world, yet how many know your heart?',
+  '从善如登，从恶如崩。': 'Following good is like climbing; following evil is like collapsing.',
+  '防民之口，甚于防川。': 'Blocking the people’s mouths is worse than blocking a river.',
+  '欲加之罪，何患无辞。': 'If you want to condemn someone, you will never lack a pretext.',
+  '天网恢恢，疏而不失。': 'Heaven’s net is vast; though wide-meshed, it lets nothing slip.',
+  '知止而后有定，定而后能静。':
+    'Knowing where to stop, one gains stability; stable, one can be calm.',
+  '不迁怒，不贰过。': 'Do not transfer anger; do not repeat a fault.',
+  '君子成人之美，不成人之恶。':
+    'The noble person completes others’ good and does not complete their evil.',
+  '学而不厌，诲人不倦。': 'Never weary of learning, never tire of teaching.',
+  '其身正，不令而行。': 'When one is upright, things get done without orders.',
+  '以直报怨，以德报德。': 'Repay injury with justice, and kindness with kindness.',
+  '君子周而不比，小人比而不周。':
+    'The noble person unites without cliques; the petty person forms cliques without uniting.',
+  '不愤不启，不悱不发。':
+    'Do not enlighten until they strive; do not reveal until they struggle to speak.',
+  '诗可以兴，可以观，可以群，可以怨。':
+    'Poetry can inspire, can observe, can unite, can express grievance.',
+  '世上本没有路，走的人多了，也便成了路。':
+    'At first there was no path; when enough people walk the same way, a path appears.',
+  '从来如此，便对么？': 'It has always been so—but is that right?',
+  '不在沉默中爆发，就在沉默中灭亡。': 'Either break out in silence, or perish in it.',
+  '惟沉默是最高的轻蔑。': 'Silence is the highest contempt.',
+  '真的猛士，敢于直面惨淡的人生，敢于正视淋漓的鲜血。':
+    'The true warrior dares to face a bleak life and look straight at blood.',
+  '唯有民魂是值得宝贵的，唯有它发扬起来，中国才有真进步。':
+    'Only the national soul is precious; only when it flourishes can China truly progress.',
+  '愿中国青年都摆脱冷气，只是向上走。':
+    'May the youth of China shake off the chill and simply move upward.',
+  '时间就是性命，无端的空耗别人的时间，其实是无异于谋财害命的。':
+    'Time is life; wasting another’s time for nothing is little different from robbery and murder.',
+  '人类的悲欢并不相通，我只觉得他们吵闹。':
+    'Human joys and sorrows do not connect; to me they are only noise.',
+  '怕什么真理无穷，进一寸有一寸的欢喜。':
+    'Why fear that truth is endless? Each inch gained is an inch of joy.',
+  '大胆假设，小心求证。': 'Dare to hypothesize; be careful to verify.',
+  '容忍比自由还更重要。': 'Tolerance matters even more than freedom.',
+  '少年智则国智，少年强则国强。':
+    'When the young are wise the nation is wise; when the young are strong the nation is strong.',
+  '人生须知负责任的苦处，才能知道尽责任的乐趣。':
+    'Only one who knows the hardship of responsibility can know its joy.',
+  '古今之成大事业、大学问者，必经过三种之境界。':
+    'All who achieve great works or great learning must pass through three stages.',
+  '青年如初春，如朝日，如百卉之萌动。':
+    'Youth is like early spring, like the morning sun, like the budding of a hundred flowers.',
+  '教育者，养成人格之事业也。': 'Education is the work of forming character.',
+  '独立之精神，自由之思想。': 'An independent spirit and free thought.',
+  '认识你的时代，带领你的时代。': 'Understand your age, and lead your age.',
+  '哲学是对人生的系统反思。': 'Philosophy is systematic reflection on life.',
+  '人不能只有物质生活，还要有精神生活。': 'People need a spiritual life, not only a material one.',
+  '各美其美，美人之美，美美与共，天下大同。':
+    'Appreciate your own beauty, appreciate the beauty of others, let beauties be shared, and the world will be one.',
+  '不完满才是人生。': 'It is imperfection that makes a life.',
+  '人活一世，就像作一首诗，你的成功与失败都是那片片诗情，点点诗意。':
+    'A life is like writing a poem: your successes and failures are all its feeling and imagery.',
+  '慢慢走，欣赏啊。': 'Walk slowly, and take it in.',
+  '人生本来就是一种较广义的艺术。': 'Life itself is an art in a broader sense.',
+  '此身应该做而且能够做的事，就得由此身担当起。':
+    'What this self should and can do, this self must take up.',
+  '不乱于心，不困于情，不畏将来，不念过往。':
+    'Do not let the mind riot, do not be trapped by feeling, do not fear the future, do not dwell on the past.',
+  '你走，我不送你；你来，无论多大风多大雨，我要去接你。':
+    'If you leave, I will not see you off; if you come, I will meet you through any wind or rain.',
+  '人生在世，还不是有时笑笑人家，有时给人家笑笑。':
+    'In this life we sometimes laugh at others, and sometimes give others a laugh.',
+  '围在城里的人想逃出去，城外的人想冲进来。':
+    'Those inside the city want to get out; those outside want to rush in.',
+  '洗一个澡，看一朵花，吃一顿饭，假使你觉得快活，并非全因为澡洗得干净，花开得好，或者菜合你口味，主要因为你心上没有挂碍。':
+    'A bath, a flower, a meal may please you not because they are perfect, but because your heart is unburdened.',
+  '因为懂得，所以慈悲。': 'Because I understand, I am compassionate.',
+  '生命是一袭华美的袍，里面爬满了虱子。': 'Life is a gorgeous robe crawling with lice.',
+  '我行过许多地方的桥，看过许多次数的云，却只爱过一个正当最好年龄的人。':
+    'I have crossed many bridges and seen many clouds, but loved only one person in the best of years.',
+  '雨下给富人，也下给穷人。': 'The rain falls on the rich and on the poor alike.',
+  '生活是种律动，须有光有影，有左有右，有晴有雨。':
+    'Life is a rhythm: it needs light and shadow, left and right, clear weather and rain.',
+  '生命的意义在于付出，在于给予，而不是在于接受，也不是在于争取。':
+    'Life means giving and bestowing, not receiving and taking.',
+  '有了爱就有了一切。': 'With love, one has everything.',
+  '爱在左，同情在右，走在生命路的两旁。':
+    'Love on the left, sympathy on the right, walking along both sides of life’s road.',
+  '人的一切痛苦，本质上都是对自己无能的愤怒。':
+    'All human suffering is at bottom anger at one’s own helplessness.',
+  '我活在世上，无非想要明白些道理，遇见些有趣的事。':
+    'I live only to understand a few truths and meet a few interesting things.',
+  '一个人只拥有此生此世是不够的，他还应该拥有诗意的世界。':
+    'This life alone is not enough; one should also possess a poetic world.',
+  '死是一件不必急于求成的事。': 'Death is not something to be hurried.',
+  '人真正的名字叫做欲望。': 'The true name of man is desire.',
+  '活着就是为了活着本身。': 'To live is to live for living itself.',
+  '没有什么比时间更有说服力了，因为时间无需通知我们就可以改变一切。':
+    'Nothing persuades like time, for it changes everything without telling us.',
+  '岁月不饶人，我亦未曾饶过岁月。': 'Time has not spared me, and I have not spared time.',
+  '文学是可爱的，生活是好玩的。': 'Literature is lovely; life is good fun.',
+  '生命好在无意义，才容得下各自赋予意义。':
+    'Life is good precisely because it is meaningless, leaving room for each of us to give it meaning.',
+  '四方食事，不过一碗人间烟火。':
+    'All the food of the four quarters comes down to one bowl of human warmth.',
+  '所谓父女母子一场，只不过意味着，你和他的缘分就是今生今世不断地在目送他的背影渐行渐远。':
+    'Parent and child are simply fated to watch each other’s backs recede, again and again, in this life.',
+  '读书好比串门儿——隐身的串门儿。': 'Reading is like dropping in on someone—invisibly.',
+  '人间不会有单纯的快乐，快乐总夹带着烦恼和忧虑。':
+    'There is no pure joy in this world; joy always comes with worry and care.',
+  '人最宝贵的东西是生命和心灵，把命照看好，把心安顿好，人生即是圆满。':
+    'The most precious things are life and the heart; tend the one and settle the other, and life is complete.',
+  '我将于茫茫人海中访我唯一灵魂之伴侣。':
+    'In the vast sea of people I will seek my one soul’s companion.',
+  '未经审视的人生不值得过。': 'An unexamined life is not worth living.',
+  '我唯一知道的，就是我一无所知。': 'The only thing I know is that I know nothing.',
+  '认识你自己。': 'Know yourself.',
+  '惊奇是哲学的开端。': 'Wonder is the beginning of philosophy.',
+  '我们一直寻找的，却是自己原本早已拥有的。': 'What we keep seeking is what we already had.',
+  '教育不是灌满一桶水，而是点燃一把火。': 'Education is not filling a bucket but lighting a fire.',
+  '吾爱吾师，吾更爱真理。': 'I love my teacher, but I love truth more.',
+  '人是天生的政治动物。': 'Man is by nature a political animal.',
+  '幸福是灵魂合乎德性的活动。': 'Happiness is the activity of the soul in accordance with virtue.',
+  '我们反复做的事情造就了我们。': 'We are what we repeatedly do.',
+  '朋友是另一个自我。': 'A friend is another self.',
+  '人不能两次踏入同一条河流。': 'No one steps twice into the same river.',
+  '万物流变，无物常驻。': 'All things flow; nothing abides.',
+  '性格即命运。': 'Character is destiny.',
+  '死亡与我们无关：我们在时死不在，死在时我们不在。':
+    'Death is nothing to us: where we are, death is not; where death is, we are not.',
+  '知足者贫亦富，不知足者富亦贫。':
+    'The contented are rich even in poverty; the discontented are poor even in wealth.',
+  '使人不安的不是事情本身，而是人对事情的看法。':
+    'People are disturbed not by things, but by their opinions about things.',
+  '我们能控制的只有自己的判断。': 'Only our own judgments are within our control.',
+  '先对自己说你要成为什么样的人，然后再去做你要做的事。':
+    'First say to yourself what you would be; then do what you have to do.',
+  '你有控制自己心灵的力量，而非外部事件。':
+    'You have power over your mind, not over outside events.',
+  '生活的艺术更像摔跤而非舞蹈。': 'The art of living is more like wrestling than dancing.',
+  '想想你所拥有的一切，若失去会如何悲痛，然后珍惜当下。':
+    'Think of all you have, how you would grieve to lose it—and then cherish it.',
+  '障碍行动的东西反而推进了行动，挡路的东西成了路。':
+    'What obstructs action advances it; what stands in the way becomes the way.',
+  '我们受苦更多来自想象，而非现实。': 'We suffer more in imagination than in reality.',
+  '生命并非短暂，而是我们浪费了太多。':
+    'It is not that life is short, but that we waste much of it.',
+  '幸运眷顾勇敢者。': 'Luck is what happens when preparation meets opportunity.',
+  '我的灵魂不安，直到在你之中找到安宁。': 'My soul is restless until it rests in you.',
+  '什么是时间？无人问我时我知道，有人问我我便茫然。':
+    'What is time? If no one asks, I know; if asked, I cannot say.',
   '我思故我在。': 'I think, therefore I am.',
-  笛卡尔: 'René Descartes',
-  '知识就是力量。': 'Knowledge is power.',
-  培根: 'Francis Bacon',
+  '怀疑是智慧的开端。': 'Doubt is the beginning of wisdom.',
+  '把每个难题尽可能分成细小的部分，逐一解决。':
+    'Divide each difficulty into as many parts as possible and solve them one by one.',
+  '不哭，不笑，不诅咒，只理解。': 'Do not weep, do not laugh, do not curse—understand.',
+  '自由人最少想到死。': 'A free person thinks least of all about death.',
+  '一切美好的事物都同样艰难，也同样稀少。':
+    'All things excellent are as difficult as they are rare.',
+  '人是一根会思考的芦苇。': 'Man is but a reed, the weakest in nature, yet a thinking reed.',
+  '心有其理，理性不知。': 'The heart has its reasons, of which reason knows nothing.',
+  '人类不快乐的唯一原因，是他不知道如何安静地待在房间里。':
+    'All of humanity’s troubles stem from not knowing how to sit quietly in a room.',
+  '这是所有可能世界中最好的世界。': 'This is the best of all possible worlds.',
+  '单子没有窗户。': 'Monads have no windows.',
+  '心灵如白纸，经验在上面书写。': 'The mind is white paper on which experience writes.',
+  '没有理性之光，便无真正的自由。': 'Without the light of reason there is no true freedom.',
+  '理性是激情的奴隶。': 'Reason is the slave of the passions.',
+  '习惯是人生的伟大向导。': 'Custom is the great guide of human life.',
+  '存在即被感知。': 'To be is to be perceived.',
+  '有两样东西令我敬畏：头顶的星空和心中的道德律。':
+    'Two things fill me with awe: the starry sky above and the moral law within.',
+  '要这样行动：永远把人性也当作目的。':
+    'Act so that you always treat humanity as an end, never merely as a means.',
+  '敢于运用你自己的理性。': 'Dare to use your own reason.',
+  '无内容的思想是空的，无概念的直观是盲的。':
+    'Thoughts without content are empty; intuitions without concepts are blind.',
+  '密涅瓦的猫头鹰在黄昏起飞。': 'The owl of Minerva flies at dusk.',
+  '存在的即是合理的。': 'What is real is rational.',
+  '历史是自由意识的进展。': 'History is the progress of the consciousness of freedom.',
+  '同一句格言，从青年口中说出，总不如从老人心中说出那样意味深长。':
+    'The same maxim means far more from an old person who has lived it than from a young one.',
+  '人生在痛苦与无聊之间摇摆。': 'Life swings between suffering and boredom.',
+  '一个人是什么，比一个人有什么更重要。': 'What a person is matters more than what a person has.',
+  '世界是我的表象。': 'The world is my representation.',
+  '那些杀不死我的，使我更强大。': 'What does not kill me makes me stronger.',
+  '与怪物战斗的人，应当小心自己不要成为怪物。':
+    'Whoever fights monsters should see to it that he does not become one.',
+  '每一个不曾起舞的日子，都是对生命的辜负。': 'Every day not spent dancing is a day wasted.',
+  '上帝已死。': 'God is dead.',
+  '人是一根系在动物与超人之间的绳索。':
+    'Man is a rope stretched between the animal and the overman.',
+  '没有事实，只有解释。': 'There are no facts, only interpretations.',
+  '生活只能倒着理解，却必须正着生活。':
+    'Life can only be understood backwards, but it must be lived forwards.',
+  '焦虑是自由的眩晕。': 'Anxiety is the dizziness of freedom.',
+  '哲学家们只是用不同方式解释世界，问题在于改变世界。':
+    'Philosophers have only interpreted the world in various ways; the point is to change it.',
+  '人是一切社会关系的总和。': 'Man is the sum of all social relations.',
+  '相信你自己的思想，相信你内心深处认为对的东西。':
+    'Trust your own thought; trust what is true for you in your private heart.',
+  '大多数人都过着平静绝望的生活。': 'Most people lead lives of quiet desperation.',
+  '我步入丛林，因为我希望生活得有意义。':
+    'I went to the woods because I wished to live deliberately.',
+  '我们这一代最伟大的发现是，人可以通过改变心态来改变人生。':
+    'The greatest discovery of my generation is that people can change their lives by changing their attitudes.',
+  '教育即生活，学校即社会。': 'Education is life; the school is society.',
+  '参差多态乃是幸福的本源。': 'Variety is the source of happiness.',
+  '对爱情的渴望，对知识的追求，对人类苦难不可遏制的同情。':
+    'The longing for love, the search for knowledge, and unbearable pity for the suffering of mankind.',
+  '这个世界的问题在于，愚者夸夸其谈，智者满腹疑虑。':
+    'The trouble with the world is that the stupid are cocksure and the intelligent full of doubt.',
+  '我的语言的界限意味着我的世界的界限。': 'The limits of my language mean the limits of my world.',
+  '对于不可言说之物，必须保持沉默。': 'Whereof one cannot speak, thereof one must be silent.',
+  '向死而生。': 'Being-toward-death.',
+  '语言是存在之家。': 'Language is the house of being.',
+  '人是被抛入世界的。': 'Man is thrown into the world.',
+  '他人即地狱。': 'Hell is other people.',
+  '人是自己选择的结果。': 'Man is the sum of his choices.',
+  '人被判定为自由。': 'Man is condemned to be free.',
+  '存在先于本质。': 'Existence precedes essence.',
+  '真正严肃的哲学问题只有一个，那就是自杀。':
+    'There is but one truly serious philosophical problem: suicide.',
+  '在冬天的深处，我终于明白，我身上有一个不可战胜的夏天。':
+    'In the depth of winter, I finally learned that within me lay an invincible summer.',
+  '必须想象西西弗是幸福的。': 'One must imagine Sisyphus happy.',
+  '反抗，是人存在的唯一方式。': 'Rebellion is the only way for man to exist.',
+  '女人不是天生的，而是后天形成的。': 'One is not born, but rather becomes, a woman.',
+  '哪里有权力，哪里就有反抗。': 'Where there is power, there is resistance.',
+  '奥斯维辛之后，写诗是野蛮的。': 'To write poetry after Auschwitz is barbaric.',
+  '历史的天使面向过去，被风暴吹向未来。':
+    'The angel of history faces the past while a storm drives him into the future.',
+  '爱是一门艺术。': 'Love is an art.',
+  '人的主要任务是使自己诞生。': 'Man’s main task is to give birth to himself.',
+  '那些不记得过去的人，注定要重蹈覆辙。':
+    'Those who cannot remember the past are condemned to repeat it.',
+  '怀疑主义是思想的贞洁。': 'Skepticism is the chastity of the intellect.',
+  '整个西方哲学传统不过是对柏拉图的一系列脚注。':
+    'The European philosophical tradition is a series of footnotes to Plato.',
+  '狼的自由往往是羊的死亡。': 'The freedom of the wolf is often the death of the sheep.',
+  '所有的生命都是在解决问题。': 'All life is problem solving.',
+  '人是悬挂在自己编织的意义之网上的动物。':
+    'Man is an animal suspended in webs of significance he himself has spun.',
+  '人生如钟摆，在痛苦与无聊之间往返。': 'Life is a pendulum swinging between pain and boredom.',
+  '知识分子的职责是说真话。': 'The intellectual’s task is to speak truth.',
+  '人必须拥有混乱，才能生出跳舞的星辰。':
+    'One must still have chaos in oneself to give birth to a dancing star.',
+  '希望是最坏的恶，因为它延长了人的痛苦。':
+    'Hope is the worst of evils, for it prolongs the torments of man.',
+  '自由不是想做什么就做什么，而是不想做什么就可以不做。':
+    'Freedom is not doing what one wants, but not doing what one does not want.',
+  '人是目的，而不是手段。': 'Man is an end, never merely a means.',
+  '人的认识止于经验，而人的信仰超越经验。': 'Knowledge stops at experience; faith goes beyond it.',
+  '未经省察的信仰不值得信仰。': 'A faith that has not been examined is not worth holding.',
+  '一个人的价值，在于他是什么，而不在于他有什么。':
+    'A person’s worth lies in what they are, not what they have.',
+  '人们不是因为事情困难而不敢做，而是因为不敢做，事情才变得困难。':
+    'It is not because things are difficult that we do not dare; it is because we do not dare that they are difficult.',
+  '我们无法选择发生什么，但可以选择如何回应。':
+    'We cannot choose what happens, but we can choose how we respond.',
+  '德行是唯一的善，恶行是唯一的恶。': 'Virtue is the only good, vice the only evil.',
+  '人生的目的在于幸福，而幸福在于合乎德性的生活。':
+    'The goal of life is happiness, and happiness is a life in accordance with virtue.',
+  '一切学问都源于惊奇。': 'All knowledge begins in wonder.',
+  '教育的根是苦的，但其果实是甜的。': 'The roots of education are bitter, but the fruit is sweet.',
+  '最大的无知，是不知道自己无知。': 'The greatest ignorance is not knowing that one is ignorant.',
+  '灵魂的疾病比身体的疾病更难治愈。':
+    'Diseases of the soul are harder to cure than those of the body.',
+  '正义是各得其所。': 'Justice is each person doing their own work.',
+  '理想国不在某处，而在人的心里。': 'The ideal city is not somewhere on earth, but in the heart.',
+  '理性的生活是唯一值得过的生活。': 'The life of reason is the only life worth living.',
+  '顺其自然，接受你不能改变的，改变你能改变的。':
+    'Accept what you cannot change, and change what you can.',
+  '恐惧源于无知。': 'Fear comes from ignorance.',
+  '四假象：种族的、洞穴的、市场的、剧场的。':
+    'Four idols: of the tribe, the cave, the marketplace, and the theatre.',
+  '科学的力量在于认识自然规律，而服从自然才能支配自然。': 'Nature is conquered by obeying it.',
+  '每个人都是自己命运的建筑师。': 'Everyone is the architect of their own fortune.',
+  '人是生而自由的，却无往不在枷锁之中。': 'Man is born free, and everywhere he is in chains.',
+  '人生而平等。': 'All men are born equal.',
+  '怜悯是人的天性。': 'Pity is natural to man.',
+  '社会契约是自由的基础。': 'The social contract is the foundation of freedom.',
+  '专制与自由不能共存。': 'Despotism and freedom cannot coexist.',
+  '权力必须用权力来制约。': 'Power must be checked by power.',
+  '法律的精神在于适度的自由。': 'The spirit of law lies in moderate freedom.',
+  '人生来就有追求幸福的权利。': 'All people are endowed with the right to pursue happiness.',
+  '我不同意你的观点，但我誓死捍卫你说话的权利。':
+    'I disagree with what you say, but will defend to the death your right to say it.',
+  '常识并不平常。': 'Common sense is not so common.',
+  '怀疑是通向真理的第一步。': 'Doubt is the first step toward truth.',
+  '一切可以简化的都应简化，但不能简化到失真。':
+    'Everything should be made as simple as possible, but not simpler.',
   '想象力比知识更重要。': 'Imagination is more important than knowledge.',
-  爱因斯坦: 'Albert Einstein',
-  '天才是百分之一的灵感，加上百分之九十九的汗水。':
-    'Genius is one percent inspiration and ninety-nine percent perspiration.',
-  爱迪生: 'Thomas Edison',
+  '人的价值在于奉献，而不在于索取。':
+    'A person’s value lies in what they give, not in what they take.',
+  '教育就是当一个人把在学校所学全部忘光后剩下的东西。':
+    'Education is what remains after one has forgotten everything learned in school.',
+  '宇宙最不可理解之处，在于它是可以理解的。':
+    'The most incomprehensible thing about the universe is that it is comprehensible.',
   '凡是过往，皆为序章。': "What's past is prologue.",
-  莎士比亚: 'William Shakespeare',
-  '生活就像海洋，只有意志坚强的人才能到达彼岸。':
-    'Life is like an ocean; only a strong will can reach the other shore.',
+  '生存还是毁灭，这是一个值得考虑的问题。': 'To be, or not to be—that is the question.',
+  '全世界是一个舞台，所有的男男女女不过是演员。':
+    'All the world’s a stage, and all the men and women merely players.',
+  '简洁是智慧的灵魂。': 'Brevity is the soul of wit.',
+  '愚人自以为聪明，聪明人才知道自己是愚人。':
+    'The fool thinks himself wise; the wise know themselves fools.',
+  '爱情不是用眼睛，而是用心灵看着的。': 'Love looks not with the eyes, but with the mind.',
+  '有些人生而伟大，有些人成就伟大，有些人被伟大所迫。':
+    'Some are born great, some achieve greatness, and some have greatness thrust upon them.',
+  '走自己的路，让别人去说吧。': 'Follow your own path, and let people talk.',
+  '进入此门者，放弃一切希望。': 'Abandon all hope, you who enter here.',
+  '走远路的人，才能看到远处的风景。': 'Only those who travel far see distant views.',
+  '我们的生活就像旅行，思想是导游者。': 'Our life is a journey, and thought is the guide.',
+  '理论是灰色的，唯生命之树常青。': 'Theory is grey; only the tree of life is evergreen.',
+  '你若失去了财产，只失去一点；若失去了勇气，就什么都失去了。':
+    'Lose wealth and you lose little; lose courage and you lose all.',
+  '读一本好书，就是和许多高尚的人谈话。':
+    'To read a good book is to converse with the noblest of people.',
+  '凡自强不息者，终能得救。': 'Whoever strives with all his might, him we can save.',
+  '有何胜利可言，挺住意味着一切。': 'What victory is there? To endure is everything.',
+  '如果你觉得日常生活很贫乏，不要抱怨它，还是抱怨你自己吧。':
+    'If your daily life seems poor, do not blame it; blame yourself.',
+  '我们需要的书，应该是一把能劈开我们心中冰海的斧子。':
+    'A book must be the axe for the frozen sea within us.',
+  '目的虽有，却无路可循；我们称之为路的，无非是踌躇。':
+    'There is a goal, but no way; what we call a way is hesitation.',
+  '一切障碍都在摧毁我。': 'All obstacles are destroying me.',
+  '真正的发现之旅，不在于寻找新的风景，而在于拥有新的眼光。':
+    'The real voyage of discovery lies not in seeking new landscapes but in having new eyes.',
+  '幸福的岁月，是失去的岁月。': 'The happy years are the lost years.',
+  '包法利夫人就是我。': 'Madame Bovary, c’est moi.',
+  '人的一生中，最光辉的一天是从悲叹与绝望中产生对人生挑战的那一天。':
+    'The brightest day of a life is the day a challenge to life is born from lament and despair.',
+  '世界上最宽阔的是海洋，比海洋更宽阔的是天空，比天空更宽阔的是人的心灵。':
+    'The sea is wide, the sky is wider, and the human heart is wider still.',
+  '被人揭下面具是一种失败，自己揭下面具是一种胜利。':
+    'To be unmasked is a defeat; to unmask yourself is a victory.',
+  '即使在黑暗中，也要相信光。': 'Even in darkness, believe in the light.',
+  '未来属于两种人：思考的人和劳动的人。':
+    'The future belongs to two kinds of people: those who think and those who work.',
+  '不幸是天才的进身之阶。': 'Misfortune is the stepping stone of genius.',
+  '苦难是人生的老师。': 'Suffering is the teacher of life.',
+  '一个人只要强烈地坚持不懈地追求，他就能达到目的。':
+    'Whoever pursues with strong persistence will reach the goal.',
+  '生活不可能像你想象得那么好，但也不会像你想象得那么糟。':
+    'Life is never as good as you imagine, nor as bad.',
+  '世界上只有一种英雄主义，那就是认清生活的真相之后，依然热爱生活。':
+    'There is only one heroism: to see life as it is and still love it.',
+  '从来没有人读书，只有人在书中读自己。':
+    'No one ever reads a book; one reads oneself in the book.',
+  '生活是严酷的，对于那些不甘于平庸的人来说尤其如此。':
+    'Life is stern, especially for those who will not settle for mediocrity.',
+  '幸福的家庭都是相似的，不幸的家庭各有各的不幸。':
+    'Happy families are all alike; every unhappy family is unhappy in its own way.',
+  '人不是美丽才可爱，而是可爱才美丽。':
+    'People are not loved because they are beautiful; they are beautiful because they are loved.',
+  '每个人都想改变世界，却没有人想改变自己。':
+    'Everyone thinks of changing the world, but no one thinks of changing himself.',
+  '幸福的秘诀不在于做你喜欢的事，而在于喜欢你做的事。':
+    'The secret of happiness is not in doing what you like, but in liking what you do.',
+  '要爱具体的人，不要爱抽象的人。': 'Love concrete people, not abstract humanity.',
+  '我只担心一件事，我怕我配不上自己所受的苦难。':
+    'I fear only one thing: that I may not be worthy of my suffering.',
+  '美将拯救世界。': 'Beauty will save the world.',
+  '人是一个谜，需要解开它。': 'Man is a mystery, and it must be unraveled.',
+  '人的一切都应该是美的：面容、衣裳、心灵、思想。':
+    'Everything in a person should be beautiful: face, clothes, soul, and thoughts.',
+  '简洁是天才的姊妹。': 'Brevity is the sister of talent.',
+  '明天，明天，人们都这样安慰自己。': 'Tomorrow, tomorrow—that is how people console themselves.',
+  '书籍是人类进步的阶梯。': 'Books are the ladder of human progress.',
+  '假如生活欺骗了你，不要悲伤，不要心急。': 'If life deceives you, do not grieve, do not fret.',
+  '这是最好的时代，也是最坏的时代。': 'It was the best of times, it was the worst of times.',
+  '永远不要在任何事上向后看。': 'Never look back on anything.',
+  '我们站在上帝脚下，是平等的。': 'We stand equal at the feet of God.',
+  '我就是希斯克利夫。': 'I am Heathcliff.',
+  '心灵自有其所在，能把地狱变天堂，也能把天堂变地狱。':
+    'The mind is its own place, and in itself can make a heaven of hell, a hell of heaven.',
+  '知识就是力量。': 'Knowledge is power.',
+  '读史使人明智，读诗使人灵秀。': 'Histories make men wise; poets make men witty.',
+  '人应当善于思考，而不是忙于事务。':
+    'A person should be apt in thought rather than busy in business.',
+  '真相比小说更离奇。': 'Truth is stranger than fiction.',
+  '让你陷入麻烦的，不是你不知道的事，而是你确信无疑却并非如此的事。':
+    'It is not what you don’t know that gets you into trouble, but what you know for sure that just ain’t so.',
+  '一个人可以被毁灭，但不能被打败。': 'A man can be destroyed but not defeated.',
+  '世界打碎每一个人，之后许多人在破碎处变得更强。':
+    'The world breaks everyone, and afterward many are strong at the broken places.',
+  '我们花两年学说话，却要花几十年学会闭嘴。':
+    'It takes two years to learn to speak and decades to learn to be quiet.',
+  '一流智力的检验标准，是能否在头脑中同时持有两种相反的观念，还能保持运作能力。':
+    'The test of a first-rate intelligence is the ability to hold two opposed ideas in mind at once and still function.',
+  '过去从未消逝，它甚至没有过去。': 'The past is never dead. It’s not even past.',
+  '所有的动物生而平等，但有些动物比其他动物更平等。':
+    'All animals are equal, but some animals are more equal than others.',
+  '谁控制过去就控制未来。': 'Who controls the past controls the future.',
+  '在一个普遍欺骗的时代，说真话是一种革命行为。':
+    'In a time of universal deceit, telling the truth is a revolutionary act.',
+  '一个女人如果要写小说，必须有钱和一间自己的房间。':
+    'A woman must have money and a room of her own if she is to write fiction.',
+  '不必匆忙，不必光芒四射，只需成为自己。':
+    'No need to hurry, no need to sparkle, no need to be anybody but oneself.',
+  '天堂应该是图书馆的模样。': 'I have always imagined that Paradise will be a kind of library.',
+  '时间是组成我的物质。': 'Time is the substance I am made of.',
+  '生命中真正重要的不是你遭遇了什么，而是你记住了什么。':
+    'What matters in life is not what happens to you but what you remember.',
+  '经典是那些你经常听人说“我正在重读”而不是“我正在读”的书。':
+    'A classic is a book people keep saying they are rereading rather than reading.',
+  '人与权力的斗争，就是记忆与遗忘的斗争。':
+    'The struggle of man against power is the struggle of memory against forgetting.',
+  '最沉重的负担压迫着我们，而最沉重的负担同时也是最强盛生命力的影像。':
+    'The heaviest burden crushes us, yet it is also the image of the strongest vitality.',
+  '我不是不爱你，我只是不善于表达。': 'I am not unloving; I am only poor at saying so.',
+  '人生是一场长跑，不在起跑线上定输赢。':
+    'Life is a long race; it is not decided at the starting line.',
+  '我们终此一生，就是要摆脱他人的期待，找到真正的自己。':
+    'Our whole life’s task is to shake off others’ expectations and find our true self.',
+  '每个人的生命都是通向自我的路。': 'Every life is a path toward the self.',
+  '人只应服从自己内心的声音。': 'One should obey only the voice within.',
+  '一个人若是知道自己为什么而活，就可以忍受任何一种生活。':
+    'He who has a why to live can bear almost any how.',
+  '生命是一场注定失败的抗争，而尊严在于抗争本身。':
+    'Life is a struggle doomed to fail, and dignity lies in the struggle itself.',
+  '自由就是自己有选择的权利，并为之承担后果。':
+    'Freedom is the right to choose and to bear the consequences.',
+  '人的一生，就是不断与自己的软弱和解的过程。':
+    'A life is a long reconciliation with one’s own weakness.',
+  '我思故我在，我爱故我在，我痛故我在。':
+    'I think, therefore I am; I love, therefore I am; I suffer, therefore I am.',
+  '人必须每天重新赢得自己的尊严。': 'One must win one’s dignity anew every day.',
+  '生活不是我们活过的日子，而是我们记住的日子。':
+    'Life is not the days we lived, but the days we remember.',
+  '我们都在阴沟里，但仍有人仰望星空。':
+    'We are all in the gutter, but some of us are looking at the stars.',
+  '做你自己，因为别人都有人做了。': 'Be yourself; everyone else is already taken.',
+  '经验是每个人给自己所犯错误取的名字。':
+    'Experience is the name everyone gives to their mistakes.',
+  '生活模仿艺术，远多于艺术模仿生活。': 'Life imitates art far more than art imitates life.',
+  '唯有浅薄的人才不以貌取人。': 'It is only shallow people who do not judge by appearances.',
+  '阅读是通往所有时代的通行证。': 'Reading is the passport to every age.',
+  '真正的自由是能够说“不”。': 'True freedom is the ability to say no.',
+  '一个人如果失去了好奇心，就真的老了。': 'A person grows truly old only when curiosity dies.',
+  '勇气不是没有恐惧，而是克服恐惧。':
+    'Courage is resistance to fear, mastery of fear—not absence of fear.',
+  '希望是醒着的梦。': 'Hope is a waking dream.',
+  '时间是最公正的裁判。': 'Time is the fairest of all judges.',
+  '我们最大的荣耀不在于从不跌倒，而在于每次跌倒后都能站起来。':
+    'Our greatest glory is not in never falling, but in rising every time we fall.',
+  '没有什么比爱更值得付出，也没有什么比爱更需要学习。':
+    'Nothing is more worth giving than love, and nothing needs more learning.',
+  '人是唯一会为自己制造痛苦的动物。': 'Man is the only animal that tortures itself.',
+  '与其诅咒黑暗，不如点燃一支蜡烛。': 'Better to light a candle than to curse the darkness.',
+  '所有的伟大都源于勇敢的开始。': 'All greatness begins with a bold start.',
+  '生活不是等待风暴过去，而是学会在雨中跳舞。':
+    'Life is not about waiting for the storm to pass, but learning to dance in the rain.',
+  '思想自由是一切自由中最宝贵的。': 'Freedom of thought is the most precious of all freedoms.',
+  '我们不是因为年老而停止思考，而是因为停止思考才变老。':
+    'We do not grow old by thinking less; we grow old because we stop thinking.',
+  '简单是终极的复杂。': 'Simplicity is the ultimate sophistication.',
+  '学习永远不会耗尽心智。': 'Learning never exhausts the mind.',
+  '艺术是自然的镜子。': 'Art is the mirror of nature.',
+  '生活是场悲剧，如果你没有把它当作喜剧来演。':
+    'Life is a tragedy when seen in close-up, but a comedy in long-shot.',
+  '我们不是因为事情困难才不敢，而是因为不敢才显得困难。':
+    'We do not dare because things are hard; things are hard because we do not dare.',
+  '自由意味着责任，这就是为什么大多数人害怕它。':
+    'Liberty means responsibility; that is why most people dread it.',
+  '教育不是注满一桶水，而是点燃火焰。':
+    'Education is not the filling of a pail, but the lighting of a fire.',
+  '没有伟大的敌人，就没有伟大的戏剧。': 'Without a great enemy, there is no great drama.',
+  '人生不是等待，而是创造。':
+    'Life is not about finding yourself; life is about creating yourself.',
+  '世界以痛吻我，要我报之以歌。':
+    'The world has kissed my soul with its pain, asking for its return in songs.',
+  '天空没有留下鸟的痕迹，但我已飞过。': 'No trace of wings in the sky, but I have flown.',
+  '你的孩子不是你的孩子。': 'Your children are not your children.',
+  '工作是看得见的爱。': 'Work is love made visible.',
+  '你生而有翼，为何竟愿一生匍匐前行？':
+    'You were born with wings—why prefer to crawl through life?',
+  '今天是你余生的第一天。': 'Today is the first day of the rest of your life.',
+  '生而为人，我很抱歉。': 'I have lost the qualification to be human.',
+  '死不是生的对立面，而是作为生的一部分永存。':
+    'Death is not the opposite of life, but a part of it that endures.',
+  '痛苦是不可避免的，但苦难可以选择。': 'Pain is inevitable; suffering is optional.',
+  '无论你认为自己能，还是不能，你都是对的。': 'Whether you think you can or cannot, you are right.',
+  '宁可做一个不完美的自己，也不要做别人的复制品。':
+    'Better an imperfect self than a copy of another.',
+  '人生不是计划出来的，而是一步一步走出来的。':
+    'Life is not planned out; it is walked step by step.',
+  '每一次挫折都是一次重新认识自己的机会。': 'Every setback is a chance to know yourself anew.',
+  '我们无法改变风的方向，但可以调整帆。': 'We cannot change the wind, but we can adjust the sails.',
+  '一个人真正的财富，是他的朋友。': 'A person’s true wealth is their friends.',
+  '说话是银，沉默是金。': 'Speech is silver; silence is golden.',
+  '一灯能除千年暗，一智能灭万年愚。':
+    'One lamp dispels a thousand years of darkness; one wisdom ends ten thousand years of folly.',
+  '修行不在地处，而在心处。': 'Practice is not a matter of place, but of mind.',
+  '饥来吃饭，困来即眠。': 'When hungry, eat; when tired, sleep.',
+  '春有百花秋有月，夏有凉风冬有雪。':
+    'Spring has flowers, autumn the moon, summer a cool breeze, winter snow.',
+  老子: 'Laozi',
+  孔子: 'Confucius',
+  孟子: 'Mencius',
+  庄子: 'Zhuangzi',
+  荀子: 'Xunzi',
+  墨子: 'Mozi',
+  韩非: 'Han Fei',
+  孙子: 'Sun Tzu',
+  '《周易》': 'I Ching',
+  '《礼记》': 'Book of Rites',
+  '《中庸》': 'Doctrine of the Mean',
+  '《大学》': 'Great Learning',
+  王阳明: 'Wang Yangming',
+  朱熹: 'Zhu Xi',
+  '《金刚经》': 'Diamond Sutra',
+  '《华严经》': 'Avatamsaka Sutra',
+  '《心经》': 'Heart Sutra',
+  张载: 'Zhang Zai',
+  司马迁: 'Sima Qian',
+  诸葛亮: 'Zhuge Liang',
+  '《左传》': 'Zuo Commentary',
+  '《战国策》': 'Intrigues of the Warring States',
+  '《世说新语》': 'A New Account of Tales of the World',
+  洪应明: 'Hong Yingming',
+  '《格言联璧》': 'Coupled Aphorisms',
+  管子: 'Guanzi',
+  '《淮南子》': 'Huainanzi',
+  '《吕氏春秋》': 'Lüshi Chunqiu',
+  '《列子》': 'Liezi',
+  鬼谷子: 'Guiguzi',
+  '《三国志》': 'Records of the Three Kingdoms',
+  刘备: 'Liu Bei',
+  '《史记》': 'Records of the Grand Historian',
+  张衡: 'Zhang Heng',
+  王充: 'Wang Chong',
+  刘勰: 'Liu Xie',
+  王羲之: 'Wang Xizhi',
+  顾炎武: 'Gu Yanwu',
+  曾国藩: 'Zeng Guofan',
+  林则徐: 'Lin Zexu',
+  左宗棠: 'Zuo Zongtang',
+  张岱: 'Zhang Dai',
+  沈复: 'Shen Fu',
+  '《增广贤文》': 'Enlarged Maxims',
+  '《国语》': 'Discourses of the States',
+  鲁迅: 'Lu Xun',
+  胡适: 'Hu Shi',
+  梁启超: 'Liang Qichao',
+  王国维: 'Wang Guowei',
+  陈独秀: 'Chen Duxiu',
+  蔡元培: 'Cai Yuanpei',
+  陈寅恪: 'Chen Yinke',
+  钱穆: 'Qian Mu',
+  冯友兰: 'Feng Youlan',
+  费孝通: 'Fei Xiaotong',
+  季羡林: 'Ji Xianlin',
+  朱光潜: 'Zhu Guangqian',
+  丰子恺: 'Feng Zikai',
+  梁实秋: 'Liang Shiqiu',
+  林语堂: 'Lin Yutang',
+  钱钟书: 'Qian Zhongshu',
+  张爱玲: 'Eileen Chang',
+  沈从文: 'Shen Congwen',
+  老舍: 'Lao She',
+  巴金: 'Ba Jin',
+  冰心: 'Bing Xin',
+  王小波: 'Wang Xiaobo',
+  史铁生: 'Shi Tiesheng',
+  余华: 'Yu Hua',
+  木心: 'Mu Xin',
+  汪曾祺: 'Wang Zengqi',
+  龙应台: 'Lung Ying-tai',
+  杨绛: 'Yang Jiang',
+  周国平: 'Zhou Guoping',
+  徐志摩: 'Xu Zhimo',
+  苏格拉底: 'Socrates',
+  柏拉图: 'Plato',
+  亚里士多德: 'Aristotle',
+  赫拉克利特: 'Heraclitus',
+  伊壁鸠鲁: 'Epicurus',
+  爱比克泰德: 'Epictetus',
+  马可·奥勒留: 'Marcus Aurelius',
+  塞涅卡: 'Seneca',
+  奥古斯丁: 'Augustine',
+  笛卡尔: 'René Descartes',
+  斯宾诺莎: 'Spinoza',
+  帕斯卡: 'Blaise Pascal',
+  莱布尼茨: 'Leibniz',
+  洛克: 'Locke',
+  休谟: 'Hume',
+  贝克莱: 'Berkeley',
+  康德: 'Kant',
+  黑格尔: 'Hegel',
+  叔本华: 'Schopenhauer',
+  尼采: 'Nietzsche',
+  克尔凯郭尔: 'Kierkegaard',
   马克思: 'Karl Marx',
+  爱默生: 'Emerson',
+  梭罗: 'Thoreau',
+  威廉·詹姆斯: 'William James',
+  杜威: 'John Dewey',
+  罗素: 'Bertrand Russell',
+  维特根斯坦: 'Wittgenstein',
+  海德格尔: 'Martin Heidegger',
+  萨特: 'Jean-Paul Sartre',
+  加缪: 'Albert Camus',
+  波伏娃: 'Simone de Beauvoir',
+  福柯: 'Foucault',
+  阿多诺: 'Adorno',
+  本雅明: 'Benjamin',
+  弗洛姆: 'Erich Fromm',
+  桑塔亚那: 'Santayana',
+  怀特海: 'Whitehead',
+  以赛亚·伯林: 'Isaiah Berlin',
+  波普尔: 'Popper',
+  卡西尔: 'Cassirer',
+  萨义德: 'Edward Said',
+  芝诺: 'Zeno',
+  斯多葛学派: 'Stoicism',
+  培根: 'Francis Bacon',
+  塞勒斯特: 'Sallust',
+  卢梭: 'Rousseau',
+  孟德斯鸠: 'Montesquieu',
+  杰斐逊: 'Jefferson',
+  伏尔泰: 'Voltaire',
+  狄德罗: 'Diderot',
+  爱因斯坦: 'Albert Einstein',
+  莎士比亚: 'William Shakespeare',
+  但丁: 'Dante',
+  塞万提斯: 'Cervantes',
+  歌德: 'Goethe',
+  里尔克: 'Rilke',
+  卡夫卡: 'Kafka',
+  普鲁斯特: 'Proust',
+  福楼拜: 'Flaubert',
+  雨果: 'Victor Hugo',
+  巴尔扎克: 'Balzac',
+  司汤达: 'Stendhal',
+  莫泊桑: 'Maupassant',
+  罗曼·罗兰: 'Romain Rolland',
+  托尔斯泰: 'Tolstoy',
+  陀思妥耶夫斯基: 'Dostoevsky',
+  契诃夫: 'Chekhov',
+  屠格涅夫: 'Turgenev',
+  高尔基: 'Gorky',
+  普希金: 'Pushkin',
+  狄更斯: 'Dickens',
+  夏洛蒂·勃朗特: 'Charlotte Brontë',
+  艾米莉·勃朗特: 'Emily Brontë',
+  弥尔顿: 'Milton',
+  马克·吐温: 'Mark Twain',
+  海明威: 'Hemingway',
+  菲茨杰拉德: 'Fitzgerald',
+  福克纳: 'Faulkner',
+  奥威尔: 'Orwell',
+  伍尔夫: 'Virginia Woolf',
+  博尔赫斯: 'Borges',
+  马尔克斯: 'García Márquez',
+  卡尔维诺: 'Calvino',
+  昆德拉: 'Kundera',
+  塞林格: 'Salinger',
+  黑塞: 'Hermann Hesse',
+  别尔嘉耶夫: 'Berdyaev',
+  王尔德: 'Oscar Wilde',
+  达·芬奇: 'Leonardo da Vinci',
+  萧伯纳: 'Bernard Shaw',
+  叶芝: 'W. B. Yeats',
+  易卜生: 'Ibsen',
+  泰戈尔: 'Tagore',
+  纪伯伦: 'Kahlil Gibran',
+  鲁米: 'Rumi',
+  印度谚语: 'Indian proverb',
+  太宰治: 'Osamu Dazai',
+  村上春树: 'Haruki Murakami',
+  日本谚语: 'Japanese proverb',
+  松下幸之助: 'Konosuke Matsushita',
+  稻盛和夫: 'Kazuo Inamori',
+  阿拉伯谚语: 'Arabic proverb',
+  东方谚语: 'Eastern proverb',
+  '《六祖坛经》': 'Platform Sutra',
+  禅宗谚语: 'Zen saying',
+  无门慧开: 'Wumen Huikai',
   开心: 'Happy',
   大笑: 'Laughing',
   露齿笑: 'Grinning',

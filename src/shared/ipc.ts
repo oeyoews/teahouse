@@ -10,7 +10,7 @@ import type {
   NwtView
 } from './nwt'
 import type { Language, SystemMessage } from './i18n'
-import type { AccentColor, MessageDensity } from './appearance'
+import type { AccentColor, EmptyQuoteStyle, MessageDensity } from './appearance'
 import type { ScanRangeImportOutcome } from './cidr'
 import type { NotificationSound } from './notification-sound'
 // IPC 契约：main 与 renderer 之间唯一的对话词汇表（tech-design §4）。
@@ -23,6 +23,7 @@ import type {
   ShareMode,
   TransferFailureReason
 } from './protocol'
+import type { LanUpdateMode } from './lan-update'
 import type { ShareSort } from './share-sort'
 import type { PkGame, PkRefView } from './pk'
 import type {
@@ -328,6 +329,8 @@ export interface PeerView {
 }
 
 /** 局域网自更新：当前可用的更新源（决议 #166）；无更新源时主进程返回 null。 */
+export type { LanUpdateMode } from './lan-update'
+
 export interface UpdateAvailability {
   /** 来源节点 nodeId */
   nodeId: string
@@ -755,12 +758,16 @@ export interface SettingsView {
   hideOnCapture: boolean
   autoLaunch: boolean
   closeToTray: boolean
+  /** 局域网内网更新：auto 被动发现，manual 仅关于页检测，off 关闭 */
+  lanUpdateMode: LanUpdateMode
   language: Language
   theme: 'light' | 'dark'
   accentColor: AccentColor
   messageDensity: MessageDensity
   chatFontSize: number
   fontScale: 100 | 110 | 125
+  /** 主界面空态摘录风格（决议 #82 扩展）：none 关闭 */
+  emptyQuoteStyle: EmptyQuoteStyle
   showMessagePreview: boolean
   /** 是否允许私聊直接发送；默认接收落点为“保存位置/联系人名称”。 */
   allowDirectFileSend: boolean
@@ -933,12 +940,14 @@ export interface AppSettingsPatch {
   hideOnCapture?: boolean
   autoLaunch?: boolean
   closeToTray?: boolean
+  lanUpdateMode?: LanUpdateMode
   language?: Language
   theme?: SettingsView['theme']
   accentColor?: AccentColor
   messageDensity?: MessageDensity
   chatFontSize?: number
   fontScale?: SettingsView['fontScale']
+  emptyQuoteStyle?: EmptyQuoteStyle
   showMessagePreview?: boolean
   allowDirectFileSend?: boolean
   sound?: SettingsView['sound']

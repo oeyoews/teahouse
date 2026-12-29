@@ -28,7 +28,7 @@ Teahouse bundles a subset of Twemoji SVG artwork for built-in avatars and cross-
 
 ## Navigation icons
 
-The left navigation and cabinet/refresh tool icons import `message-circle`, `users`, `archive`, `refresh-cw` and `settings` on demand via `@lucide/vue@1.96.0`, with a shared display size and stroke weight.
+The left navigation and cabinet/refresh tool icons import `message-circle`, `users`, `folder`, `folder-open`, `refresh-cw` and `settings` on demand via `@lucide/vue@1.96.0`, with a shared display size and stroke weight.
 
 - Lucide: <https://github.com/lucide-icons/lucide/tree/1.96.0>, ISC License (some artwork originates from Feather / MIT)
 - Full copyright and license notices: [navigation-icons.txt](build/licenses/navigation-icons.txt), bundled as `licenses/navigation-icons.txt`.

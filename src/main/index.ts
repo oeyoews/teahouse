@@ -5,6 +5,7 @@ import {
   DEFAULT_APPEARANCE,
   isAccentColor,
   isChatFontSize,
+  isEmptyQuoteStyle,
   isMessageDensity
 } from '../shared/appearance'
 import {
@@ -24,6 +25,7 @@ import {
 } from './services/diagnostics'
 import { setupDiagnosticsUi } from './services/diagnostics-ui'
 import { isLanguage, setLanguage, tr } from '../i18n'
+import { isLanUpdateMode, normalizeLanUpdateMode } from '../shared/lan-update'
 import {
   app,
   BrowserWindow,
@@ -1339,7 +1341,7 @@ if (!gotLock) {
   }
 
   /** 局域网自更新（决议 #166）：在线节点里同平台、更高版本、可作源的最佳更新来源，无则 null。 */
-  function currentUpdateAvailability(): UpdateAvailability | null {
+  function rawUpdateAvailability(): UpdateAvailability | null {
     if (!appState) return null
     const self = { version: appState.profile.ver, platform: appState.profile.platform }
     const src = currentUpdateSource()
@@ -1350,6 +1352,18 @@ if (!gotLock) {
       version: src.version,
       currentVersion: self.version
     }
+  }
+
+  /** 被动推送与自动模式 UI：仅 auto 时向渲染层暴露可用源。 */
+  function currentUpdateAvailability(): UpdateAvailability | null {
+    if (normalizeLanUpdateMode(appState?.config.lanUpdateMode) !== 'auto') return null
+    return rawUpdateAvailability()
+  }
+
+  /** 关于页手动检测：manual / auto 可查，off 关闭。 */
+  function checkUpdateAvailability(): UpdateAvailability | null {
+    if (normalizeLanUpdateMode(appState?.config.lanUpdateMode) === 'off') return null
+    return rawUpdateAvailability()
   }
 
   function currentReleaseProbe(): {
@@ -1417,8 +1431,7 @@ if (!gotLock) {
     if (updateSession) return updateSession
     updateSession = new UpdateSession({
       requestPackage: sendUpdateRequest,
-      findLocalPackage: (target) =>
-        updatePackagePath(target.version, target.platform, target.arch),
+      findLocalPackage: (target) => updatePackagePath(target.version, target.platform, target.arch),
       verifyPackage: verifyDownloadedUpdatePackage,
       applyPackage: applyDownloadedUpdatePackage,
       canApply: () => canApplyUpdates(currentReleaseProbe()),
@@ -1464,11 +1477,7 @@ if (!gotLock) {
   ): string | null {
     const appPath = app.getAppPath()
     return findLocalUpdatePackage({
-      dirs: [
-        updatesDir(),
-        join(appPath, 'release', version),
-        join(appPath, 'release')
-      ],
+      dirs: [updatesDir(), join(appPath, 'release', version), join(appPath, 'release')],
       version,
       platform,
       arch
@@ -2044,7 +2053,9 @@ if (!gotLock) {
         pushTimer = setTimeout(() => {
           pushTimer = null
           broadcastEvent(IpcEvents.peersUpdated, peerViews())
-          mainWindow?.webContents.send(IpcEvents.updateAvailable, currentUpdateAvailability())
+          if (normalizeLanUpdateMode(appState?.config.lanUpdateMode) === 'auto') {
+            mainWindow?.webContents.send(IpcEvents.updateAvailable, currentUpdateAvailability())
+          }
         }, 200)
       }
       // 落库单独节流，避免漏掉前一次事务结束后、UI 定时器到期前的变更。
@@ -2999,7 +3010,7 @@ if (!gotLock) {
   ipcMain.handle(IpcChannels.peersList, (): PeerView[] => peerViews())
 
   ipcMain.handle(IpcChannels.updateCheck, (): UpdateAvailability | null =>
-    currentUpdateAvailability()
+    checkUpdateAvailability()
   )
 
   ipcMain.handle(IpcChannels.updateRequest, (): Promise<boolean> => requestUpdatePackage())
@@ -3258,11 +3269,13 @@ if (!gotLock) {
       hideOnCapture: c?.hideOnCapture !== false,
       autoLaunch: c?.autoLaunch !== false,
       closeToTray: c?.closeToTray !== false,
+      lanUpdateMode: normalizeLanUpdateMode(c?.lanUpdateMode),
       language: c?.language ?? 'zh-CN',
       ...settingsWindowAppearance(),
       accentColor: c?.accentColor ?? DEFAULT_APPEARANCE.accentColor,
       messageDensity: c?.messageDensity ?? DEFAULT_APPEARANCE.messageDensity,
       chatFontSize: c?.chatFontSize ?? DEFAULT_APPEARANCE.chatFontSize,
+      emptyQuoteStyle: c?.emptyQuoteStyle ?? DEFAULT_APPEARANCE.emptyQuoteStyle,
       showMessagePreview: c?.showMessagePreview !== false,
       allowDirectFileSend: c?.allowDirectFileSend !== false,
       fileCabinet: {
@@ -4112,6 +4125,7 @@ if (!gotLock) {
         if (typeof p.hideOnCapture === 'boolean') clean.hideOnCapture = p.hideOnCapture
         if (typeof p.autoLaunch === 'boolean') clean.autoLaunch = p.autoLaunch
         if (typeof p.closeToTray === 'boolean') clean.closeToTray = p.closeToTray
+        if (isLanUpdateMode(p.lanUpdateMode)) clean.lanUpdateMode = p.lanUpdateMode
         if (isLanguage(p.language)) clean.language = p.language
         if (p.theme === 'light' || p.theme === 'dark') clean.theme = p.theme
         if (isAccentColor(p.accentColor)) clean.accentColor = p.accentColor
@@ -4120,6 +4134,7 @@ if (!gotLock) {
         if (p.fontScale === 100 || p.fontScale === 110 || p.fontScale === 125) {
           clean.fontScale = p.fontScale
         }
+        if (isEmptyQuoteStyle(p.emptyQuoteStyle)) clean.emptyQuoteStyle = p.emptyQuoteStyle
         if (typeof p.showMessagePreview === 'boolean') {
           clean.showMessagePreview = p.showMessagePreview
         }

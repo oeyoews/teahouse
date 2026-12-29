@@ -29,6 +29,13 @@ describe('设置与视图切换', () => {
     )
   })
 
+  it('关于页内网更新三档策略，关闭时禁用检测', () => {
+    expect(settingsPage).toContain('lan-update-mode-select')
+    expect(settingsPage).toContain(':render-label="LanUpdateModeLabel"')
+    expect(settingsPage).toContain('changeLanUpdateMode')
+    expect(settingsPage).toContain('lanUpdateCheckDisabled')
+  })
+
   it('通用保留语言、启动和应用重置，外观单独保存、恢复外观偏好', () => {
     const general = settingsPage.slice(
       settingsPage.indexOf("section === 'general'"),
@@ -124,8 +131,8 @@ describe('设置与视图切换', () => {
     expect(settingsSource).toContain('window.pantry.openCabinet()')
   })
 
-  it('关于页展示项目当前的 GPL v3 许可标识', () => {
-    expect(settingsSource).toContain('<dd>GPL-3.0-only</dd>')
+  it('关于页不展示许可行', () => {
+    expect(settingsSource).not.toContain('<dd>GPL-3.0-only</dd>')
     expect(settingsSource).not.toContain('MIT 许可证')
   })
 })

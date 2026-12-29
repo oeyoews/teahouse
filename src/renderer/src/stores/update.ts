@@ -1,5 +1,7 @@
 import { defineStore } from 'pinia'
 import type { UpdateAvailability, UpdateProgress } from '../../../shared/ipc'
+import type { LanUpdateMode } from '../../../shared/lan-update'
+import { normalizeLanUpdateMode } from '../../../shared/lan-update'
 
 const idleProgress = (): UpdateProgress => ({ phase: 'idle' })
 
@@ -8,7 +10,8 @@ export const useUpdateStore = defineStore('update', {
   state: () => ({
     available: null as UpdateAvailability | null,
     progress: idleProgress(),
-    initialized: false
+    initialized: false,
+    lanUpdateMode: 'auto' as LanUpdateMode
   }),
   getters: {
     busy(state): boolean {
@@ -22,17 +25,29 @@ export const useUpdateStore = defineStore('update', {
     }
   },
   actions: {
+    async applyLanUpdateMode(mode: LanUpdateMode): Promise<void> {
+      this.lanUpdateMode = mode
+      if (mode === 'auto') {
+        this.available = await window.pantry.checkUpdate()
+        return
+      }
+      this.available = null
+    },
     async init(): Promise<void> {
       if (this.initialized) return
       this.initialized = true
-      this.available = await window.pantry.checkUpdate()
+      const settings = await window.pantry.getSettings()
+      this.lanUpdateMode = normalizeLanUpdateMode(settings.lanUpdateMode)
       this.progress = await window.pantry.getUpdateProgress()
       window.pantry.onUpdateAvailable((info) => {
-        this.available = info
+        if (this.lanUpdateMode === 'auto') this.available = info
       })
       window.pantry.onUpdateProgress((progress) => {
         this.progress = progress
       })
+      if (this.lanUpdateMode === 'auto') {
+        this.available = await window.pantry.checkUpdate()
+      }
     }
   }
 })

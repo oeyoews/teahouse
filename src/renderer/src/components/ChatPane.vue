@@ -1872,7 +1872,7 @@ async function sendDropped(paths: string[]): Promise<void> {
               :aria-disabled="!!cabinetDisabledReason"
               @click="toggleCabinet(close)"
             >
-              <PantryIcon name="cabinet" />{{ tr('文件柜') }}
+              <PantryIcon name="cabinet" :open="showCabinet" />{{ tr('文件柜') }}
             </button>
           </template>
           <template v-if="assistantEnabled && chatStore.activeConvId">
