@@ -1077,10 +1077,7 @@ async function confirmRemove(cidr: string): Promise<void> {
       <main ref="body" class="body">
         <header v-if="section !== 'assistant'" class="page-head">
           <h1 class="pane-title">{{ currentSection.label }}</h1>
-          <span v-if="section === 'profile'" id="profile-hint">{{
-            tr('同事可在通讯录中查看')
-          }}</span>
-          <span v-else-if="activeNotice" class="notice">{{ activeNotice }}</span>
+          <span v-if="activeNotice" class="notice">{{ activeNotice }}</span>
         </header>
 
         <div v-if="!settings" class="empty-panel">{{ tr('正在读取设置...') }}</div>
@@ -1132,7 +1129,7 @@ async function confirmRemove(cidr: string): Promise<void> {
                   <NInput
                     v-model:value="nick"
                     size="small"
-                    :input-props="{ 'aria-required': true, 'aria-describedby': 'profile-hint' }"
+                    :input-props="{ 'aria-required': true }"
                     maxlength="32"
                     :placeholder="tr('请输入昵称')"
                     @blur="autoSaveProfile"
@@ -2023,7 +2020,6 @@ async function confirmRemove(cidr: string): Promise<void> {
   gap: var(--sp-4);
 }
 
-#profile-hint,
 .panel-head p {
   color: var(--text-3);
   font-size: var(--fs-aux);

@@ -72,7 +72,8 @@ const description = computed(() => {
 
 <style scoped>
 .peer {
-  padding-inline-start: calc(24px + var(--indent, 0px));
+  /* 通讯录树默认 24px，给分组箭头留位；平铺列表可改 --contact-pad。 */
+  padding-inline-start: calc(var(--contact-pad, 24px) + var(--indent, 0px));
   min-height: 54px;
   gap: 12px;
 }

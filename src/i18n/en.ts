@@ -602,7 +602,6 @@ const english: Record<string, string> = {
   换个位置接收: 'Save elsewhere',
   '文件操作失败，请重试。': 'File action failed. Try again.',
   取消接收: 'Cancel download',
-  同事可在通讯录中查看: 'Visible in colleagues’ contacts',
   无: 'None',
   '未能发送截图，可以复制后重试。': 'Could not send the screenshot. Copy it and try again.',
   '本机 IP：{0}': 'Your IP: {0}',

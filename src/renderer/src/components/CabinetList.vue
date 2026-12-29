@@ -128,6 +128,8 @@ h3 {
 }
 .peers {
   padding-inline: 8px;
+  /* 与「我的文件柜」、分组标题同一起点，不再套通讯录树的缩进。 */
+  --contact-pad: 10px;
 }
 p {
   margin: 12px 10px;
