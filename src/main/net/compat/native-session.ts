@@ -16,6 +16,7 @@ import {
   isKnownNwtPeer,
   isNwtViewerId,
   nwtImageFailureText,
+  validNwtLinkRanges,
   type NwtImageFailure,
   type NwtContentPart,
   type NwtInlineImage,
@@ -571,8 +572,12 @@ export class NativeSession {
   private contentParts(uid: string, raw: unknown): NwtContentPart[] | undefined {
     if (!Array.isArray(raw) || !raw.length || raw.length > 256) return
     return raw.map((part) => {
-      if (part?.kind === 'text' && typeof part.text === 'string')
-        return { kind: 'text', text: part.text }
+      if (part?.kind === 'text' && typeof part.text === 'string') {
+        const text = part.text
+        return validNwtLinkRanges(text, part.linkRanges)
+          ? { kind: 'text', text, linkRanges: part.linkRanges }
+          : { kind: 'text', text }
+      }
       if (part?.kind === 'image' && id(part.key)) {
         const key = uid + '/' + part.key
         if (this.images.has(key) || this.opts.history?.()?.hasMedia(key))

@@ -929,6 +929,7 @@ function onKey(event: KeyboardEvent): void {
                       <button
                         v-if="part.url"
                         class="text-link"
+                        :class="{ 'adjacent-link': m.segments?.[i - 1]?.url }"
                         type="button"
                         @click.stop="api.openUrl(part.url)"
                       >
@@ -1153,6 +1154,9 @@ function onKey(event: KeyboardEvent): void {
 }
 .bubble {
   margin: 0;
+}
+.bubble .adjacent-link {
+  margin-inline-start: 0.25em;
 }
 .bubble.image-notice {
   display: flex;
