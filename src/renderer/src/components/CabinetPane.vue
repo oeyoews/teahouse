@@ -7,6 +7,7 @@ import { cabinetPeerName, useCabinetStore } from '../stores/cabinet'
 import { formatBytes, formatCabinetTime } from '../utils/format'
 import { clampMenuPosition } from '../utils/menu-position'
 import { isPlainEscape } from '../utils/escape'
+import { localFilePath } from '../utils/local-file-path'
 import AvatarMark from './AvatarMark.vue'
 import CabinetMine from './CabinetMine.vue'
 import CabinetSortHeader from './CabinetSortHeader.vue'
@@ -134,7 +135,7 @@ function onDragLeave(event: DragEvent): void {
 async function onDrop(event: DragEvent): Promise<void> {
   dragActive.value = false
   const paths = [...(event.dataTransfer?.files ?? [])]
-    .map((f) => (f as File & { path?: string }).path ?? '')
+    .map(localFilePath)
     .filter((p) => p.length > 0)
   await cabinet.uploadDropped(paths)
 }

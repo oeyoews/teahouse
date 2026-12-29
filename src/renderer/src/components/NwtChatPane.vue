@@ -48,6 +48,7 @@ import {
   type PendingAttachment
 } from '../utils/pending-attachments'
 import { useChatFileDrop } from '../utils/chat-file-drop'
+import { localFilePath } from '../utils/local-file-path'
 import ChatComposer from './ChatComposer.vue'
 import { chatEnterAction, chatEnterHint } from '../utils/chat-enter'
 import { chatScrollState, useChatViewport } from '../utils/chat-viewport'
@@ -602,7 +603,7 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
         .filter((item) => item.kind === 'file')
         .map((item) => item.getAsFile())
         .filter((file): file is File => !!file)
-  const localPath = (file: File): string => (file as File & { path?: string }).path || ''
+  const localPath = (file: File): string => localFilePath(file)
   if (files.some((file) => localPath(file))) {
     event.preventDefault()
     notice.value = ''

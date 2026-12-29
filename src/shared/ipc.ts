@@ -1136,6 +1136,8 @@ export interface PantryApi extends AssistantApi {
   pickImages(recipient: string): Promise<string[] | null>
   /** 弹图片多选框并签发表情导入专用的一次性路径授权。 */
   pickStickerImages(): Promise<string[] | null>
+  /** 读取拖拽 / 粘贴得到的 File 对应本地路径；非磁盘文件返回空字符串。 */
+  getPathForFile(file: File): string
   /** 授权用户拖拽 / 粘贴产生的本地文件路径用于一次发送。 */
   grantFilePaths(paths: string[]): Promise<string[]>
   /** 发起文件传输（对方离线直接失败，不入队——决议 #4）；返回本地文件消息 */

@@ -74,6 +74,7 @@ import PantryIcon from './PantryIcon.vue'
 import ChatNavigation from './ChatNavigation.vue'
 import { usePendingAttachments, type PendingAttachment } from '../utils/pending-attachments'
 import { useChatFileDrop } from '../utils/chat-file-drop'
+import { localFilePath } from '../utils/local-file-path'
 import ChatCaptureButton from './ChatCaptureButton.vue'
 import ChatComposer from './ChatComposer.vue'
 import { chatEnterAction, chatEnterHint } from '../utils/chat-enter'
@@ -1610,11 +1611,11 @@ async function onPaste(event: ClipboardEvent): Promise<void> {
   markClipboardPasteHandled()
   if (data) {
     const files = Array.from(data.files)
-    const localFiles = files.filter((file) => (file as File & { path?: string }).path)
+    const localFiles = files.filter((file) => localFilePath(file))
     if (localFiles.length) {
       event.preventDefault()
       for (const file of files) {
-        const path = (file as File & { path?: string }).path || ''
+        const path = localFilePath(file)
         if (path || file.type.startsWith('image/')) attachments.add(file, file.name, path)
       }
       return
