@@ -2005,6 +2005,7 @@ html[data-theme='dark'] .settings-scrim {
   color: var(--primary);
 }
 .list-heading .contacts-refresh {
+  position: relative;
   width: 32px;
   height: 32px;
   flex: 0 0 32px;

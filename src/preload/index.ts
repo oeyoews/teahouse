@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import {
   IpcChannels,
   IpcEvents,
@@ -223,6 +223,13 @@ const api: PantryApi = {
     ipcRenderer.invoke(IpcChannels.imgPick, undefined, recipient),
   pickStickerImages: (): Promise<string[] | null> =>
     ipcRenderer.invoke(IpcChannels.imgPick, 'sticker'),
+  getPathForFile: (file: File): string => {
+    try {
+      return webUtils.getPathForFile(file)
+    } catch {
+      return ''
+    }
+  },
   grantFilePaths: (paths: string[]): Promise<string[]> =>
     ipcRenderer.invoke(IpcChannels.fileGrantPaths, paths),
   offerFiles: (peerNodeId: string, paths: string[]): Promise<MessageView | null> =>

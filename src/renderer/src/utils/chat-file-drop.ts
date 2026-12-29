@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { localFilePath } from './local-file-path'
 
 export function useChatFileDrop(
   available: () => boolean,
@@ -29,10 +30,9 @@ export function useChatFileDrop(
     if (!event.dataTransfer?.types.includes('Files')) return
     event.preventDefault()
     if (!available()) return
-    const paths = Array.from(
-      event.dataTransfer.files,
-      (file) => (file as File & { path?: string }).path
-    ).filter((path): path is string => !!path)
+    const paths = Array.from(event.dataTransfer.files, localFilePath).filter(
+      (path) => path.length > 0
+    )
     if (paths.length) await send([...new Set(paths)])
   }
 

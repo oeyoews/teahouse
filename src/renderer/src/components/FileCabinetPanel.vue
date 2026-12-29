@@ -4,6 +4,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { SHARE_DIR_MAX_ENTRIES } from '../../../shared/protocol'
 import { useShareBrowser } from '../utils/share-browser'
 import { formatBytes } from '../utils/format'
+import { localFilePath } from '../utils/local-file-path'
 import PantryIcon from './PantryIcon.vue'
 import FileTypeIcon from './FileTypeIcon.vue'
 
@@ -64,7 +65,7 @@ function onRowClick(index: number, event: MouseEvent): void {
 async function onDrop(event: DragEvent): Promise<void> {
   dragActive.value = false
   const paths = [...(event.dataTransfer?.files ?? [])]
-    .map((f) => (f as File & { path?: string }).path ?? '')
+    .map(localFilePath)
     .filter((p) => p.length > 0)
   await browser.uploadDropped(paths)
 }
