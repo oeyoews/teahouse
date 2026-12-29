@@ -1480,7 +1480,7 @@ html[data-theme='dark'] .settings-scrim {
 
 /* 栏① 导航 */
 .rail {
-  flex: 0 0 62px;
+  flex: 0 0 52px;
   background: var(--rail-bg);
   border-right: 1px solid var(--rail-end);
   display: flex;
@@ -1784,7 +1784,7 @@ html[data-theme='dark'] .settings-scrim {
 }
 .update-pop {
   position: fixed;
-  left: 76px;
+  left: 70px;
   bottom: 16px;
   z-index: 60;
   width: 192px;
@@ -1978,7 +1978,7 @@ html[data-theme='dark'] .settings-scrim {
 }
 /* 栏② 列表 */
 .list {
-  flex: 0 0 clamp(230px, 26.77vw, 280px);
+  flex: 0 0 clamp(220px, 25.2vw, 268px);
   min-width: 0;
   background: var(--bg-list);
   border-right: 1px solid var(--line);
